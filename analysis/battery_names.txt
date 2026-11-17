@@ -253,3 +253,8 @@
 0x41b140 fn_41b140                    # code by byte match (src/check.sh)
 0x425460 music_425460                 # code by byte match (src/check.sh)
 0x401570 fn_401570                    # code by byte match (src/check.sh)
+0x418ea0 sound_play                   # LIKELY: (x, y, sample, volume, ?) called by object code at an object's position
+0x40e080 sprite_draw                  # LIKELY: (x, y, layer, direction, ?, ?, frame) called each tick by object code
+0x4a77c0 anims                        # LIKELY: {u16 count; u16; u16 *frames} per animation
+0x4a7754 anim_set_4a7754              # SPECULATIVE: base anim index of one set
+0x4055d0 obj_4055d0                   # code by byte match (src/check.sh): flies at its target 64 ticks; which object is open

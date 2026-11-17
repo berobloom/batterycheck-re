@@ -41,8 +41,29 @@ typedef struct Object {                 /* 0x80 bytes */
     char pad_04[0xc - 0x4];
     int x;                              /* 0x0c: 16.16 pixels */
     int y;                              /* 0x10 */
-    char pad_14[0x80 - 0x14];
+    char pad_14[0x24 - 0x14];
+    int counter;                        /* 0x24: ticks in this state */
+    int frame;                          /* 0x28: sprite frame drawn */
+    char pad_2c[0x30 - 0x2c];
+    int target;                         /* 0x30: an object index */
+    unsigned short anim;                /* 0x34: index into anims */
+    char pad_36[0x3c - 0x36];
+    char anim_frame;                    /* 0x3c: frame within the animation */
+    char pad_3d[0x41 - 0x3d];
+    char state;                         /* 0x41 */
+    char pad_42[0x45 - 0x42];
+    char direction;                     /* 0x45 */
+    char pad_46[0x54 - 0x46];
+    int xspeed;                         /* 0x54 */
+    int yspeed;                         /* 0x58 */
+    char pad_5c[0x80 - 0x5c];
 } Object;
+
+typedef struct Anim {                   /* 8 bytes, table at 0x4a77c0 */
+    unsigned short count;               /* 0x0: frames */
+    unsigned short pad_2;
+    unsigned short *frames;             /* 0x4 */
+} Anim;
 
 typedef struct MemBlock {               /* header before each block of the heap */
     struct MemBlock *next;              /* 0x00 */
@@ -135,6 +156,8 @@ int galaxy_438e83(int a);                                /* 0x438e83 */
 void fn_401000(int n);                                  /* 0x401000 */
 void fn_40af90(int n);                                  /* 0x40af90 */
 void fn_409f00(int n);                                  /* 0x409f00 */
+void sound_play(int x, int y, int sample, int volume, int a); /* 0x418ea0 */
+void sprite_draw(int x, int y, int layer, int dir, int a, int b, int frame); /* 0x40e080 */
 
 /* ---- globals (addresses in Battery.exe; names: analysis/battery_names.txt) */
 
@@ -180,6 +203,8 @@ extern int music_param;                 /* 0x44c638 */
 extern int music_result;                /* 0x453c90 */
 extern int flag_4b1120;                 /* 0x4b1120 */
 extern SoundChannel sound_channels[32]; /* 0x452858 */
+extern Anim anims[];                    /* 0x4a77c0 */
+extern int anim_set_4a7754;             /* 0x4a7754: first anim of a set */
 
 /* ---- fatal errors: the message, then advice, in the error dialog */
 
@@ -928,4 +953,32 @@ void fn_401570(int n)
     fn_409f00(n);
     nothing_401560(n);
     fn_401000(n);
+}
+
+/* ---- object behaviours */
+
+/* 0x4055d0: flies at its target object for 64 ticks, then a sound and gone */
+void obj_4055d0(int n)
+{
+    Object *o;
+
+    o = &objects[n];
+    if (o->state == 0) {
+        o->state = 8;
+        o->xspeed = (objects[o->target].x - o->x + 0x500000) / 64;
+        o->yspeed = (objects[o->target].y - o->y) / 64;
+    }
+    if (o->state == 8) {
+        o->counter++;
+        o->x += o->xspeed;
+        o->y += o->yspeed;
+        if (o->counter > 63) {
+            sound_play(o->x, o->y, 12, 64, 0);
+            object_free(n);
+        }
+        o->anim = anim_set_4a7754 + 8;
+        o->anim_frame = (o->counter / 4) % anims[o->anim].count;
+        o->frame = anims[o->anim].frames[o->anim_frame];
+        sprite_draw(o->x, o->y, 2, o->direction, 9, 0, o->frame);
+    }
 }
