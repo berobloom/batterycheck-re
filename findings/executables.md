@@ -18,7 +18,7 @@ sha256 `67772fe8…5912`. Everything below from `tools/pe.py` unless noted.
 | Assembler objects | 2 OMF objects through cvtomf: MASM 6.x modules (the blitters?) | CONFIRMED that 2 exist; what they are is open |
 | Image | base 0x400000, entry 0x440d50, **no relocations** (always loads at 0x400000) | CONFIRMED |
 | Sections | `.text` 0x401000 (0x44c2c), `.rdata` 0x446000, `.data` 0x448000 (0x9473c in memory, 0xa200 on disk: ~0x8a000 of BSS), `.rsrc` 0x4dd000 | CONFIRMED |
-| C runtime | statically linked (`Microsoft Visual C++ Runtime Library` message strings, no MSVCRT import) | STRONGLY SUPPORTED |
+| C runtime | statically linked VC5 `LIBC.LIB`: `WinMainCRTStartup` at 0x440d50 is byte-identical to `wincrt0.obj` of the VC5 Professional CD's `LIBC.LIB` (416 bytes, 35 relocation slots masked; 2026-11-17) | CONFIRMED |
 | Libraries in it | zlib 1.0.4 (`deflate 1.0.4` / `inflate 1.0.4` banners); GALAXY Music System v4.00b by Carlo Vogelsang (XM player, `Non commercial beta license for Epic MegaGames`) | CONFIRMED (strings) |
 | Imports | KERNEL32 71, USER32 69, GDI32 32, WINMM 15, WSOCK32 15, ADVAPI32 6, VERSION 3, COMCTL32 1, SHELL32 1; `ddraw.dll`, `DSOUND.DLL`, `RICHED32.DLL` are loaded at run time (strings) | CONFIRMED |
 

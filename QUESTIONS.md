@@ -6,9 +6,11 @@ pointer to the finding, and leave it here so the number stays valid.
 ## Questions
 
 1. Which Visual C++ 5.0 service pack, and which `cl` options? Linker 5.10
-   with cvtomf build 7303 points at a VC5 service pack. What would settle
-   it: compile zlib 1.0.4's `adler32.c` with candidate options and compare
-   with its copy in `Battery.exe`.
+   with cvtomf build 7303 points at a VC5 service pack; the CD has 11.00.7022
+   / link 5.00.7022. Its `LIBC.LIB` start code matches the game's, so the
+   CRT at least is unchanged. What would settle it: compile zlib 1.0.4's
+   `adler32.c` with candidate options under 7022 and compare with its copy
+   in `Battery.exe`; if nothing matches, try VS97 SP3's compiler.
 2. What are the two MASM objects (Rich `Cvtomf510` x2)? Blitters, the
    GALAXY mixer, or CRT assembler? Settle: find code with no VC prologue
    shape and non-VC register use; compare with the CRT's own .asm modules.

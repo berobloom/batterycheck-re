@@ -9,6 +9,7 @@ Every tool prints its usage with no arguments.
 | `pe.py --imports FILE` | every import with its IAT address |
 | `pe.py --va2off FILE 0xVA` / `--off2va` | convert between virtual address and file offset |
 | `winrun.py` | drive the original under Wine on Xvfb: start/stop, key (real hold), keys, shot, the game's log (`harness/README.md`) |
+| `vc5/cl.sh [opts] FILE.c` | Visual C++ 5.0 `cl` under Wine, headless (`--link`, `--lib`, `--dumpbin` for the others); install with `harness/vc5-install.sh <CD image>` |
 | `ghidra/decomp.sh battery $PWD/original/game/Battery.exe` | Ghidra headless: apply `analysis/battery_names.txt`, add `battery_funcs.tsv` starts, dump every function to `.work/ghidra/battery.c` (~1 min) |
 | `ghidra/fn.sh battery 0xADDR...` | print one function from that dump |
 

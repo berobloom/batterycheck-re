@@ -54,8 +54,9 @@ echo "== optional"
 G=${GHIDRA_INSTALL_DIR:-$HOME/Downloads/ghidra_12.1.4_PUBLIC}
 if [ -x "$G/support/analyzeHeadless" ]; then ok "Ghidra ($G)"
 else note "Ghidra not found (set GHIDRA_INSTALL_DIR for tools/ghidra/)"; fi
-if [ -n "${MSVC5_DIR:-}" ] && [ -f "$MSVC5_DIR/BIN/CL.EXE" ]; then ok "Visual C++ 5.0 ($MSVC5_DIR)"
-else note "Visual C++ 5.0 not set up (MSVC5_DIR): needed to match functions, not to research"; fi
+VC5=${MSVC5_DIR:-$ROOT/.work/toolchains/VC5}
+if [ -f "$VC5/BIN/CL.EXE" ]; then ok "Visual C++ 5.0 ($VC5)"
+else note "Visual C++ 5.0 not set up: harness/vc5-install.sh <CD image> (needed to match functions)"; fi
 
 echo
 if [ -n "$missing_pkgs" ]; then

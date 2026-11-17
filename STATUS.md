@@ -13,7 +13,10 @@ keep a session diary here.
   walking and jumping checked by screenshot. No debugger yet.
 - Ghidra: whole-program dump in about a minute, 581 functions on the first
   pass; three names (CRT start, WinMain, exit).
-- Matching: blocked on a Visual C++ 5.0 install (`MSVC5_DIR`).
+- Matching: Visual C++ 5.0 Professional (cl 11.00.7022) runs under Wine
+  (`harness/vc5-install.sh`, `tools/vc5/cl.sh`). The game's CRT start code is
+  byte-identical to that CD's `LIBC.LIB`. No game function compiled yet; no
+  object-vs-exe compare tool yet (wacky-re's `tools/wc/objmatch.py` is the model).
 
 ## Next
 
@@ -28,6 +31,8 @@ BLOCKED (with the reason) rather than deleting them.
    is the game; the two MASM objects are in it somewhere.
 3. Name from strings: the log messages (`LOG:`, `VID:`, `SND:`, `NET:`,
    `LoadLevel`, `MainProg`) point at their functions.
-4. Get Visual C++ 5.0 (with the service pack that has linker 5.10.7303),
-   run `cl` under Wine, and pin the options on a zlib function.
+4. A compare tool: COFF .obj function vs `Battery.exe` at its address,
+   relocations masked (the check done by hand on `wincrt0.obj`). Then pin
+   the `cl` options on a zlib 1.0.4 function. If no option set matches,
+   get Visual Studio 97 Service Pack 3 (the game's linker is 5.10.7303).
 5. Debugger: try `winedbg --gdb` on the running game.

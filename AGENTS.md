@@ -97,11 +97,14 @@ detection, level loading): `tools/winrun.py log`.
 
 ## Matching (the decompilation)
 
-Needs Microsoft Visual C++ 5.0 (`cl` 11.00, the linker 5.10 build 7303 of
-the Rich header), run under Wine; not on this machine yet (`MSVC5_DIR`,
-`./setup.sh`). Until it is, the work is research and naming. When it
-arrives, pin the compiler options on library functions first (the static CRT
-and zlib 1.0.4 are known source), as wacky-re pinned Watcom's.
+Microsoft Visual C++ 5.0 Professional (the CD, `cl` 11.00.7022, `link`
+5.00.7022) is laid out in `.work/toolchains/VC5` by `harness/vc5-install.sh`
+and runs under Wine in its own prefix `.work/wine-vc5`, headless, through
+`tools/vc5/cl.sh` (`--link`, `--lib`, `--dumpbin`). `VC5/CRT/SRC` is the C
+runtime's source. The game was linked with linker 5.10 build 7303 (a
+service pack); whether its compiler was also newer than 7022 is open
+(QUESTIONS.md 1). Pin the compiler options on library functions first (the
+static CRT and zlib 1.0.4 are known source), as wacky-re pinned Watcom's.
 
 ## Reverse engineering rules
 

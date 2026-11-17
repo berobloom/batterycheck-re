@@ -42,5 +42,9 @@ it can be copied back into DREA.
 - **The game window's title changes** from `Battery Check` in the menu to
   `Battery Check - <level name>` in a level; search for both
   (`tools/winrun.py` does). [battery]
+- **VC5's `link.exe` fails silently under Wine** (cl: `D2027 cannot execute link.exe`) without
+  `MSPDB50.DLL` and `MSDIS100.DLL` from `SHAREDIDE\BIN` and `MSVCP50.DLL` from `VC\REDIST`
+  next to it; `harness/vc5-install.sh` copies all three. `WINEDEBUG=warn+module` names the missing
+  DLL. [battery] [generic]
 - **Ghidra refuses project paths with a dot-directory**: do not set TMPDIR
   under `.work/`. [generic] (DREA)
