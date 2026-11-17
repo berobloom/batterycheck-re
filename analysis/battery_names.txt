@@ -2,3 +2,122 @@
 0x440d50 WinMainCRTStartup   # STRONGLY SUPPORTED: PE entry; VC5 CRT start shape (SEH frame, GetVersion, GetStartupInfoA, GetModuleHandleA(0) -> 0x41cfb0)
 0x41cfb0 WinMain             # STRONGLY SUPPORTED: called by the CRT start with GetModuleHandleA(0) and the command line; its result goes to exit
 0x4412c0 exit                # LIKELY: CRT exit; takes WinMain's result
+0x42af30 inflateEnd                   # CONFIRMED (byte match): zlib 1.0.4, cl VS97 SP3 /Ox, 77 bytes
+0x42b0f0 inflate                      # CONFIRMED (byte match): zlib 1.0.4, cl VS97 SP3 /Ox, 1064 bytes
+0x42ba00 zcalloc                      # CONFIRMED (byte match): zlib 1.0.4, cl VS97 SP3 /Ox, 19 bytes
+0x42ba20 zcfree                       # CONFIRMED (byte match): zlib 1.0.4, cl VS97 SP3 /Ox, 14 bytes
+0x439ea0 inflate_blocks_new           # CONFIRMED (byte match): zlib 1.0.4, cl VS97 SP3 /Ox, 110 bytes
+0x439f10 inflate_flush                # CONFIRMED (byte match): zlib 1.0.4, cl VS97 SP3 /Ox, 306 bytes
+0x43af00 inflate_blocks_free          # CONFIRMED (byte match): zlib 1.0.4, cl VS97 SP3 /Ox, 55 bytes
+0x43b580 inflate_trees_fixed          # CONFIRMED (byte match): zlib 1.0.4, cl VS97 SP3 /Ox, 321 bytes
+0x43b6d0 falloc                       # CONFIRMED (byte match): zlib 1.0.4, cl VS97 SP3 /Ox, 24 bytes
+0x43be60 deflateEnd                   # CONFIRMED (byte match): zlib 1.0.4, cl VS97 SP3 /Ox, 144 bytes
+0x43fa60 scan_tree                    # CONFIRMED (byte match): zlib 1.0.4, cl VS97 SP3 /Ox, 231 bytes
+0x43fb50 send_tree                    # CONFIRMED (byte match): zlib 1.0.4, cl VS97 SP3 /Ox, 1397 bytes
+0x4400d0 tr_tally                     # CONFIRMED (byte match): zlib 1.0.4, cl VS97 SP3 /Ox, 287 bytes
+0x4401f0 compress_block               # CONFIRMED (byte match): zlib 1.0.4, cl VS97 SP3 /Ox, 1090 bytes
+0x440640 bi_windup                    # CONFIRMED (byte match): zlib 1.0.4, cl VS97 SP3 /Ox, 101 bytes
+0x440720 vsprintf                     # CONFIRMED (byte match): VC5 SP3 LIBC.LIB vsprintf.obj, 104 bytes
+0x440790 strstr                       # CONFIRMED (byte match): VC5 SP3 LIBC.LIB strstr.obj, 128 bytes
+0x440810 sprintf                      # CONFIRMED (byte match): VC5 SP3 LIBC.LIB sprintf.obj, 104 bytes
+0x440880 strrchr                      # CONFIRMED (byte match): VC5 SP3 LIBC.LIB strrchr.obj, 39 bytes
+0x4408b0 qsort                        # CONFIRMED (byte match): VC5 SP3 LIBC.LIB qsort.obj, 421 bytes
+0x440a60 shortsort                    # CONFIRMED (byte match): VC5 SP3 LIBC.LIB qsort.obj, 89 bytes
+0x440ac0 swap                         # CONFIRMED (byte match): VC5 SP3 LIBC.LIB qsort.obj, 44 bytes
+0x440af0 strncpy                      # CONFIRMED (byte match): VC5 SP3 LIBC.LIB strncpy.obj, 254 bytes
+0x440bf0 rand                         # CONFIRMED (byte match): VC5 SP3 LIBC.LIB rand.obj, 42 bytes
+0x440c50 free                         # CONFIRMED (byte match): VC5 SP3 LIBC.LIB free.obj, 74 bytes
+0x440ca0 malloc                       # CONFIRMED (byte match): VC5 SP3 LIBC.LIB malloc.obj, 20 bytes
+0x440cc0 __nh_malloc                  # CONFIRMED (byte match): VC5 SP3 LIBC.LIB malloc.obj, 68 bytes
+0x440d10 __heap_alloc                 # CONFIRMED (byte match): VC5 SP3 LIBC.LIB malloc.obj, 56 bytes
+0x440ef0 __amsg_exit                  # CONFIRMED (byte match): VC5 SP3 LIBC.LIB wwincrt0.obj, 42 bytes
+0x440f20 fast_error_exit              # CONFIRMED (byte match): VC5 SP3 LIBC.LIB wwincrt0.obj, 39 bytes
+0x441290 __cinit                      # CONFIRMED (byte match): VC5 SP3 LIBC.LIB crt0dat.obj, 48 bytes
+0x4412e0 __exit                       # CONFIRMED (byte match): VC5 SP3 LIBC.LIB crt0dat.obj, 18 bytes
+0x441300 doexit                       # CONFIRMED (byte match): VC5 SP3 LIBC.LIB crt0dat.obj, 164 bytes
+0x4413b0 __initterm                   # CONFIRMED (byte match): VC5 SP3 LIBC.LIB crt0dat.obj, 32 bytes
+0x441710 __strlwr                     # CONFIRMED (byte match): VC5 SP3 LIBC.LIB strlwr.obj, 186 bytes
+0x4417d0 __strnicmp                   # CONFIRMED (byte match): VC5 SP3 LIBC.LIB strnicmp.obj, 173 bytes
+0x441880 strncmp                      # CONFIRMED (byte match): VC5 SP3 LIBC.LIB strncmp.obj, 56 bytes
+0x4418c0 calloc                       # CONFIRMED (byte match): VC5 SP3 LIBC.LIB calloc.obj, 152 bytes
+0x441960 realloc                      # CONFIRMED (byte match): VC5 SP3 LIBC.LIB realloc.obj, 410 bytes
+0x441b00 fseek                        # CONFIRMED (byte match): VC5 SP3 LIBC.LIB fseek.obj, 150 bytes
+0x441ba0 fread                        # CONFIRMED (byte match): VC5 SP3 LIBC.LIB fread.obj, 316 bytes
+0x441ce0 fwrite                       # CONFIRMED (byte match): VC5 SP3 LIBC.LIB fwrite.obj, 326 bytes
+0x441e30 ftell                        # CONFIRMED (byte match): VC5 SP3 LIBC.LIB ftell.obj, 417 bytes
+0x441fe0 __flsbuf                     # CONFIRMED (byte match): VC5 SP3 LIBC.LIB _flsbuf.obj, 301 bytes
+0x442110 __output                     # CONFIRMED (byte match): VC5 SP3 LIBC.LIB output.obj, 2438 bytes
+0x442aa0 write_char                   # CONFIRMED (byte match): VC5 SP3 LIBC.LIB output.obj, 66 bytes
+0x442af0 write_multi_char             # CONFIRMED (byte match): VC5 SP3 LIBC.LIB woutput.obj, 57 bytes
+0x442b30 write_string                 # CONFIRMED (byte match): VC5 SP3 LIBC.LIB output.obj, 61 bytes
+0x442b70 get_int_arg                  # CONFIRMED (byte match): VC5 SP3 LIBC.LIB woutput.obj, 17 bytes
+0x442b90 get_int64_arg                # CONFIRMED (byte match): VC5 SP3 LIBC.LIB woutput.obj, 18 bytes
+0x442bb0 get_short_arg                # CONFIRMED (byte match): VC5 SP3 LIBC.LIB output.obj, 18 bytes
+0x442be0 strchr                       # CONFIRMED (byte match): VC5 SP3 LIBC.LIB strchr.obj, 188 bytes
+0x442ca0 __setmbcp                    # CONFIRMED (byte match): VC5 SP3 LIBC.LIB mbctype.obj, 528 bytes
+0x442eb0 getSystemCP                  # CONFIRMED (byte match): VC5 SP3 LIBC.LIB mbctype.obj, 77 bytes
+0x442f00 CPtoLCID                     # CONFIRMED (byte match): VC5 SP3 LIBC.LIB mbctype.obj, 95 bytes
+0x442f60 setSBCS                      # CONFIRMED (byte match): VC5 SP3 LIBC.LIB mbctype.obj, 50 bytes
+0x442fa0 setSBUpLow                   # CONFIRMED (byte match): VC5 SP3 LIBC.LIB mbctype.obj, 474 bytes
+0x443180 ___initmbctable              # CONFIRMED (byte match): VC5 SP3 LIBC.LIB mbctype.obj, 11 bytes
+0x443190 __heap_init                  # CONFIRMED (byte match): VC5 SP3 LIBC.LIB heapinit.obj, 55 bytes
+0x4431d0 ___sbh_new_region            # CONFIRMED (byte match): VC5 SP3 LIBC.LIB sbheap.obj, 354 bytes
+0x443340 ___sbh_release_region        # CONFIRMED (byte match): VC5 SP3 LIBC.LIB sbheap.obj, 91 bytes
+0x4433a0 ___sbh_decommit_pages        # CONFIRMED (byte match): VC5 SP3 LIBC.LIB sbheap.obj, 205 bytes
+0x443470 ___sbh_find_block            # CONFIRMED (byte match): VC5 SP3 LIBC.LIB sbheap.obj, 89 bytes
+0x4434d0 ___sbh_free_block            # CONFIRMED (byte match): VC5 SP3 LIBC.LIB sbheap.obj, 83 bytes
+0x443530 ___sbh_alloc_block           # CONFIRMED (byte match): VC5 SP3 LIBC.LIB sbheap.obj, 563 bytes
+0x443770 ___sbh_alloc_block_from_page # CONFIRMED (byte match): VC5 SP3 LIBC.LIB sbheap.obj, 370 bytes
+0x4438f0 ___sbh_resize_block          # CONFIRMED (byte match): VC5 SP3 LIBC.LIB sbheap.obj, 196 bytes
+0x4439c0 __callnewh                   # CONFIRMED (byte match): VC5 SP3 LIBC.LIB handler.obj, 32 bytes
+0x4439e0 __XcptFilter                 # CONFIRMED (byte match): VC5 SP3 LIBC.LIB winxfltr.obj, 318 bytes
+0x443b20 xcptlookup                   # CONFIRMED (byte match): VC5 SP3 LIBC.LIB winxfltr.obj, 69 bytes
+0x443b70 __ismbblead                  # CONFIRMED (byte match): VC5 SP3 LIBC.LIB ismbbyte.obj, 18 bytes
+0x443b90 x_ismbbtype                  # CONFIRMED (byte match): VC5 SP3 LIBC.LIB ismbbyte.obj, 58 bytes
+0x443bd0 __setenvp                    # CONFIRMED (byte match): VC5 SP3 LIBC.LIB stdenvp.obj, 238 bytes
+0x443cc0 __setargv                    # CONFIRMED (byte match): VC5 SP3 LIBC.LIB stdargv.obj, 158 bytes
+0x443d60 parse_cmdline                # CONFIRMED (byte match): VC5 SP3 LIBC.LIB stdargv.obj, 527 bytes
+0x443f70 ___crtGetEnvironmentStringsA # CONFIRMED (byte match): VC5 SP3 LIBC.LIB aw_env.obj, 342 bytes
+0x4440d0 __ioinit                     # CONFIRMED (byte match): VC5 SP3 LIBC.LIB ioinit.obj, 504 bytes
+0x4442d0 __global_unwind2             # CONFIRMED (byte match): VC5 SP3 LIBC.LIB exsup.obj, 32 bytes
+0x4442f0 __unwind_handler             # CONFIRMED (byte match): VC5 SP3 LIBC.LIB exsup.obj, 34 bytes
+0x444312 __local_unwind2              # CONFIRMED (byte match): VC5 SP3 LIBC.LIB exsup.obj, 104 bytes
+0x44437a __abnormal_termination       # CONFIRMED (byte match): VC5 SP3 LIBC.LIB exsup.obj, 35 bytes
+0x44439d __NLG_Notify1                # CONFIRMED (byte match): VC5 SP3 LIBC.LIB exsup.obj, 9 bytes
+0x4443a6 __NLG_Notify                 # CONFIRMED (byte match): VC5 SP3 LIBC.LIB exsup.obj, 24 bytes
+0x4443c8 __except_handler3            # CONFIRMED (byte match): VC5 SP3 LIBC.LIB exsup3.obj, 189 bytes
+0x444485 __seh_longjmp_unwind@4       # CONFIRMED (byte match): VC5 SP3 LIBC.LIB exsup3.obj, 27 bytes
+0x4444a0 __FF_MSGBANNER               # CONFIRMED (byte match): VC5 SP3 LIBC.LIB crt0msg.obj, 61 bytes
+0x4444e0 __NMSG_WRITE                 # CONFIRMED (byte match): VC5 SP3 LIBC.LIB crt0msg.obj, 470 bytes
+0x4446c0 ___crtLCMapStringA           # CONFIRMED (byte match): VC5 SP3 LIBC.LIB aw_map.obj, 549 bytes
+0x4448f0 strncnt                      # CONFIRMED (byte match): VC5 SP3 LIBC.LIB aw_map.obj, 47 bytes
+0x444920 tolower                      # CONFIRMED (byte match): VC5 SP3 LIBC.LIB tolower.obj, 254 bytes
+0x444a20 __lseek                      # CONFIRMED (byte match): VC5 SP3 LIBC.LIB lseek.obj, 189 bytes
+0x444ae0 fflush                       # CONFIRMED (byte match): VC5 SP3 LIBC.LIB fflush.obj, 68 bytes
+0x444b30 __flush                      # CONFIRMED (byte match): VC5 SP3 LIBC.LIB fflush.obj, 110 bytes
+0x444ba0 __flushall                   # CONFIRMED (byte match): VC5 SP3 LIBC.LIB fflush.obj, 11 bytes
+0x444bb0 flsall                       # CONFIRMED (byte match): VC5 SP3 LIBC.LIB fflush.obj, 114 bytes
+0x444c30 __filbuf                     # CONFIRMED (byte match): VC5 SP3 LIBC.LIB _filbuf.obj, 236 bytes
+0x444d20 __read                       # CONFIRMED (byte match): VC5 SP3 LIBC.LIB read.obj, 596 bytes
+0x444f80 __write                      # CONFIRMED (byte match): VC5 SP3 LIBC.LIB write.obj, 542 bytes
+0x4451a0 __getbuf                     # CONFIRMED (byte match): VC5 SP3 LIBC.LIB _getbuf.obj, 93 bytes
+0x445200 __isatty                     # CONFIRMED (byte match): VC5 SP3 LIBC.LIB isatty.obj, 40 bytes
+0x445230 ___initstdio                 # CONFIRMED (byte match): VC5 SP3 LIBC.LIB _file.obj, 185 bytes
+0x4452f0 ___endstdio                  # CONFIRMED (byte match): VC5 SP3 LIBC.LIB _file.obj, 20 bytes
+0x445310 wctomb                       # CONFIRMED (byte match): VC5 SP3 LIBC.LIB wctomb.obj, 113 bytes
+0x445390 __aulldiv                    # CONFIRMED (byte match): VC5 SP3 LIBC.LIB ulldiv.obj, 104 bytes
+0x445400 __aullrem                    # CONFIRMED (byte match): VC5 SP3 LIBC.LIB ullrem.obj, 117 bytes
+0x445480 ___crtGetStringTypeA         # CONFIRMED (byte match): VC5 SP3 LIBC.LIB aw_str.obj, 312 bytes
+0x4455c0 ___crtMessageBoxA            # CONFIRMED (byte match): VC5 SP3 LIBC.LIB crtmbox.obj, 143 bytes
+0x445650 __isctype                    # CONFIRMED (byte match): VC5 SP3 LIBC.LIB isctype.obj, 149 bytes
+0x4456f0 __dosmaperr                  # CONFIRMED (byte match): VC5 SP3 LIBC.LIB dosmap.obj, 103 bytes
+0x445760 __free_osfhnd                # CONFIRMED (byte match): VC5 SP3 LIBC.LIB osfinfo.obj, 148 bytes
+0x445800 __get_osfhandle              # CONFIRMED (byte match): VC5 SP3 LIBC.LIB osfinfo.obj, 68 bytes
+0x445850 __commit                     # CONFIRMED (byte match): VC5 SP3 LIBC.LIB commit.obj, 91 bytes
+0x4458b0 __fcloseall                  # CONFIRMED (byte match): VC5 SP3 LIBC.LIB closeall.obj, 104 bytes
+0x445920 __fptrap                     # CONFIRMED (byte match): VC5 SP3 LIBC.LIB crt0fp.obj, 11 bytes
+0x445930 fclose                       # CONFIRMED (byte match): VC5 SP3 LIBC.LIB fclose.obj, 119 bytes
+0x4459b0 __close                      # CONFIRMED (byte match): VC5 SP3 LIBC.LIB close.obj, 210 bytes
+0x445a90 __freebuf                    # CONFIRMED (byte match): VC5 SP3 LIBC.LIB _freebuf.obj, 51 bytes
+0x445ae0 __strupr                     # CONFIRMED (byte match): VC5 SP3 LIBC.LIB strupr.obj, 186 bytes
+0x445ba0 _stricmp                     # CONFIRMED (byte match; _strcmpi is its alias): VC5 SP3 LIBC.LIB stricmp.obj, 140 bytes

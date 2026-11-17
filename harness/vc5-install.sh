@@ -1,7 +1,14 @@
 #!/bin/sh
 # Lay out Visual C++ 5.0 for use under Wine, without its setup program.
 #
-#   harness/vc5-install.sh "<path to the VC++ 5.0 Professional CD image>"
+#   harness/vc5-install.sh "<VC++ 5.0 Professional CD image>" ["<VS97 SP3 image>"]
+#
+# With the Service Pack 3 image (archive.org item
+# Microsoft_Visual_Studio_97_Service_Pack_3_X03-50158_1997, sha1 89c160ab...)
+# it also writes .work/toolchains/VC5SP3: the CD's toolchain with SP3's C1,
+# C1XX, C2, LINK (5.10.7303), MSPDB50/MSDIS100, headers, libraries and CRT
+# source laid over it. That is the game's toolchain (findings/executables.md),
+# and tools/vc5/cl.sh uses it when it exists.
 #
 # Accepts the CD's .iso (VCPP-5.00.iso, volume VC50PROCD1, 654 651 392 bytes)
 # or WinWorld's 7z archive that wraps it. Writes .work/toolchains/VC5/
@@ -38,5 +45,16 @@ chmod -R u+w "$OUT"
 rm -rf "$TC/cd"
 export WINEPREFIX="$ROOT/.work/wine-vc5" WINEARCH=win32 WINEDEBUG=-all
 [ -f "$WINEPREFIX/system.reg" ] || DISPLAY= wineboot -i >/dev/null 2>&1
+if [ -n "${2:-}" ]; then
+    SP="$TC/sp3x"
+    rm -rf "$SP" "$TC/VC5SP3"
+    7z x -y -o"$SP" "$2" 'ENU/VC/*' 'ALL/VC/*' 'ALL/SHARED/BIN/*' -r >/dev/null
+    cp -r "$OUT" "$TC/VC5SP3"
+    cp -r "$SP/ALL/VC/BIN" "$SP/ALL/VC/CRT" "$SP/ALL/VC/INCLUDE" "$SP/ALL/VC/LIB" "$TC/VC5SP3/"
+    cp "$SP"/ENU/VC/BIN/* "$TC/VC5SP3/BIN/"
+    cp "$SP/ALL/SHARED/BIN/MSPDB50.DLL" "$SP/ALL/SHARED/BIN/MSDIS100.DLL" "$TC/VC5SP3/BIN/"
+    chmod -R u+w "$TC/VC5SP3"
+    rm -rf "$SP"
+fi
 "$ROOT/tools/vc5/cl.sh" 2>&1 | head -1
 "$ROOT/tools/vc5/cl.sh" --link 2>&1 | head -1

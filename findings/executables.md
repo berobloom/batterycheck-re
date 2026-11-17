@@ -14,13 +14,31 @@ sha256 `67772fe8…5912`. Everything below from `tools/pe.py` unless noted.
 | Link time | 1998-04-17 10:46:26 UTC (PE header) | CONFIRMED |
 | Build stamp | `GRADE (Win32, Build 98-98) Apr  9 1998 13:28:33` (string; `__DATE__`/`__TIME__` of one source file) | CONFIRMED (string) |
 | Linker | 5.10, Rich header `Cvtomf510` build 7303: Visual C++ 5.0 with a service pack | STRONGLY SUPPORTED |
-| Compiler | Visual C++ 5.0 (`cl` 11.00). VC5's compiler writes no Rich entries, which fits a header with only imports, cvtres and cvtomf | LIKELY: the C objects leave no trace; pin it by compiling CRT/zlib source and comparing |
+| Compiler | Visual C++ 5.0 **with Visual Studio 97 Service Pack 3** (SP3's C1/C2 behind `cl` 11.00.7022). zlib's `inflate` (1064 bytes, 0x42b0f0) is byte-identical when compiled with SP3's compiler and differs with the CD's original one | CONFIRMED (byte match, 2026-11-17) |
+| Options | `/O2`, `/Ox` and `/Ogityb1 /Gs` give the same zlib bytes; the exact set is not pinned yet | OPEN |
 | Assembler objects | 2 OMF objects through cvtomf: MASM 6.x modules (the blitters?) | CONFIRMED that 2 exist; what they are is open |
 | Image | base 0x400000, entry 0x440d50, **no relocations** (always loads at 0x400000) | CONFIRMED |
 | Sections | `.text` 0x401000 (0x44c2c), `.rdata` 0x446000, `.data` 0x448000 (0x9473c in memory, 0xa200 on disk: ~0x8a000 of BSS), `.rsrc` 0x4dd000 | CONFIRMED |
-| C runtime | statically linked VC5 `LIBC.LIB`: `WinMainCRTStartup` at 0x440d50 is byte-identical to `wincrt0.obj` of the VC5 Professional CD's `LIBC.LIB` (416 bytes, 35 relocation slots masked; 2026-11-17) | CONFIRMED |
+| C runtime | statically linked **SP3** `LIBC.LIB`: 143 of its functions occur byte for byte (`tools/vc5/libmatch.py`), against 131 of the CD's original `LIBC.LIB`; the 12 extra (`_output`, `fast_error_exit`, `__setmbcp`, `tolower`, ...) match only SP3's, none only the original's. The CRT sits at the end of `.text`, from about 0x440720 (`vsprintf`) | CONFIRMED |
 | Libraries in it | zlib 1.0.4 (`deflate 1.0.4` / `inflate 1.0.4` banners); GALAXY Music System v4.00b by Carlo Vogelsang (XM player, `Non commercial beta license for Epic MegaGames`) | CONFIRMED (strings) |
 | Imports | KERNEL32 71, USER32 69, GDI32 32, WINMM 15, WSOCK32 15, ADVAPI32 6, VERSION 3, COMCTL32 1, SHELL32 1; `ddraw.dll`, `DSOUND.DLL`, `RICHED32.DLL` are loaded at run time (strings) | CONFIRMED |
+
+### Layout of `.text`
+
+| Range | What | Level |
+|---|---|---|
+| 0x401000 .. | the game's own code (not yet split by source file) | |
+| 0x42aee0 .. 0x42ba40 | zlib: `inflate.c` (`inflateEnd` 0x42af30, `inflate` 0x42b0f0), `adler32` 0x42b790, `zcalloc`/`zcfree` 0x42ba00 | CONFIRMED (byte matches; adler32 near miss) |
+| 0x439db0 .. 0x43b6f0 | zlib inflate internals (infblock, infutil, inftrees) | CONFIRMED (byte matches) |
+| 0x43be60 .. 0x440710 | zlib deflate.c and trees.c | CONFIRMED (byte matches) |
+| 0x440720 .. 0x445c2c | VC5 SP3 LIBC | CONFIRMED (byte matches) |
+
+The game's zlib is 1.0.4 code (its `inflate_trees_free` list walk, removed
+in 1.1) but built differently from the plain 1.0.4 sources: functions from
+other files are inlined (`inflate_codes_free` and `inflate_trees_free` inside
+`inflate_blocks_reset` 0x439db0), the order differs from the files' order,
+and `adler32` masks both halves with 0xffff before combining them. 15 of its
+functions match as compiled from zlib-1.0.4.tar.gz (QUESTIONS.md 6).
 
 ### Engine
 

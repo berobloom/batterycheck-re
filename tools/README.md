@@ -10,6 +10,10 @@ Every tool prints its usage with no arguments.
 | `pe.py --va2off FILE 0xVA` / `--off2va` | convert between virtual address and file offset |
 | `winrun.py` | drive the original under Wine on Xvfb: start/stop, key (real hold), keys, shot, the game's log (`harness/README.md`) |
 | `vc5/cl.sh [opts] FILE.c` | Visual C++ 5.0 `cl` under Wine, headless (`--link`, `--lib`, `--dumpbin` for the others); install with `harness/vc5-install.sh <CD image>` |
+| `vc5/objmatch.py FILE.obj [NAME [0xVA]]` | each function of a COFF .obj: MATCH at its address (names file), or FOUND by searching `.text`; relocated fields masked, nop padding trimmed |
+| `vc5/objmatch.py --diff FILE.obj NAME 0xVA` | instruction listing ours/game side by side, differing rows marked |
+| `vc5/objmatch.py --near FILE.obj [NAME]` | for functions not found: the most similar function start in the game and its differing-row count |
+| `vc5/libmatch.py [-l\|-m] LIB...` | which functions of a static library occur in the game; `-m A B` lists those only one library version has (pinned SP3's LIBC) |
 | `ghidra/decomp.sh battery $PWD/original/game/Battery.exe` | Ghidra headless: apply `analysis/battery_names.txt`, add `battery_funcs.tsv` starts, dump every function to `.work/ghidra/battery.c` (~1 min) |
 | `ghidra/fn.sh battery 0xADDR...` | print one function from that dump |
 

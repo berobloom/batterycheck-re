@@ -101,9 +101,11 @@ Microsoft Visual C++ 5.0 Professional (the CD, `cl` 11.00.7022, `link`
 5.00.7022) is laid out in `.work/toolchains/VC5` by `harness/vc5-install.sh`
 and runs under Wine in its own prefix `.work/wine-vc5`, headless, through
 `tools/vc5/cl.sh` (`--link`, `--lib`, `--dumpbin`). `VC5/CRT/SRC` is the C
-runtime's source. The game was linked with linker 5.10 build 7303 (a
-service pack); whether its compiler was also newer than 7022 is open
-(QUESTIONS.md 1). Pin the compiler options on library functions first (the
+runtime's source. The game was built with Visual Studio 97 Service
+Pack 3 laid over that (compiler, linker 5.10.7303 and LIBC: CONFIRMED,
+`findings/executables.md`); `harness/vc5-install.sh <CD> <SP3>` makes that
+toolchain, `.work/toolchains/VC5SP3`, the default of `tools/vc5/cl.sh`.
+Compare with `tools/vc5/objmatch.py` and `tools/vc5/libmatch.py`. Pin the compiler options on library functions first (the
 static CRT and zlib 1.0.4 are known source), as wacky-re pinned Watcom's.
 
 ## Reverse engineering rules

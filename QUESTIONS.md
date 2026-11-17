@@ -5,7 +5,8 @@ pointer to the finding, and leave it here so the number stays valid.
 
 ## Questions
 
-1. Which Visual C++ 5.0 service pack, and which `cl` options? Linker 5.10
+1. **RESOLVED (service pack)**: VS97 SP3, compiler and LIBC
+   (`findings/executables.md`). Options still open. Which Visual C++ 5.0 service pack, and which `cl` options? Linker 5.10
    with cvtomf build 7303 points at a VC5 service pack; the CD has 11.00.7022
    / link 5.00.7022. Its `LIBC.LIB` start code matches the game's, so the
    CRT at least is unchanged. What would settle it: compile zlib 1.0.4's
@@ -23,9 +24,15 @@ pointer to the finding, and leave it here so the number stays valid.
 5. What compression does the installer's `DiDi` overlay use? Not needed
    for the game (the installer was run), only for documenting the CD.
 
+6. How was the game's zlib 1.0.4 built? Functions of other files are
+   inlined (VC5 has no cross-object inlining), so several files were
+   compiled as one unit with automatic inlining (`/Ob2`), but 1.0.4's files
+   cannot be included together unchanged (no include guards, `infcodes.c`
+   redefines `inflate_codes_state`). Settle: edit a copy until one unit
+   compiles and see whether `inflate_blocks_reset` 0x439db0 then matches;
+   compare `adler32` 0x42b790's `& 0xffff` with other 1.0.x releases.
+
 ## Hypotheses
 
-- LIKELY: the C was compiled with Visual C++ 5.0. For: linker 5.10, a VC5
-  CRT start shape at 0x440d50, no Rich compiler entries (VC6 and later
-  write them). Against / gap: a VC4.2 compiler with a VC5 linker would look
-  the same. Test: question 1.
+- CONFIRMED (was LIKELY): the C was compiled with Visual C++ 5.0 SP3:
+  `inflate` matches byte for byte only with SP3's compiler (question 1).

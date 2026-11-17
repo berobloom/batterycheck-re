@@ -13,10 +13,12 @@ keep a session diary here.
   walking and jumping checked by screenshot. No debugger yet.
 - Ghidra: whole-program dump in about a minute, 581 functions on the first
   pass; three names (CRT start, WinMain, exit).
-- Matching: Visual C++ 5.0 Professional (cl 11.00.7022) runs under Wine
-  (`harness/vc5-install.sh`, `tools/vc5/cl.sh`). The game's CRT start code is
-  byte-identical to that CD's `LIBC.LIB`. No game function compiled yet; no
-  object-vs-exe compare tool yet (wacky-re's `tools/wc/objmatch.py` is the model).
+- Matching: the game's toolchain is pinned: VC5 + VS97 SP3 (linker 5.10.7303,
+  SP3 compiler, SP3 LIBC), installed under Wine by `harness/vc5-install.sh`
+  and run by `tools/vc5/cl.sh`. `tools/vc5/objmatch.py` (match, search, diff,
+  near) and `tools/vc5/libmatch.py` compare .obj/.lib code with the game.
+  Named by byte match: 107 CRT functions, 15 zlib functions
+  (`analysis/battery_names.txt`, 122 names). No game function compiled yet.
 
 ## Next
 
@@ -31,8 +33,9 @@ BLOCKED (with the reason) rather than deleting them.
    is the game; the two MASM objects are in it somewhere.
 3. Name from strings: the log messages (`LOG:`, `VID:`, `SND:`, `NET:`,
    `LoadLevel`, `MainProg`) point at their functions.
-4. A compare tool: COFF .obj function vs `Battery.exe` at its address,
-   relocations masked (the check done by hand on `wincrt0.obj`). Then pin
-   the `cl` options on a zlib 1.0.4 function. If no option set matches,
-   get Visual Studio 97 Service Pack 3 (the game's linker is 5.10.7303).
-5. Debugger: try `winedbg --gdb` on the running game.
+4. Pin the `cl` options on game code: pick a small game function, write
+   its C, and find the option set that matches (`/O2` vs `/Ox` vs others
+   give the same zlib bytes). A `src/` with a `check.sh` like wacky-re's
+   comes with the first matched game function.
+5. zlib's build (QUESTIONS.md 6): low priority, it is library code.
+6. Debugger: try `winedbg --gdb` on the running game.

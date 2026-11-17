@@ -46,5 +46,9 @@ it can be copied back into DREA.
   `MSPDB50.DLL` and `MSDIS100.DLL` from `SHAREDIDE\BIN` and `MSVCP50.DLL` from `VC\REDIST`
   next to it; `harness/vc5-install.sh` copies all three. `WINEDEBUG=warn+module` names the missing
   DLL. [battery] [generic]
+- **A byte match of a short function is not a name.** With relocated fields masked, 10-24 byte
+  CRT functions (`srand`, `__scalb`, an exec wrapper) also "matched" game functions at 0x40fc60,
+  0x41c1c0, 0x42e050, far below the CRT (which starts near 0x440720). Under ~32 bytes, require
+  the right region or the right call/global targets before naming. [battery] [generic]
 - **Ghidra refuses project paths with a dot-directory**: do not set TMPDIR
   under `.work/`. [generic] (DREA)
