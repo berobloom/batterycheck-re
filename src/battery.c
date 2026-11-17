@@ -7,6 +7,7 @@
  */
 
 #include <windows.h>
+#include <mmsystem.h>
 #include <stdarg.h>
 #include <stdio.h>
 
@@ -82,6 +83,13 @@ typedef struct ListNode {               /* only the link fields are known */
     struct ListNode *next;              /* 0x40 */
 } ListNode;
 
+typedef struct SoundChannel {           /* 32 of them at 0x452858 */
+    int sample;                         /* 0x00 */
+    char pad_04[0x14 - 4];
+    int active;                         /* 0x14 */
+    char pad_18[0x20 - 0x18];
+} SoundChannel;
+
 typedef struct Slot {                   /* 0x20 bytes, 512 of them at 0x4c1420 */
     char pad_00[0x14];
     char used;                          /* 0x14 */
@@ -119,6 +127,14 @@ int fn_40fa00(int a, int b);                            /* 0x40fa00 */
 int fn_40fc80(int a, int b, int c);                     /* 0x40fc80 */
 int fn_40d2b0(int a, int b);                            /* 0x40d2b0 */
 int fn_40c9d0(int a, int b);                            /* 0x40c9d0 */
+char music_open(const char *name);                      /* 0x4250f0 */
+void fn_4194f0(void);                                   /* 0x4194f0 */
+void fn_420580(int a, int b, int c);                    /* 0x420580 */
+void fn_42a970(int a);                                  /* 0x42a970 */
+int galaxy_438e83(int a);                                /* 0x438e83 */
+void fn_401000(int n);                                  /* 0x401000 */
+void fn_40af90(int n);                                  /* 0x40af90 */
+void fn_409f00(int n);                                  /* 0x409f00 */
 
 /* ---- globals (addresses in Battery.exe; names: analysis/battery_names.txt) */
 
@@ -154,6 +170,16 @@ extern HKEY reg_key;                    /* 0x453b90 */
 extern ListNode *list_4548f8;           /* 0x4548f8 */
 extern char flag_44ae8c;                /* 0x44ae8c */
 extern char flag_453b58;                /* 0x453b58 */
+extern int flag_4b11d4;                 /* 0x4b11d4 */
+extern int joystick_found;              /* 0x4b11d8 */
+extern char joystick_enabled;           /* 0x44b874 */
+extern char level_music[];              /* 0x49f4f3 */
+extern char flag_453bc8;                /* 0x453bc8 */
+extern int value_4c5434;                /* 0x4c5434 */
+extern int music_param;                 /* 0x44c638 */
+extern int music_result;                /* 0x453c90 */
+extern int flag_4b1120;                 /* 0x4b1120 */
+extern SoundChannel sound_channels[32]; /* 0x452858 */
 
 /* ---- fatal errors: the message, then advice, in the error dialog */
 
@@ -724,8 +750,8 @@ void music_free(void *p)
 
 /* ---- small leaves */
 
-/* 0x401560 */
-void nothing_401560(void)
+/* 0x401560: 0x401570 passes it an object index */
+void nothing_401560(int n)
 {
 }
 
@@ -821,4 +847,85 @@ void list_push_4548f8(ListNode *n)
         n->next = list_4548f8;
     }
     list_4548f8 = n;
+}
+
+/* ---- more callers of the above */
+
+/* 0x423a50: joystick n answers joyGetPos */
+char joystick_present(UINT n)
+{
+    JOYINFO ji;
+
+    if (!joystick_enabled)
+        return 0;
+    return joyGetPos(n, &ji) == JOYERR_NOERROR;
+}
+
+/* 0x40f270 */
+void joystick_init(void)
+{
+    flag_4b11d4 = 1;
+    if (joystick_present(0))
+        joystick_found = 1;
+}
+
+/* 0x40fc30 */
+char music_load(const char *name)
+{
+    if (!music_open(name)) {
+        log_printf("Could not load music file \"%s\". Music disabled", name);
+        return 0;
+    }
+    return 1;
+}
+
+/* 0x419560 */
+void music_load_level(void)
+{
+    if (music_on) {
+        log_printf("LoadLevelMusic \"%s\"", level_music);
+        fn_4194f0();
+        music_load(level_music);
+    }
+}
+
+/* 0x418e70: stop every active channel */
+void sound_stop_all(void)
+{
+    int i;
+
+    for (i = 0; i < 32; i++)
+        if (sound_channels[i].active && sound_channels[i].sample) {
+            sound_425e60(sound_channels[i].sample);
+            sound_channels[i].active = 0;
+        }
+}
+
+/* 0x41b140 */
+void fn_41b140(void)
+{
+    if (!flag_453bc8)
+        fn_420580(200, 0, 1);
+    fn_42a970(10);
+    value_4c5434 = 0;
+}
+
+/* 0x425460 */
+void music_425460(int a)
+{
+    if (music_on) {
+        music_param = a;
+        music_result = galaxy_438e83(a & 0xff);
+    }
+}
+
+/* 0x401570 */
+void fn_401570(int n)
+{
+    if (flag_4b1120)
+        fn_401000(n);
+    fn_40af90(n);
+    fn_409f00(n);
+    nothing_401560(n);
+    fn_401000(n);
 }

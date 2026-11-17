@@ -234,3 +234,22 @@
 0x4249d0 reg_flush                    # code by byte match (src/check.sh)
 0x425400 sound_425400                 # code by byte match (src/check.sh)
 0x427b40 list_push_4548f8             # code by byte match (src/check.sh)
+0x4250f0 music_open                   # LIKELY: (name) -> bool; failure logs "Could not load music file"
+0x4b11d4 flag_4b11d4                  # SPECULATIVE: set by joystick_init
+0x4b11d8 joystick_found               # LIKELY: set when joyGetPos(0) succeeds
+0x44b874 joystick_enabled             # SPECULATIVE: joystick_present returns 0 without it
+0x49f4f3 level_music                  # STRONGLY SUPPORTED: logged as LoadLevelMusic "%s"
+0x453bc8 flag_453bc8                  # SPECULATIVE
+0x4c5434 value_4c5434                 # SPECULATIVE
+0x44c638 music_param                  # SPECULATIVE
+0x453c90 music_result                 # SPECULATIVE
+0x4b1120 flag_4b1120                  # SPECULATIVE
+0x452858 sound_channels               # LIKELY: 32 x 0x20, sample at 0, active at 0x14 (0x418e70)
+0x423a50 joystick_present             # code by byte match (src/check.sh): joyGetPos
+0x40f270 joystick_init                # code by byte match (src/check.sh)
+0x40fc30 music_load                   # code by byte match (src/check.sh)
+0x419560 music_load_level             # code by byte match (src/check.sh)
+0x418e70 sound_stop_all               # code by byte match (src/check.sh)
+0x41b140 fn_41b140                    # code by byte match (src/check.sh)
+0x425460 music_425460                 # code by byte match (src/check.sh)
+0x401570 fn_401570                    # code by byte match (src/check.sh)
