@@ -141,3 +141,7 @@
 0x4d83a0 event_info                   # LIKELY: 0x80 bytes per event id; field 0 nonzero = the event spawns an object
 0x408a30 event_spawn                  # code by byte match (see src/check.sh); meaning LIKELY
 0x408ad0 events_init                  # code by byte match (see src/check.sh); logs "InitEvents w h"
+0x4b11dc objects                      # LIKELY: pointer to 0x80-byte object records (object_nearest_player)
+0x4b00ec nearest_dist                 # LIKELY: squared distance written by object_nearest_player
+0x408360 near_player                  # code by byte match (src/check.sh): within 640 x 480 px of player 0
+0x408da0 object_nearest_player        # code by byte match (src/check.sh)

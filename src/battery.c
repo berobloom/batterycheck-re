@@ -18,11 +18,21 @@ void object_create(int x, int y, int event, int flags);  /* 0x4096e0 */
 /* ---- records (only the fields used so far; offsets in hex) */
 
 typedef struct Player {                 /* 0x1e0 bytes */
-    char pad_000[0xc0];
+    char pad_000[0xc];
+    int x;                              /* 0x0c: 16.16 pixels */
+    int y;                              /* 0x10 */
+    char pad_014[0xc0 - 0x14];
     int field_c0;
     int field_c4;
     char pad_0c8[0x1e0 - 0xc8];
 } Player;
+
+typedef struct Object {                 /* 0x80 bytes */
+    char pad_00[0xc];
+    int x;                              /* 0x0c: 16.16 pixels */
+    int y;                              /* 0x10 */
+    char pad_14[0x80 - 0x14];
+} Object;
 
 typedef struct EventInfo {              /* 0x80 bytes, one per event id */
     int has_object;                     /* 0x00: nonzero: the event spawns an object */
@@ -36,6 +46,8 @@ extern int event_map_height;            /* 0x4d82f0 */
 extern unsigned int **event_map_rows;   /* 0x470f74: one row pointer per y */
 extern Player players[];                /* 0x4c55e0 */
 extern EventInfo event_info[];          /* 0x4d83a0 */
+extern Object *objects;                 /* 0x4b11dc */
+extern int nearest_dist;                /* 0x4b00ec: squared pixels, set by object_nearest_player */
 
 /* ---- fatal errors: the message, then advice, in the error dialog */
 
@@ -74,6 +86,46 @@ void error_internal(const char *fmt, ...)
     vsprintf(buf, fmt, ap);
     va_end(ap);
     error_dialog("%s\n\nThis is an internal error and cannot be solved.", buf);
+}
+
+/* ---- player 0 and the screen area around it */
+
+/* 0x408360: is (x, y) within 640 x 480 pixels of player 0 (16.16)? */
+int near_player(int x, int y)
+{
+    int px;
+    int py;
+
+    px = players[0].x;
+    py = players[0].y;
+    if (x >= px - 640 * 65536 && x <= px + 640 * 65536 &&
+        y >= py - 480 * 65536 && y <= py + 480 * 65536)
+        return 1;
+    return 0;
+}
+
+/* 0x408da0: player 0 if it is closer to the object than sqrt(range) pixels,
+ * else -1; the squared distance stays in nearest_dist */
+int object_nearest_player(int obj, int range)
+{
+    int best;
+    int dx;
+    int dy;
+    int d;
+
+    nearest_dist = range;
+    best = -1;
+    dx = (players[0].x - objects[obj].x) / 65536;
+    d = dx * dx;
+    if (d < range) {
+        dy = (players[0].y - objects[obj].y) / 65536;
+        d += dy * dy;
+        if (d < range) {
+            nearest_dist = d;
+            best = 0;
+        }
+    }
+    return best;
 }
 
 /* ---- event map: one 32-bit word per tile. Low byte the event, bits 8-9

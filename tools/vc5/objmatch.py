@@ -154,7 +154,7 @@ def names():
 def refcheck(exe, va, f, obj, known):
     """the masked fields: where the game's DIR32/REL32 point vs the names file.
     Returns the mismatches as text ('' when all known targets agree)."""
-    _, _, rels = obj.body(f)
+    code, _, rels = obj.body(f)
     game = exe.read(va, max((o for o, _, _ in rels), default=0) + 4)
     bad = []
     for off, sym, typ in rels:
@@ -171,6 +171,8 @@ def refcheck(exe, va, f, obj, known):
             continue
         val = struct.unpack_from("<I", game, off)[0]
         got = (va + off + 4 + val) & 0xFFFFFFFF if typ == IMAGE_REL_I386_REL32 else val
+        if typ != IMAGE_REL_I386_REL32 and off + 4 <= len(code):
+            want = (want + struct.unpack_from("<I", code, off)[0]) & 0xFFFFFFFF  # addend: &g.field
         if got != want:
             bad.append(f"{sym} -> {got:#x}, names file {want:#x}")
     return "; ".join(bad)
