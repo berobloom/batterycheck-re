@@ -25,8 +25,9 @@ Nothing here changes or redistributes the original files.
 Just started. The game's program is identified (Visual C++ 5.0, a statically
 linked C runtime, zlib 1.0.4 and the GALAXY music system inside), the data
 formats are recognised as early JJ2 ones, and the original runs headless
-under Wine, driven from scripts. No function has been matched yet: that
-needs Visual C++ 5.0. [`STATUS.md`](STATUS.md) has the details and what
+under Wine, driven from scripts. The toolchain is pinned (Visual C++ 5.0 with
+Visual Studio 97 Service Pack 3) and the first game functions compile to
+the original's bytes: `src/battery.c`, checked by `src/check.sh`. [`STATUS.md`](STATUS.md) has the details and what
 comes next.
 
 ## Setting up

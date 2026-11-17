@@ -133,6 +133,23 @@ def names():
     return out
 
 
+def refcheck(exe, va, f, obj, known):
+    """the masked fields: where the game's DIR32/REL32 point vs the names file.
+    Returns the mismatches as text ('' when all known targets agree)."""
+    _, _, rels = obj.body(f)
+    game = exe.read(va, max((o for o, _, _ in rels), default=0) + 4)
+    bad = []
+    for off, sym, typ in rels:
+        want = known.get(sym.lstrip("_")) or known.get(sym)
+        if want is None:
+            continue
+        val = struct.unpack_from("<I", game, off)[0]
+        got = (va + off + 4 + val) & 0xFFFFFFFF if typ == IMAGE_REL_I386_REL32 else val
+        if got != want:
+            bad.append(f"{sym} -> {got:#x}, names file {want:#x}")
+    return "; ".join(bad)
+
+
 def compare(code, mask, game):
     if len(game) < len(code):
         return 0
@@ -160,7 +177,7 @@ def disasm(code, va, mask):
         masked = any(mask[o:o + ins.size]) if mask else False
         text = f"{ins.mnemonic} {ins.op_str}"
         if masked:
-            text = re.sub(r"0x[0-9a-f]+", "@", text)
+            text = re.sub(r"0x[0-9a-f]+|(?<=\[)0(?=\])|(?<= )0$", "@", text)
         out.append(text)
     return out
 
@@ -285,7 +302,8 @@ def main(a):
             r = compare(code, mask, exe.read(va, len(code)))
             if r is None:
                 nmatch += 1
-                print(f"MATCH   {va:#x} {name} ({len(code)} bytes)")
+                bad = refcheck(exe, va, f, obj, known)
+                print(f"MATCH   {va:#x} {name} ({len(code)} bytes)" + (f"  REFS WRONG: {bad}" if bad else ""))
             elif not quiet:
                 print(f"DIFFER  {va:#x} {name} ({len(code)} bytes): first at +{r:#x}")
             continue

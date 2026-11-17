@@ -11,6 +11,7 @@ Every tool prints its usage with no arguments.
 | `winrun.py` | drive the original under Wine on Xvfb: start/stop, key (real hold), keys, shot, the game's log (`harness/README.md`) |
 | `vc5/cl.sh [opts] FILE.c` | Visual C++ 5.0 `cl` under Wine, headless (`--link`, `--lib`, `--dumpbin` for the others); install with `harness/vc5-install.sh <CD image>` |
 | `vc5/objmatch.py FILE.obj [NAME [0xVA]]` | each function of a COFF .obj: MATCH at its address (names file), or FOUND by searching `.text`; relocated fields masked, nop padding trimmed |
+| `vc5/objmatch.py` MATCH lines | also check every masked global / call target against `analysis/battery_names.txt`: `REFS WRONG` names the ones that disagree |
 | `vc5/objmatch.py --diff FILE.obj NAME 0xVA` | instruction listing ours/game side by side, differing rows marked |
 | `vc5/objmatch.py --near FILE.obj [NAME]` | for functions not found: the most similar function start in the game and its differing-row count |
 | `vc5/libmatch.py [-l\|-m] LIB...` | which functions of a static library occur in the game; `-m A B` lists those only one library version has (pinned SP3's LIBC) |

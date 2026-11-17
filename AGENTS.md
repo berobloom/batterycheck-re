@@ -51,6 +51,7 @@ against `Battery.exe`.
 | Facts about the game, by subsystem | `findings/<subsystem>.md` (index: `findings/INDEX.md`) |
 | Open questions and hypotheses | `QUESTIONS.md` |
 | Function / variable names | `analysis/battery_names.txt` (`0xADDR name  # LEVEL: why`) |
+| The decompiled game | `src/battery.c` (address comment above each function, `differs:` notes on near misses); `src/check.sh` |
 | Harness and tool traps | `GOTCHAS.md` "This project's traps" (game traps: the findings file's `## Traps`); tag ones that are not about this game `[generic]` |
 | Captures, logs, dumps the checks use | `captures/` + `captures/MANIFEST.md` |
 | Pictures for the README | `docs/media/`, taken from the original under the harness |

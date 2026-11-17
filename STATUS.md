@@ -17,8 +17,12 @@ keep a session diary here.
   SP3 compiler, SP3 LIBC), installed under Wine by `harness/vc5-install.sh`
   and run by `tools/vc5/cl.sh`. `tools/vc5/objmatch.py` (match, search, diff,
   near) and `tools/vc5/libmatch.py` compare .obj/.lib code with the game.
-  Named by byte match: 107 CRT functions, 15 zlib functions
-  (`analysis/battery_names.txt`, 122 names). No game function compiled yet.
+  Named by byte match: 107 CRT functions, 17 zlib functions.
+- Decompilation: `src/battery.c`, checked by `src/check.sh` (`/O2`; `/Ox`
+  gives the same bytes). **3 of 4 game functions match** (the event map
+  accessors 0x408910, 0x4089d0, 0x408a00); `event_param` 0x408950 is a
+  near miss of 9 rows, registers only. `objmatch.py` checks the masked
+  globals and call targets against the names file on every MATCH.
 
 ## Next
 
@@ -33,9 +37,9 @@ BLOCKED (with the reason) rather than deleting them.
    is the game; the two MASM objects are in it somewhere.
 3. Name from strings: the log messages (`LOG:`, `VID:`, `SND:`, `NET:`,
    `LoadLevel`, `MainProg`) point at their functions.
-4. Pin the `cl` options on game code: pick a small game function, write
-   its C, and find the option set that matches (`/O2` vs `/Ox` vs others
-   give the same zlib bytes). A `src/` with a `check.sh` like wacky-re's
-   comes with the first matched game function.
+4. More game functions, smallest and clearest first (the 76 game
+   functions of 24..96 bytes; the error reporters 0x408850/0x408890/0x4088d0
+   next to the event map ones). Ghidra misses functions (0x408950 was one):
+   use `objmatch.py --near` and the padding-based starts.
 5. zlib's build (QUESTIONS.md 6): low priority, it is library code.
 6. Debugger: try `winedbg --gdb` on the running game.
