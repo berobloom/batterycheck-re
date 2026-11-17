@@ -1,0 +1,4 @@
+# Battery.exe: VA (image base 0x400000)  name  # LEVEL: evidence
+0x440d50 WinMainCRTStartup   # STRONGLY SUPPORTED: PE entry; VC5 CRT start shape (SEH frame, GetVersion, GetStartupInfoA, GetModuleHandleA(0) -> 0x41cfb0)
+0x41cfb0 WinMain             # STRONGLY SUPPORTED: called by the CRT start with GetModuleHandleA(0) and the command line; its result goes to exit
+0x4412c0 exit                # LIKELY: CRT exit; takes WinMain's result

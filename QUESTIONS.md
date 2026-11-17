@@ -1,0 +1,29 @@
+# Open questions and hypotheses
+
+Numbered; never renumber. When one is answered, mark it **RESOLVED** with a
+pointer to the finding, and leave it here so the number stays valid.
+
+## Questions
+
+1. Which Visual C++ 5.0 service pack, and which `cl` options? Linker 5.10
+   with cvtomf build 7303 points at a VC5 service pack. What would settle
+   it: compile zlib 1.0.4's `adler32.c` with candidate options and compare
+   with its copy in `Battery.exe`.
+2. What are the two MASM objects (Rich `Cvtomf510` x2)? Blitters, the
+   GALAXY mixer, or CRT assembler? Settle: find code with no VC prologue
+   shape and non-VC register use; compare with the CRT's own .asm modules.
+3. Does the menu take the mouse? Clicks on the buttons under Wine did
+   nothing, the keyboard works. Settle: the window procedure's
+   `WM_LBUTTONDOWN` handling.
+4. How much of retail JJ2's code is in here, and how close? Settle: compare
+   function lists with a JJ2 1.20 `Jazz2.exe` (if one is available) by
+   strings and shapes. Matters for how much existing JJ2 knowledge applies.
+5. What compression does the installer's `DiDi` overlay use? Not needed
+   for the game (the installer was run), only for documenting the CD.
+
+## Hypotheses
+
+- LIKELY: the C was compiled with Visual C++ 5.0. For: linker 5.10, a VC5
+  CRT start shape at 0x440d50, no Rich compiler entries (VC6 and later
+  write them). Against / gap: a VC4.2 compiler with a VC5 linker would look
+  the same. Test: question 1.

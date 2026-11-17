@@ -1,0 +1,46 @@
+# GOTCHAS: read every session
+
+The traps that cost the most time, in one screen. DREA's full list, by topic,
+is `harness/TRAPS.md` (mostly DOS; its process traps hold here too): grep it
+when something looks impossible.
+
+Rules for this file: one line or two per trap; harness, tool and process traps
+only (game traps go in the findings file's `## Traps`); delete an entry when it
+stops being true. Mark an entry `[generic]` when it is not about this game, so
+it can be copied back into DREA.
+
+## The ones that waste whole sessions
+
+1. **Addresses are VAs, image base 0x400000**, and the game has no
+   relocations: Ghidra, objdump, a debugger and the notes all use the same
+   number. A file offset is not an address: convert with
+   `tools/pe.py --va2off`. Compute with `python3 -c`, never in your head.
+2. **A breakpoint that never fires** is far more often a wrong address than
+   code that never runs. Recompute before concluding anything.
+3. **Ghidra's first pass misses functions** reached only through pointer
+   tables (window procedures, callbacks, object handlers): 581 found at
+   first. A "never called" function may be in a table; search `.rdata` and
+   `.data` for its address before calling it dead.
+4. **JJ2 knowledge is outside documentation.** Battery Check is an
+   earlier build of the engine; formats and structures may differ. Check
+   every borrowed fact against `Battery.exe`.
+5. **Notes are not proof, and a check that cannot fail proves nothing.**
+   Re-check a claim against the code before building on it; put the bug back
+   and watch the check fail.
+6. **One agent per worktree and per harness display.** Commit each
+   deliverable with explicit paths as soon as it exists; never end with a
+   dirty tree.
+7. **The same call failed twice with the same message: stop repeating it.**
+   Change the approach, or mark the item BLOCKED and work offline.
+
+## This project's traps
+
+- **`pkill -f '<pattern>'` kills your own shell** when the pattern is also in
+  the command line of the shell that runs it (`pkill -f 'Xvfb :93'` ended the
+  tool call with exit 144). Stop what you started by PID
+  (`tools/winrun.py stop` does). [battery] [generic]
+- **The game window's title changes** from `Battery Check` in the menu to
+  `Battery Check - <level name>` in a level; search for both
+  (`tools/winrun.py` does). [battery]
+- **Ghidra refuses project paths with a dot-directory**: do not set TMPDIR
+  under `.work/`. [generic] (DREA)
