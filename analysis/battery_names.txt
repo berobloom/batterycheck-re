@@ -170,3 +170,25 @@
 0x41f9f0 key_queue_pop                # code by byte match (src/check.sh)
 0x41fa20 key2_queue_pop               # code by byte match (src/check.sh)
 0x41cf40 mem_resize                   # code by byte match (src/check.sh): "Could not resize memory block"
+0x42a3c0 mem_alloc                    # STRONGLY SUPPORTED: (tag, size) best fit over mem_blocks, "memAlloc() Amnesia Error: Out of memory"
+0x42a4a0 mem_free_tagged              # LIKELY: (tag, pointer, flag); called with the block pointer minus 0x10 header
+0x454964 mem_blocks                   # STRONGLY SUPPORTED: list of heap block headers {next, ?, size, tag}
+0x4561b0 mem_mutex                    # STRONGLY SUPPORTED: WaitForSingleObject/ReleaseMutex around mem_alloc
+0x4561b4 mem_heap_size                # SPECULATIVE
+0x4561b8 mem_4561b8                   # SPECULATIVE: cleared by mem_shutdown
+0x4561bc mem_heap                     # LIKELY: freed with LocalFree by mem_shutdown
+0x41cfa0 mem_release                  # code by byte match (src/check.sh): LocalFree
+0x42a350 mem_shutdown                 # code by byte match (src/check.sh)
+0x42a390 mem_alloc1                   # code by byte match (src/check.sh)
+0x42a3a0 mem_free1                    # code by byte match (src/check.sh)
+0x42a7d0 mem_get_heap_size            # code by byte match (src/check.sh)
+0x42a7e0 mem_free_total               # code by byte match (src/check.sh)
+0x42a800 mem_free_largest             # code by byte match (src/check.sh)
+0x42ac10 file_set_flag5               # code by byte match (src/check.sh)
+0x42ac20 file_take_flag6              # code by byte match (src/check.sh)
+0x42ade0 file_flush                   # code by byte match (src/check.sh)
+0x42ae00 file_close                   # code by byte match (src/check.sh)
+0x42ae40 file_tell                    # code by byte match (src/check.sh)
+0x42ae60 file_seek                    # code by byte match (src/check.sh)
+0x42ae80 file_seek_end                # code by byte match (src/check.sh)
+0x42aea0 file_skip                    # code by byte match (src/check.sh)

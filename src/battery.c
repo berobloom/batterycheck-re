@@ -16,6 +16,8 @@ void error_dialog(const char *fmt, ...);        /* 0x41fa50 */
 void log_printf(const char *fmt, ...);          /* 0x420d00 */
 void object_create(int x, int y, int event, int flags);  /* 0x4096e0 */
 void window_update_title(HWND hwnd, void *state);       /* 0x42bbb0 */
+void *mem_alloc(int tag, unsigned int size);            /* 0x42a3c0 */
+void mem_free_tagged(int tag, void *p, int flag);       /* 0x42a4a0 */
 
 /* ---- records (only the fields used so far; offsets in hex) */
 
@@ -50,6 +52,22 @@ typedef struct Object {                 /* 0x80 bytes */
     char pad_14[0x80 - 0x14];
 } Object;
 
+typedef struct MemBlock {               /* header before each block of the heap */
+    struct MemBlock *next;              /* 0x00 */
+    int field_04;
+    unsigned int size;                  /* 0x08 */
+    char tag;                           /* 0x0c: 0 = free */
+    char pad_0d[3];
+} MemBlock;
+
+typedef struct File {                   /* 0x110 bytes */
+    char pad_000[5];
+    char flag_05;                       /* 0x005 */
+    char flag_06;                       /* 0x006 */
+    char pad_007[0x10c - 7];
+    HANDLE handle;                      /* 0x10c */
+} File;
+
 typedef struct Slot {                   /* 0x20 bytes, 512 of them at 0x4c1420 */
     char pad_00[0x14];
     char used;                          /* 0x14 */
@@ -83,6 +101,11 @@ extern char key_queue[256];             /* 0x453448 */
 extern int key2_queue_read;             /* 0x453be8 */
 extern int key2_queue_count;            /* 0x453be0 */
 extern short key2_queue[256];           /* 0x4537c0 */
+extern MemBlock *mem_blocks;            /* 0x454964 */
+extern HANDLE mem_mutex;                /* 0x4561b0 */
+extern unsigned int mem_heap_size;      /* 0x4561b4 */
+extern int mem_4561b8;                  /* 0x4561b8 */
+extern void *mem_heap;                  /* 0x4561bc */
 
 /* ---- fatal errors: the message, then advice, in the error dialog */
 
@@ -385,4 +408,142 @@ HLOCAL mem_resize(HLOCAL block, unsigned int size)
         error_dialog("Could not resize memory block %08X to %u Kb (%u bytes)\nError code %d",
                      block, (size + 512) >> 10, size, GetLastError());
     return p;
+}
+
+/* 0x41cfa0 */
+HLOCAL mem_release(HLOCAL p)
+{
+    return LocalFree(p);
+}
+
+/* ---- the game's heap: one block from the system, split into tagged blocks */
+
+/* 0x42a350 */
+void mem_shutdown(void)
+{
+    if (mem_mutex)
+        CloseHandle(mem_mutex);
+    mem_mutex = 0;
+    if (mem_heap)
+        mem_release(mem_heap);
+    mem_4561b8 = 0;
+}
+
+/* 0x42a390 */
+void *mem_alloc1(unsigned int size)
+{
+    return mem_alloc(1, size);
+}
+
+/* 0x42a3a0 */
+void mem_free1(void *p)
+{
+    mem_free_tagged(1, p, 1);
+}
+
+/* 0x42a7d0 */
+unsigned int mem_get_heap_size(void)
+{
+    return mem_heap_size;
+}
+
+/* 0x42a7e0: bytes in free blocks */
+unsigned int mem_free_total(void)
+{
+    MemBlock *b;
+    unsigned int n;
+
+    n = 0;
+    for (b = mem_blocks; b; b = b->next)
+        if (!b->tag)
+            n += b->size;
+    return n;
+}
+
+/* 0x42a800: the largest free block */
+unsigned int mem_free_largest(void)
+{
+    MemBlock *b;
+    unsigned int n;
+
+    n = 0;
+    for (b = mem_blocks; b; b = b->next)
+        if (!b->tag && b->size > n)
+            n = b->size;
+    return n;
+}
+
+/* ---- files: a File record around a Win32 handle */
+
+/* 0x42ac10 */
+void file_set_flag5(File *f)
+{
+    if (f)
+        f->flag_05 = 1;
+}
+
+/* 0x42ac20: flag 6, then both flags cleared */
+char file_take_flag6(File *f)
+{
+    char r;
+
+    if (f == 0)
+        return 0;
+    r = f->flag_06;
+    f->flag_06 = 0;
+    f->flag_05 = 0;
+    return r;
+}
+
+/* 0x42ade0 */
+BOOL file_flush(File *f)
+{
+    return FlushFileBuffers(f->handle);
+}
+
+/* 0x42ae00: close and free the record; 0 when CloseHandle failed */
+char file_close(File *f)
+{
+    char ok;
+
+    ok = 1;
+    if (f == 0)
+        return 0;
+    if (!CloseHandle(f->handle))
+        ok = 0;
+    memset(f, 0, sizeof(File));
+    mem_release(f);
+    return ok;
+}
+
+/* 0x42ae40 */
+DWORD file_tell(File *f)
+{
+    if (f == 0)
+        return 0;
+    return SetFilePointer(f->handle, 0, 0, FILE_CURRENT);
+}
+
+/* 0x42ae60 */
+DWORD file_seek(File *f, LONG pos)
+{
+    if (f == 0)
+        return 0;
+    return SetFilePointer(f->handle, pos, 0, FILE_BEGIN);
+}
+
+/* 0x42ae80 */
+DWORD file_seek_end(File *f, LONG pos)
+{
+    if (f == 0)
+        return 0;
+    return SetFilePointer(f->handle, pos, 0, FILE_END);
+}
+
+/* 0x42aea0 */
+DWORD file_skip(File *f, LONG n)
+{
+    if (f == 0)
+        return 0;
+    return SetFilePointer(f->handle, n, 0, FILE_CURRENT);
 }
