@@ -95,6 +95,9 @@ class Obj:
         for f in self.functions:
             if f["name"] in (name, "_" + name) or f["name"].lstrip("_") == name.lstrip("_"):
                 return f
+            # __stdcall _name@N, __fastcall @name@N
+            if f["name"].lstrip("_@").split("@")[0] == name.lstrip("_@"):
+                return f
         return None
 
     def body(self, f):

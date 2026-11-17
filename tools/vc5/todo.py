@@ -6,9 +6,10 @@
     tools/vc5/todo.py -d 0xVA...       disassembly of each, to the next start,
                                        strings and names shown for addresses
 
-Starts: Ghidra's dump plus 16-aligned addresses after padding/ret (objmatch.py);
-the second kind includes false starts after a ret inside a function, so a
-listed size can be the tail of a bigger function: check the disassembly.
+Starts: Ghidra's dump plus 16-aligned addresses after padding/ret (objmatch.py)
+bound the sizes; only starts that Ghidra found, or that a call or a stored
+pointer reaches, are listed (a padded start alone can be mid-function).
+A size is up to the next start of either kind: check the disassembly.
 """
 import sys
 from pathlib import Path
@@ -17,6 +18,22 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from objmatch import Exe, ROOT, ghidra_starts, names, padded_starts  # noqa: E402
 
 GAME_END = 0x42AEE0
+
+
+def referenced(exe):
+    """Addresses in .text that a call rel32 targets or a 4-byte value points to
+    (function pointers): real starts, unlike some padded_starts."""
+    text = exe.read(0x401000, 0x445C2C - 0x401000)
+    out = set()
+    for i in range(len(text) - 4):
+        if text[i] == 0xE8:
+            t = 0x401000 + i + 5 + int.from_bytes(text[i + 1:i + 5], "little", signed=True)
+            if 0x401000 <= t < 0x445C2C and t % 16 == 0:
+                out.add(t)
+        v = int.from_bytes(text[i:i + 4], "little")
+        if 0x401000 <= v < 0x445C2C and v % 16 == 0:
+            out.add(v)
+    return out
 
 
 def starts(exe):
@@ -67,7 +84,8 @@ def main(a):
         return 0
     maxsize = int(a[0]) if a else 128
     named = set(known.values())
-    rows = [(size_of(st, v), v) for v in st if v < GAME_END and v not in named]
+    real = set(ghidra_starts()) | referenced(exe)
+    rows = [(size_of(st, v), v) for v in st if v < GAME_END and v not in named and v in real]
     rows = [r for r in rows if r[0] <= maxsize]
     for size, v in sorted(rows):
         print(f"{v:#x} {size}")

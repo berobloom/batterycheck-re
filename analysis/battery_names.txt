@@ -213,3 +213,24 @@
 0x425f60 music_malloc                 # code by byte match (src/check.sh)
 0x425f70 music_realloc                # code by byte match (src/check.sh)
 0x425f90 music_free                   # code by byte match (src/check.sh)
+0x453b8c value_453b8c                 # SPECULATIVE: set by 0x41c1c0
+0x453b90 reg_key                      # LIKELY: HKEY passed to RegFlushKey by 0x4249d0
+0x4548f8 list_4548f8                  # SPECULATIVE: head of a list linked at +0x3c/+0x40 (0x427b40)
+0x44ae8c flag_44ae8c                  # SPECULATIVE
+0x453b58 flag_453b58                  # SPECULATIVE
+0x401560 nothing_401560               # code by byte match (src/check.sh): empty
+0x40e970 zero_40e970                  # code by byte match (src/check.sh)
+0x41b130 one_41b130                   # code by byte match (src/check.sh)
+0x4264e0 one_4264e0                   # code by byte match (src/check.sh)
+0x4061a0 sign                         # code by byte match (src/check.sh)
+0x411090 compare_byte_0d              # code by byte match (src/check.sh)
+0x404fc0 object_free_404fc0           # code by byte match (src/check.sh)
+0x415220 fn_415220                    # code by byte match (src/check.sh)
+0x41c1c0 set_value_453b8c             # code by byte match (src/check.sh)
+0x420570 sleep_ms                     # code by byte match (src/check.sh)
+0x40fa70 fn_40fa70                    # code by byte match (src/check.sh)
+0x40fc60 fn_40fc60                    # code by byte match (src/check.sh)
+0x40c9a0 fn_40c9a0                    # code by byte match (src/check.sh): __fastcall
+0x4249d0 reg_flush                    # code by byte match (src/check.sh)
+0x425400 sound_425400                 # code by byte match (src/check.sh)
+0x427b40 list_push_4548f8             # code by byte match (src/check.sh)

@@ -45,6 +45,15 @@ it can be copied back into DREA.
   before the memset in the source (slots_clear 0x416090).
 - A loop variable in eax: the function returns it.
 - A `push ebp` frame plus a store/reload of the result in a leaf: an `__asm` block (fixmul 0x40d290).
+- Operands of `a->k - b->k` loaded in the other order: VC5's choice depends on what
+  came before the function in the same file. compare_byte_0d 0x411090 matches only
+  as the first function of a file, with no header that has function bodies
+  (`<windows.h>`, `<stdio.h>` and even three empty functions ahead of it flip it;
+  `<stdlib.h>`, `<string.h>` and 3000 extern declarations do not). It lives in
+  `src/f411090.c`. A function that matches alone but not in battery.c: try it as
+  the first function of its own file. That is evidence of a file boundary.
+- `push edx; push ecx; call` in a `__fastcall` function: its callees are cdecl
+  (fn_40c9a0 0x40c9a0); fastcall callees would become tail jumps.
 - Signed compares against a global with unsigned parameters elsewhere: the global is `int`,
   the parameters are `unsigned` (event map accessors and events_init).
 

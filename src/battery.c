@@ -76,6 +76,12 @@ typedef struct Sample {
     char playing;                       /* 0x39 */
 } Sample;
 
+typedef struct ListNode {               /* only the link fields are known */
+    char pad_00[0x3c];
+    struct ListNode *prev;              /* 0x3c */
+    struct ListNode *next;              /* 0x40 */
+} ListNode;
+
 typedef struct Slot {                   /* 0x20 bytes, 512 of them at 0x4c1420 */
     char pad_00[0x14];
     char used;                          /* 0x14 */
@@ -106,6 +112,13 @@ void galaxy_438c7d(int a, int b, int c, int d);         /* 0x438c7d */
 void galaxy_438cfd(int a);                              /* 0x438cfd */
 void galaxy_4387c2(void);                               /* 0x4387c2 */
 void galaxy_436110(void);                               /* 0x436110 */
+void galaxy_438d52(int a, int b);                       /* 0x438d52 */
+void galaxy_438da1(int a, int b);                       /* 0x438da1 */
+void fn_41c040(int a, int b);                           /* 0x41c040 */
+int fn_40fa00(int a, int b);                            /* 0x40fa00 */
+int fn_40fc80(int a, int b, int c);                     /* 0x40fc80 */
+int fn_40d2b0(int a, int b);                            /* 0x40d2b0 */
+int fn_40c9d0(int a, int b);                            /* 0x40c9d0 */
 
 /* ---- globals (addresses in Battery.exe; names: analysis/battery_names.txt) */
 
@@ -136,6 +149,11 @@ extern int mem_4561b8;                  /* 0x4561b8 */
 extern void *mem_heap;                  /* 0x4561bc */
 extern char sound_on;                   /* 0x453c94 */
 extern char music_on;                   /* 0x44c618 */
+extern int value_453b8c;                /* 0x453b8c */
+extern HKEY reg_key;                    /* 0x453b90 */
+extern ListNode *list_4548f8;           /* 0x4548f8 */
+extern char flag_44ae8c;                /* 0x44ae8c */
+extern char flag_453b58;                /* 0x453b58 */
 
 /* ---- fatal errors: the message, then advice, in the error dialog */
 
@@ -702,4 +720,105 @@ void *music_realloc(void *p, unsigned int size)
 void music_free(void *p)
 {
     mem_free1(p);
+}
+
+/* ---- small leaves */
+
+/* 0x401560 */
+void nothing_401560(void)
+{
+}
+
+/* 0x40e970 */
+int zero_40e970(void)
+{
+    return 0;
+}
+
+/* 0x41b130 */
+int one_41b130(void)
+{
+    return 1;
+}
+
+/* 0x4264e0 */
+int one_4264e0(void)
+{
+    return 1;
+}
+
+/* 0x4061a0: -1, 0 or 1 */
+int sign(int x)
+{
+    if (x < 0)
+        return -1;
+    return x > 0;
+}
+
+/* 0x404fc0 */
+void object_free_404fc0(int n)
+{
+    object_free(n);
+}
+
+/* 0x415220 */
+void fn_415220(void)
+{
+    fn_41c040(0, 0);
+}
+
+/* 0x41c1c0 */
+void set_value_453b8c(int v)
+{
+    value_453b8c = v;
+}
+
+/* 0x420570 */
+void sleep_ms(DWORD ms)
+{
+    Sleep(ms);
+}
+
+/* 0x40fa70 */
+int fn_40fa70(int a, int b)
+{
+    return fn_40fa00(a, b);
+}
+
+/* 0x40fc60 */
+int fn_40fc60(int a, int b)
+{
+    return fn_40fc80(a, b, 0);
+}
+
+/* 0x40c9a0: two arguments in ecx/edx; one routine when both flags are set */
+int __fastcall fn_40c9a0(int a, int b)
+{
+    if (flag_44ae8c && flag_453b58)
+        return fn_40d2b0(a, b);
+    return fn_40c9d0(a, b);
+}
+
+/* 0x4249d0 */
+void reg_flush(void)
+{
+    if (reg_key)
+        RegFlushKey(reg_key);
+}
+
+/* 0x425400: both GALAXY volumes (or channels) to 0 */
+void sound_425400(void)
+{
+    galaxy_438d52(0, 0);
+    galaxy_438da1(0, 0);
+}
+
+/* 0x427b40: put n in front of list_4548f8 */
+void list_push_4548f8(ListNode *n)
+{
+    if (list_4548f8) {
+        list_4548f8->prev = n;
+        n->next = list_4548f8;
+    }
+    list_4548f8 = n;
 }
