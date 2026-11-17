@@ -33,6 +33,21 @@ it can be copied back into DREA.
 7. **The same call failed twice with the same message: stop repeating it.**
    Change the approach, or mark the item BLOCKED and work offline.
 
+## VC5 matching levers that worked (src/battery.c)
+
+- Two calls the compiler merged (both paths push the same arguments, then `jmp` to one
+  `call`): write the call twice, once per branch (event_spawn 0x408a30).
+- Globals loaded into registers up front: copy them into locals first (near_player 0x408360;
+  slots_advance 0x4160b0 needs `n = slot_next`).
+- A pointer the game forms only for the second field: index the array directly, no pointer
+  local (object_nearest_player 0x408da0).
+- A literal `mov [g], 0` after `rep stosd` (instead of reusing eax): the assignment comes
+  before the memset in the source (slots_clear 0x416090).
+- A loop variable in eax: the function returns it.
+- A `push ebp` frame plus a store/reload of the result in a leaf: an `__asm` block (fixmul 0x40d290).
+- Signed compares against a global with unsigned parameters elsewhere: the global is `int`,
+  the parameters are `unsigned` (event map accessors and events_init).
+
 ## This project's traps
 
 - **`pkill -f '<pattern>'` kills your own shell** when the pattern is also in

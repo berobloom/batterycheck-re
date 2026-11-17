@@ -19,9 +19,11 @@ keep a session diary here.
   near) and `tools/vc5/libmatch.py` compare .obj/.lib code with the game.
   Named by byte match: 107 CRT functions, 17 zlib functions.
 - Decompilation: `src/battery.c`, checked by `src/check.sh` (`/O2`; `/Ox`
-  gives the same bytes). **3 of 4 game functions match** (the event map
-  accessors 0x408910, 0x4089d0, 0x408a00); `event_param` 0x408950 is a
-  near miss of 9 rows, registers only. `objmatch.py` checks the masked
+  gives the same bytes). **21 of 22 game functions match**: error
+  reporters, the event map (accessors, spawn, init), player 0 distance
+  checks, object/slot bookkeeping, player reset, fixmul, input queues,
+  window title, mem_resize. `event_param` 0x408950 is a near miss of 9
+  rows, registers only. `objmatch.py` checks the masked
   globals and call targets against the names file on every MATCH.
 
 ## Next

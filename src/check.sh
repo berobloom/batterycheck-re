@@ -21,7 +21,7 @@ fi
 grep -i warning build.log || true
 # "/* 0xADDR: ..." followed (after more comment lines) by "type name(" -> name addr
 awk '
-    /^\/\* 0x[0-9a-f]+:/ { addr = $2; sub(":", "", addr); next }
+    /^\/\* 0x[0-9a-f]+[: ]/ { addr = $2; sub(":", "", addr); next }
     addr != "" && /^[A-Za-z_].*[A-Za-z_][A-Za-z0-9_]*\(/ {
         line = $0; sub(/\(.*/, "", line); n = split(line, w, /[ *]+/)
         print w[n], addr; addr = ""

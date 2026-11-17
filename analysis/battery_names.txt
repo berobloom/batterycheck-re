@@ -145,3 +145,28 @@
 0x4b00ec nearest_dist                 # LIKELY: squared distance written by object_nearest_player
 0x408360 near_player                  # code by byte match (src/check.sh): within 640 x 480 px of player 0
 0x408da0 object_nearest_player        # code by byte match (src/check.sh)
+0x4b00e8 object_first_free            # LIKELY: lowered by object_free 0x4097c0
+0x4c1420 slots                        # SPECULATIVE: 512 records of 0x20 bytes, byte 0x14 = in use (0x416090..0x416100)
+0x452844 slot_next                    # SPECULATIVE: search start for a free slot
+0x452218 table_452218                 # SPECULATIVE: 8 ints cleared by 0x40e3d0
+0x4b0108 table_452218_count           # SPECULATIVE
+0x453b6c main_window                  # STRONGLY SUPPORTED: HWND passed to SetWindowTextA and ShowWindow
+0x4533d0 window_state                 # SPECULATIVE: passed with main_window to 0x42bbb0
+0x42bbb0 window_update_title          # SPECULATIVE: called after SetWindowTextA
+0x453be4 key_queue_read               # LIKELY: read index of a 256-byte queue
+0x453bdc key_queue_count              # LIKELY: write index of that queue
+0x453448 key_queue                    # LIKELY: 256-byte input queue
+0x453be8 key2_queue_read              # LIKELY
+0x453be0 key2_queue_count             # LIKELY
+0x4537c0 key2_queue                   # LIKELY: 256-word input queue
+0x4097c0 object_free                  # code by byte match (src/check.sh)
+0x4094b0 player_reset                 # code by byte match (src/check.sh)
+0x416090 slots_clear                  # code by byte match (src/check.sh)
+0x4160b0 slots_advance                # code by byte match (src/check.sh)
+0x416100 slot_free                    # code by byte match (src/check.sh)
+0x40e3d0 table_452218_clear           # code by byte match (src/check.sh)
+0x40d290 fixmul                       # code by byte match (src/check.sh): inline asm imul/shrd 16
+0x41c010 window_set_title             # code by byte match (src/check.sh)
+0x41f9f0 key_queue_pop                # code by byte match (src/check.sh)
+0x41fa20 key2_queue_pop               # code by byte match (src/check.sh)
+0x41cf40 mem_resize                   # code by byte match (src/check.sh): "Could not resize memory block"

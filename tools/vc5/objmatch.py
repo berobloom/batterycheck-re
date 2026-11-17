@@ -211,7 +211,8 @@ def disasm(code, va, mask):
 
 
 def norm(lines):
-    return [re.sub(r"0x[0-9a-f]{6,}", "@", t) for t in lines]
+    # a relocated operand shows as 0 in an object and as an address in the game
+    return [re.sub(r"(?<=[\[ ])0(?=[\],]|$)", "@", re.sub(r"0x[0-9a-f]{6,}", "@", t)) for t in lines]
 
 
 def ghidra_starts():
@@ -297,8 +298,8 @@ def main(a):
         game = exe.read(va, len(code) + 32)
         ours = disasm(code, va, mask)
         theirs = disasm(game[:len(code)], va, [False] * len(code))
-        theirs = [re.sub(r"0x[0-9a-f]{6,}", "@", t) for t in theirs]
-        ours = [re.sub(r"0x[0-9a-f]{6,}", "@", t) for t in ours]
+        theirs = norm(theirs)
+        ours = norm(ours)
         sm = difflib.SequenceMatcher(None, ours, theirs, autojunk=False)
         rows = 0
         for tag, i1, i2, j1, j2 in sm.get_opcodes():
