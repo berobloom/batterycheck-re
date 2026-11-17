@@ -111,6 +111,16 @@ typedef struct SoundChannel {           /* 32 of them at 0x452858 */
     char pad_18[0x20 - 0x18];
 } SoundChannel;
 
+typedef struct VideoMode {              /* 0x38 bytes */
+    int field_00;
+    unsigned int width;                 /* 0x04 */
+    unsigned int height;                /* 0x08 */
+    unsigned char bpp;                  /* 0x0c */
+    char pad_0d[0x1c - 0xd];
+    unsigned char driver;               /* 0x1c: 1 or 2 */
+    char pad_1d[0x38 - 0x1d];
+} VideoMode;
+
 typedef struct Slot {                   /* 0x20 bytes, 512 of them at 0x4c1420 */
     char pad_00[0x14];
     char used;                          /* 0x14 */
@@ -158,6 +168,18 @@ void fn_40af90(int n);                                  /* 0x40af90 */
 void fn_409f00(int n);                                  /* 0x409f00 */
 void sound_play(int x, int y, int sample, int volume, int a); /* 0x418ea0 */
 void sprite_draw(int x, int y, int layer, int dir, int a, int b, int frame); /* 0x40e080 */
+int fps_get(void);                                      /* 0x4271d0 */
+void text_draw_40db00(int x, int y, const char *s);     /* 0x40db00 */
+char fn_40ef40(int a);                                  /* 0x40ef40 */
+void fn_40e2e0(int a);                                  /* 0x40e2e0 */
+void fn_40efe0(int a);                                  /* 0x40efe0 */
+void fn_40f060(int a);                                  /* 0x40f060 */
+const char *video_driver_name(int driver);              /* 0x426fb0 */
+void music_4255b0(void);                                /* 0x4255b0 */
+char music_start(void);                                 /* 0x425490 */
+void music_4252b0(int a);                               /* 0x4252b0 */
+char video_try_mode(VideoMode *m);                      /* 0x40edf0 */
+void fn_40e9f0(void);                                   /* 0x40e9f0 */
 
 /* ---- globals (addresses in Battery.exe; names: analysis/battery_names.txt) */
 
@@ -205,6 +227,11 @@ extern int flag_4b1120;                 /* 0x4b1120 */
 extern SoundChannel sound_channels[32]; /* 0x452858 */
 extern Anim anims[];                    /* 0x4a77c0 */
 extern int anim_set_4a7754;             /* 0x4a7754: first anim of a set */
+extern int sounds_loaded[67];           /* 0x4af400 */
+extern int music_playing;               /* 0x4d8380 */
+extern char flag_452210;                /* 0x452210 */
+extern char video_system;               /* 0x44c8d4 */
+extern VideoMode video_mode_default;    /* 0x454870 */
 
 /* ---- fatal errors: the message, then advice, in the error dialog */
 
@@ -981,4 +1008,99 @@ void obj_4055d0(int n)
         o->frame = anims[o->anim].frames[o->anim_frame];
         sprite_draw(o->x, o->y, 2, o->direction, 9, 0, o->frame);
     }
+}
+
+/* 0x40de80: the frame rate, at most 70, at the top left */
+void fps_draw(void)
+{
+    char buf[32];
+    int fps;
+
+    fps = fps_get();
+    if (fps > 70)
+        fps = 70;
+    sprintf(buf, "%2u", fps);
+    text_draw_40db00(0, 0, buf);
+}
+
+/* 0x40e390 */
+void fn_40e390(void)
+{
+    if (fn_40ef40(0)) {
+        fn_40e2e0(value_4c5434);
+        fn_40efe0(0);
+        fn_40f060(0);
+    }
+}
+
+/* 0x418e30: channels whose sample has finished are free again */
+void sound_reap(void)
+{
+    int i;
+
+    for (i = 0; i < 32; i++)
+        if (sound_channels[i].active && sound_channels[i].sample)
+            if (!sample_playing((Sample *)sound_channels[i].sample))
+                sound_channels[i].active = 0;
+}
+
+/* 0x4194b0 */
+void sounds_free_all(void)
+{
+    int i;
+
+    for (i = 0; i < 67; i++)
+        if (sounds_loaded[i])
+            sound_425d80(sounds_loaded[i]);
+    memset(sounds_loaded, 0, sizeof(sounds_loaded));
+}
+
+/* 0x419590 */
+void music_play_level(void)
+{
+    if (music_on) {
+        music_425460(8);
+        music_4255b0();
+        sound_425400();
+        music_start();
+        music_4252b0(1);
+        music_playing = 1;
+    }
+}
+
+/* 0x40edb0 */
+void video_mode_error(VideoMode *m)
+{
+    error_fixable("Could not set video mode %ux%ux%u with %s\n\n"
+                  "Make sure that this mode is supported by your adapter and that "
+                  "drivers for your video board are properly installed. "
+                  "If you have not installed DirectX, please do so.",
+                  m->width, m->height, m->bpp, video_driver_name(m->driver));
+}
+
+/* 0x40ecd0: the mode, then the same with driver 0, else a fatal error */
+int video_set_mode(VideoMode *m)
+{
+    if (!video_try_mode(m)) {
+        m->driver = 0;
+        if (!video_try_mode(m))
+            video_mode_error(m);
+    }
+    if (!flag_452210)
+        fn_40e9f0();
+    return 1;
+}
+
+/* 0x40ed70 */
+int video_set_default_mode(void)
+{
+    VideoMode m;
+
+    m = video_mode_default;
+    if (video_system == 4)
+        m.driver = 2;
+    else
+        m.driver = 1;
+    video_set_mode(&m);
+    return 0;
 }

@@ -54,6 +54,8 @@ it can be copied back into DREA.
   the first function of its own file. That is evidence of a file boundary.
 - `push edx; push ecx; call` in a `__fastcall` function: its callees are cdecl
   (fn_40c9a0 0x40c9a0); fastcall callees would become tail jumps.
+- `cmp; sete al; inc eax` with the compare hoisted above other code: an if/else of two
+  constants, not `(x == 4) + 1` or a ternary (video_set_default_mode 0x40ed70).
 - Signed compares against a global with unsigned parameters elsewhere: the global is `int`,
   the parameters are `unsigned` (event map accessors and events_init).
 
