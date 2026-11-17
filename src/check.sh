@@ -30,4 +30,4 @@ awk '
     "$ROOT/.work/venv/bin/python" "$ROOT/tools/vc5/objmatch.py" BATTERY.OBJ "$name" "$addr" | grep -v '^#'
 done > check.txt
 cat check.txt
-echo "# $(grep -c '^MATCH' check.txt) of $(wc -l < check.txt) functions match"
+echo "# $(grep -c "^MATCH" check.txt) of $(wc -l < check.txt) functions match, $(grep -c "REFS WRONG" check.txt) with wrong references"

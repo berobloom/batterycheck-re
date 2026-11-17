@@ -10,15 +10,6 @@
 #include <stdarg.h>
 #include <stdio.h>
 
-/* ---- functions not written yet (addresses: analysis/battery_names.txt) */
-
-void error_dialog(const char *fmt, ...);        /* 0x41fa50 */
-void log_printf(const char *fmt, ...);          /* 0x420d00 */
-void object_create(int x, int y, int event, int flags);  /* 0x4096e0 */
-void window_update_title(HWND hwnd, void *state);       /* 0x42bbb0 */
-void *mem_alloc(int tag, unsigned int size);            /* 0x42a3c0 */
-void mem_free_tagged(int tag, void *p, int flag);       /* 0x42a4a0 */
-
 /* ---- records (only the fields used so far; offsets in hex) */
 
 typedef struct Player {                 /* 0x1e0 bytes */
@@ -68,6 +59,23 @@ typedef struct File {                   /* 0x110 bytes */
     HANDLE handle;                      /* 0x10c */
 } File;
 
+typedef struct SoundCallback {
+    void (*fn)(struct SoundCallback *);  /* 0x00 */
+    int arg1;                           /* 0x04 */
+    int arg2;                           /* 0x08 */
+} SoundCallback;
+
+typedef struct SoundObject {
+    int field_00;
+    int field_04;
+    SoundCallback cb;                   /* 0x08 */
+} SoundObject;
+
+typedef struct Sample {
+    char pad_00[0x39];
+    char playing;                       /* 0x39 */
+} Sample;
+
 typedef struct Slot {                   /* 0x20 bytes, 512 of them at 0x4c1420 */
     char pad_00[0x14];
     char used;                          /* 0x14 */
@@ -78,6 +86,26 @@ typedef struct EventInfo {              /* 0x80 bytes, one per event id */
     int has_object;                     /* 0x00: nonzero: the event spawns an object */
     char pad_04[0x7c];
 } EventInfo;
+
+/* ---- functions not written yet (addresses: analysis/battery_names.txt) */
+
+void error_dialog(const char *fmt, ...);        /* 0x41fa50 */
+void log_printf(const char *fmt, ...);          /* 0x420d00 */
+void object_create(int x, int y, int event, int flags);  /* 0x4096e0 */
+void window_update_title(HWND hwnd, void *state);       /* 0x42bbb0 */
+void *mem_alloc(int tag, unsigned int size);            /* 0x42a3c0 */
+void mem_free_tagged(int tag, void *p, int flag);       /* 0x42a4a0 */
+void *mem_realloc(void *p, unsigned int size);          /* 0x42a620 */
+int file_read(File *f, void *buf, unsigned int n);      /* 0x42ad10 */
+int file_write(File *f, const void *buf, unsigned int n); /* 0x42ac40 */
+/* GALAXY music system entry points (library code, names open) */
+int galaxy_435050(int a);                               /* 0x435050 */
+void galaxy_435100(void);                               /* 0x435100 */
+int galaxy_438a5c(int z, int a, int b, int c, int d, int e); /* 0x438a5c */
+void galaxy_438c7d(int a, int b, int c, int d);         /* 0x438c7d */
+void galaxy_438cfd(int a);                              /* 0x438cfd */
+void galaxy_4387c2(void);                               /* 0x4387c2 */
+void galaxy_436110(void);                               /* 0x436110 */
 
 /* ---- globals (addresses in Battery.exe; names: analysis/battery_names.txt) */
 
@@ -106,6 +134,8 @@ extern HANDLE mem_mutex;                /* 0x4561b0 */
 extern unsigned int mem_heap_size;      /* 0x4561b4 */
 extern int mem_4561b8;                  /* 0x4561b8 */
 extern void *mem_heap;                  /* 0x4561bc */
+extern char sound_on;                   /* 0x453c94 */
+extern char music_on;                   /* 0x44c618 */
 
 /* ---- fatal errors: the message, then advice, in the error dialog */
 
@@ -546,4 +576,130 @@ DWORD file_skip(File *f, LONG n)
     if (f == 0)
         return 0;
     return SetFilePointer(f->handle, n, 0, FILE_CURRENT);
+}
+
+/* ---- sound: calls into GALAXY, guarded by sound_on / music_on */
+
+/* 0x425d80 */
+int sound_425d80(int a)
+{
+    return galaxy_435050(a);
+}
+
+/* 0x425d90 */
+void sound_425d90(void)
+{
+    galaxy_435100();
+}
+
+/* 0x425da0 */
+int sound_425da0(int a, int b, int c, int d, int e)
+{
+    if (!sound_on)
+        return 0;
+    return galaxy_438a5c(0, a, b, c, d, e);
+}
+
+/* 0x425dd0: run the callback of a sound object with two arguments */
+void sound_callback(SoundObject **h, int arg1, int arg2)
+{
+    SoundCallback *cb;
+
+    cb = &(*h)->cb;
+    if (cb == 0 || cb->fn == 0)
+        error_dialog("Sound callback is NULL");
+    cb->arg1 = arg1;
+    cb->arg2 = arg2;
+    cb->fn(cb);
+}
+
+/* 0x425e10 */
+char sample_playing(Sample *s)
+{
+    if (!sound_on)
+        return 0;
+    return s->playing != 0;
+}
+
+/* 0x425e30 */
+void sound_425e30(int a, int b, int c, int d)
+{
+    if (sound_on)
+        galaxy_438c7d(a, b, c, d);
+}
+
+/* 0x425e60 */
+void sound_425e60(int a)
+{
+    if (sound_on)
+        galaxy_438cfd(a);
+}
+
+/* 0x425e80 */
+void music_425e80(void)
+{
+    if (music_on)
+        galaxy_4387c2();
+}
+
+/* 0x425e90 */
+void music_425e90(void)
+{
+    if (music_on)
+        galaxy_436110();
+}
+
+/* ---- stdio-style file and memory callbacks for GALAXY */
+
+/* 0x425ea0 */
+int music_fread(void *buf, int size, int count, File *f)
+{
+    file_read(f, buf, size * count);
+    return count;
+}
+
+/* 0x425ed0 */
+int music_fwrite(const void *buf, int size, int count, File *f)
+{
+    file_write(f, buf, size * count);
+    return count;
+}
+
+/* 0x425f00: whence 0 set, 2 end, else current */
+int music_fseek(File *f, long offset, int whence)
+{
+    if (whence == 0) {
+        file_seek(f, offset);
+        return 0;
+    }
+    if (whence == 2) {
+        file_seek_end(f, offset);
+        return 0;
+    }
+    file_skip(f, offset);
+    return 0;
+}
+
+/* 0x425f50 */
+long music_ftell(File *f)
+{
+    return file_tell(f);
+}
+
+/* 0x425f60 */
+void *music_malloc(unsigned int size)
+{
+    return mem_alloc1(size);
+}
+
+/* 0x425f70 */
+void *music_realloc(void *p, unsigned int size)
+{
+    return mem_realloc(p, size);
+}
+
+/* 0x425f90 */
+void music_free(void *p)
+{
+    mem_free1(p);
 }

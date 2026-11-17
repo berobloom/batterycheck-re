@@ -192,3 +192,24 @@
 0x42ae60 file_seek                    # code by byte match (src/check.sh)
 0x42ae80 file_seek_end                # code by byte match (src/check.sh)
 0x42aea0 file_skip                    # code by byte match (src/check.sh)
+0x453c94 sound_on                     # LIKELY: guards the GALAXY sound calls 0x425da0..0x425e60
+0x44c618 music_on                     # SPECULATIVE: guards 0x425e80, 0x425e90
+0x42a620 mem_realloc                  # LIKELY: (pointer, size), used as GALAXY's realloc
+0x42ad10 file_read                    # LIKELY: (file, buffer, bytes), used as GALAXY's fread
+0x42ac40 file_write                   # LIKELY: (file, buffer, bytes), used as GALAXY's fwrite
+0x425d80 sound_425d80                 # code by byte match (src/check.sh)
+0x425d90 sound_425d90                 # code by byte match (src/check.sh)
+0x425da0 sound_425da0                 # code by byte match (src/check.sh)
+0x425dd0 sound_callback               # code by byte match (src/check.sh): "Sound callback is NULL"
+0x425e10 sample_playing               # code by byte match (src/check.sh)
+0x425e30 sound_425e30                 # code by byte match (src/check.sh)
+0x425e60 sound_425e60                 # code by byte match (src/check.sh)
+0x425e80 music_425e80                 # code by byte match (src/check.sh)
+0x425e90 music_425e90                 # code by byte match (src/check.sh)
+0x425ea0 music_fread                  # code by byte match (src/check.sh)
+0x425ed0 music_fwrite                 # code by byte match (src/check.sh)
+0x425f00 music_fseek                  # code by byte match (src/check.sh)
+0x425f50 music_ftell                  # code by byte match (src/check.sh)
+0x425f60 music_malloc                 # code by byte match (src/check.sh)
+0x425f70 music_realloc                # code by byte match (src/check.sh)
+0x425f90 music_free                   # code by byte match (src/check.sh)
