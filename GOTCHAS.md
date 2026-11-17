@@ -50,5 +50,9 @@ it can be copied back into DREA.
   CRT functions (`srand`, `__scalb`, an exec wrapper) also "matched" game functions at 0x40fc60,
   0x41c1c0, 0x42e050, far below the CRT (which starts near 0x440720). Under ~32 bytes, require
   the right region or the right call/global targets before naming. [battery] [generic]
+- **VC5 register choice depends on declarations in headers.** zlib's `pqdownheap` compiles with
+  `esi`/`ebp` swapped under 1.0.4's headers and matches under 1.0.2's `zlib.h` + `deflate.h`
+  (`z_stream *` vs `z_streamp`, same meaning). A near miss with only swapped registers may need
+  the declarations, not the function, changed. [battery] [generic]
 - **Ghidra refuses project paths with a dot-directory**: do not set TMPDIR
   under `.work/`. [generic] (DREA)

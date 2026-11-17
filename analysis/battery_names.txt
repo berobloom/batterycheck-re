@@ -121,3 +121,6 @@
 0x445a90 __freebuf                    # CONFIRMED (byte match): VC5 SP3 LIBC.LIB _freebuf.obj, 51 bytes
 0x445ae0 __strupr                     # CONFIRMED (byte match): VC5 SP3 LIBC.LIB strupr.obj, 186 bytes
 0x445ba0 _stricmp                     # CONFIRMED (byte match; _strcmpi is its alias): VC5 SP3 LIBC.LIB stricmp.obj, 140 bytes
+0x43f9a0 pqdownheap                   # CONFIRMED (byte match): zlib trees.c built with 1.0.2's zlib.h + deflate.h (1.0.4's headers give swapped registers), cl VS97 SP3 /Ox, 178 bytes
+0x42b0e0 inflateInit                  # LIKELY: 16 bytes match zlib 1.0-pre's inflateInit(strm) function, just before inflate 0x42b0f0; 1.0.x has only the inflateInit_ macro target
+0x43b6f0 deflateInit                  # LIKELY: 27 bytes match zlib 1.0-pre's deflateInit(strm, level), in the deflate.c block; same caveat as inflateInit

@@ -24,7 +24,7 @@ pointer to the finding, and leave it here so the number stays valid.
 5. What compression does the installer's `DiDi` overlay use? Not needed
    for the game (the installer was run), only for documenting the CD.
 
-6. How was the game's zlib 1.0.4 built? Functions of other files are
+6. How was the game's zlib 1.0.4 built? (No public release matches: `findings/executables.md`; it is a locally edited 1.0.x.) Functions of other files are
    inlined (VC5 has no cross-object inlining), so several files were
    compiled as one unit with automatic inlining (`/Ob2`), but 1.0.4's files
    cannot be included together unchanged (no include guards, `infcodes.c`

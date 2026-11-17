@@ -40,6 +40,16 @@ other files are inlined (`inflate_codes_free` and `inflate_trees_free` inside
 and `adler32` masks both halves with 0xffff before combining them. 15 of its
 functions match as compiled from zlib-1.0.4.tar.gz (QUESTIONS.md 6).
 
+No public release matches better (sweep of zlib.net's fossils 1.0-pre to
+1.1.4, VS97 SP3 `/Ox`, 2026-11-17): 1.0.1, 1.0.2, 1.0.4 and 1.0.5 match the
+same 15-16 functions; from 1.0.6 on almost nothing matches. Across all
+releases 17 functions match: those, `pqdownheap` 0x43f9a0 (only with
+1.0.2's `zlib.h` + `deflate.h`: header declarations change VC5's register
+choice), and two 1.0-pre-style wrappers, `inflateInit` 0x42b0e0 and
+`deflateInit` 0x43b6f0 (LIKELY, 16 and 27 bytes). So the game's zlib is a
+locally edited 1.0.x (CONFIRMED that no release is it; which base, LIKELY
+1.0.2 to 1.0.4). Matching it means editing a copy, not finding one.
+
 ### Engine
 
 Jazz Jackrabbit 2's engine: STRONGLY SUPPORTED.
