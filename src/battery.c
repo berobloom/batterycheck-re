@@ -6,11 +6,57 @@
  * there. A function that does not match yet carries a "differs:" note.
  */
 
+#include <stdarg.h>
+#include <stdio.h>
+
+/* ---- functions not written yet (addresses: analysis/battery_names.txt) */
+
+void error_dialog(const char *fmt, ...);        /* 0x41fa50 */
+
 /* ---- globals (addresses in Battery.exe; names: analysis/battery_names.txt) */
 
 extern unsigned int event_map_width;    /* 0x4d82ec */
 extern unsigned int event_map_height;   /* 0x4d82f0 */
 extern unsigned int **event_map_rows;   /* 0x470f74: one row pointer per y */
+
+/* ---- fatal errors: the message, then advice, in the error dialog */
+
+/* 0x408850: a problem with the installation */
+void error_reinstall(const char *fmt, ...)
+{
+    char buf[512];
+    va_list ap;
+
+    va_start(ap, fmt);
+    vsprintf(buf, fmt, ap);
+    va_end(ap);
+    error_dialog("%s\n\nMake sure Jazz Jackrabbit 2 has been installed correctly and retry. "
+                 "If the problem persists, please reinstall Jazz Jackrabbit 2.", buf);
+}
+
+/* 0x408890: a problem the player can fix (video mode, sound, memory) */
+void error_fixable(const char *fmt, ...)
+{
+    char buf[512];
+    va_list ap;
+
+    va_start(ap, fmt);
+    vsprintf(buf, fmt, ap);
+    va_end(ap);
+    error_dialog("%s\n\nPlease solve this problem and restart Jazz Jackrabbit 2.", buf);
+}
+
+/* 0x4088d0: a bug in the game */
+void error_internal(const char *fmt, ...)
+{
+    char buf[512];
+    va_list ap;
+
+    va_start(ap, fmt);
+    vsprintf(buf, fmt, ap);
+    va_end(ap);
+    error_dialog("%s\n\nThis is an internal error and cannot be solved.", buf);
+}
 
 /* ---- event map: one 32-bit word per tile. Low byte the event, bits 8-9
  * the difficulty, parameter fields from bit 12 (the JJ2 layout: LIKELY). */

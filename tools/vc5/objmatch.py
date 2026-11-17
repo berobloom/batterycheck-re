@@ -82,6 +82,15 @@ class Obj:
     def _str(self, strtab, off):
         return self._str_at(self.data, strtab + off)
 
+    def literal(self, name):
+        """the zero-terminated bytes a $SG symbol labels"""
+        for sy in self.symbols.values():
+            if sy["name"] == name and sy["sec"] > 0:
+                raw = self.sections[sy["sec"] - 1]["raw"]
+                end = raw.find(b"\0", sy["value"])
+                return raw[sy["value"]:end if end >= 0 else len(raw)]
+        return None
+
     def func(self, name):
         for f in self.functions:
             if f["name"] in (name, "_" + name) or f["name"].lstrip("_") == name.lstrip("_"):
@@ -118,6 +127,15 @@ class Exe:
         self.text_va = self.base + t.VirtualAddress
         self.text = t.get_data()[:t.Misc_VirtualSize]
 
+    def cstring(self, va):
+        try:
+            off = self.pe.get_offset_from_rva(va - self.base)
+        except Exception:
+            return None
+        d = self.pe.__data__
+        end = d.find(b"\0", off)
+        return bytes(d[off:end])
+
     def read(self, va, n):
         o = va - self.text_va
         return self.text[o:o + n]
@@ -140,6 +158,14 @@ def refcheck(exe, va, f, obj, known):
     game = exe.read(va, max((o for o, _, _ in rels), default=0) + 4)
     bad = []
     for off, sym, typ in rels:
+        if sym.startswith(("$SG", "??_C@")):
+            # a string literal: the game's pointer must lead to the same text
+            val = struct.unpack_from("<I", game, off)[0]
+            ours = obj.literal(sym)
+            theirs = exe.cstring(val)
+            if ours is not None and ours != theirs:
+                bad.append(f"{sym} {ours[:30]!r} -> {val:#x} {theirs[:30]!r}")
+            continue
         want = known.get(sym.lstrip("_")) or known.get(sym)
         if want is None:
             continue

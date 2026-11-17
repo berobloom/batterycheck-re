@@ -131,3 +131,7 @@
 0x408950 event_param                  # STRONGLY SUPPORTED: near miss (registers only); bit field at 12 + pos, signed when bits < 0
 0x4089d0 event_get                    # CONFIRMED (byte match) for the code; LIKELY for the meaning (low byte = event id)
 0x408a00 event_set                    # CONFIRMED (byte match) for the code
+0x41fa50 error_dialog                 # STRONGLY SUPPORTED: printf-style; once-only flag 0x453b70, hides the window, DialogBoxParamA resource 0x7b with the formatted text, pauses the game clock
+0x408850 error_reinstall              # CONFIRMED (byte match) for the code: vsprintf + error_dialog with the "reinstall Jazz Jackrabbit 2" advice
+0x408890 error_fixable                # CONFIRMED (byte match) for the code: "Please solve this problem and restart" advice; used for "Could not set video mode" (0x40edb0)
+0x4088d0 error_internal               # CONFIRMED (byte match) for the code: "This is an internal error" advice
