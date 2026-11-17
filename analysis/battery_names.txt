@@ -135,3 +135,9 @@
 0x408850 error_reinstall              # CONFIRMED (byte match) for the code: vsprintf + error_dialog with the "reinstall Jazz Jackrabbit 2" advice
 0x408890 error_fixable                # CONFIRMED (byte match) for the code: "Please solve this problem and restart" advice; used for "Could not set video mode" (0x40edb0)
 0x4088d0 error_internal               # CONFIRMED (byte match) for the code: "This is an internal error" advice
+0x420d00 log_printf                   # CONFIRMED (runtime): printf-style, writes battery.log under a mutex; "InitEvents %i %i" from 0x408ad0 appears in captures/first-boot.log
+0x4096e0 object_create                # LIKELY: (x, y in 16.16 at the cell centre, event, 0x4000) from event_spawn
+0x4c55e0 players                      # LIKELY: 0x1e0-byte records indexed by the player number (events_init, 0x4094b0 clears one)
+0x4d83a0 event_info                   # LIKELY: 0x80 bytes per event id; field 0 nonzero = the event spawns an object
+0x408a30 event_spawn                  # code by byte match (see src/check.sh); meaning LIKELY
+0x408ad0 events_init                  # code by byte match (see src/check.sh); logs "InitEvents w h"

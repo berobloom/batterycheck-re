@@ -12,12 +12,30 @@
 /* ---- functions not written yet (addresses: analysis/battery_names.txt) */
 
 void error_dialog(const char *fmt, ...);        /* 0x41fa50 */
+void log_printf(const char *fmt, ...);          /* 0x420d00 */
+void object_create(int x, int y, int event, int flags);  /* 0x4096e0 */
+
+/* ---- records (only the fields used so far; offsets in hex) */
+
+typedef struct Player {                 /* 0x1e0 bytes */
+    char pad_000[0xc0];
+    int field_c0;
+    int field_c4;
+    char pad_0c8[0x1e0 - 0xc8];
+} Player;
+
+typedef struct EventInfo {              /* 0x80 bytes, one per event id */
+    int has_object;                     /* 0x00: nonzero: the event spawns an object */
+    char pad_04[0x7c];
+} EventInfo;
 
 /* ---- globals (addresses in Battery.exe; names: analysis/battery_names.txt) */
 
-extern unsigned int event_map_width;    /* 0x4d82ec */
-extern unsigned int event_map_height;   /* 0x4d82f0 */
+extern int event_map_width;             /* 0x4d82ec */
+extern int event_map_height;            /* 0x4d82f0 */
 extern unsigned int **event_map_rows;   /* 0x470f74: one row pointer per y */
+extern Player players[];                /* 0x4c55e0 */
+extern EventInfo event_info[];          /* 0x4d83a0 */
 
 /* ---- fatal errors: the message, then advice, in the error dialog */
 
@@ -111,4 +129,42 @@ void event_set(unsigned int x, unsigned int y, unsigned int word)
 {
     if (x < event_map_width && y < event_map_height)
         event_map_rows[y][x] = word;
+}
+
+/* 0x408a30: spawn the object of one event cell, once (bit 11 marks it done).
+ * Event 1 spawns only with bit 12 set; events below 32 never spawn here. */
+void event_spawn(unsigned int x, unsigned int y)
+{
+    unsigned int word;
+    int event;
+
+    if (x < event_map_width && y < event_map_height) {
+        word = event_map_rows[y][x];
+        event = word & 0xff;
+        if (event == 1) {
+            if (word & 0x1000) {
+                object_create((x << 21) + 0xf0000, (y << 21) + 0xf0000, event, 0x4000);
+                event_set(x, y, word | 0x800);
+            }
+        } else if (event >= 32 && !(word & 0x800) && event_info[event].has_object) {
+            object_create((x << 21) + 0xf0000, (y << 21) + 0xf0000, event, 0x4000);
+            event_set(x, y, word | 0x800);
+        }
+    }
+}
+
+/* 0x408ad0: spawn every cell of the event map; logs "InitEvents w h" */
+void events_init(int player)
+{
+    Player *p;
+    int x;
+    int y;
+
+    log_printf("InitEvents %i %i", event_map_width, event_map_height);
+    p = &players[player];
+    for (x = 0; x < event_map_width; x++)
+        for (y = 0; y < event_map_height; y++)
+            event_spawn(x, y);
+    p->field_c0 = 0;
+    p->field_c4 = 0;
 }
