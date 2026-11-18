@@ -18,12 +18,14 @@ keep a session diary here.
   and run by `tools/vc5/cl.sh`. `tools/vc5/objmatch.py` (match, search, diff,
   near) and `tools/vc5/libmatch.py` compare .obj/.lib code with the game.
   Named by byte match: 107 CRT functions, 17 zlib functions.
-- Decompilation: `src/*.c` (each file one translation unit), checked by
-  `src/check.sh` (`/O2`). **77 of 78 game functions match**: error
-  reporters, event map, player/object bookkeeping, the game heap and file
-  wrappers, sound/music glue and GALAXY's stdio callbacks, joystick, small
-  leaves, and the first object behaviour (0x4055d0). `event_param`
-  0x408950 is a near miss of 9 rows, registers only. Next functions:
-  `tools/vc5/todo.py` (sizes) and `todo.py -d` (disassembly).
+- Decompilation: `src/*.c` (each file one translation unit, types in
+  `src/battery.h`, per-file options by a `/* cflags: */` line), checked by
+  `src/check.sh`. **91 of 93 game functions match**, including the event
+  template table `event_info_setup` 0x407170 (`/Od /Oi`), the object loop
+  `objects_update`, and behaviours 0x4055d0, 0x401e10, 0x401ee0, 0x404f50.
+  Near misses: `event_param` 0x408950 (9 rows, registers),
+  `object_create` 0x4096e0 (28 rows, search control flow). Next: the 24
+  unwritten behaviours named `obj_*` in analysis/battery_names.txt;
+  `tools/vc5/todo.py -d ADDR` shows one.
 - File boundaries: compare_byte_0d 0x411090 matches only first in its file
   (`src/f411090.c`), so a game source file starts there (STRONGLY SUPPORTED).
