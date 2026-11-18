@@ -21,7 +21,7 @@ import sys
 func, addr = sys.argv[1], sys.argv[2]
 last = int(sys.argv[3]) if len(sys.argv) > 3 else 20
 src = open('src/battery.c').read()
-start = src.index('/* %s:' % addr)
+start = re.search(r'^/\* %s[: ]' % addr, src, re.M).start()  # as src/check.sh finds it
 fdef = re.search(r'\n[a-z][^\n;]*\b%s\([^)]*\)\n\{' % func, src[start:])
 end = src.index('\n}\n', start + fdef.start()) + 3
 blk = src[start:end]

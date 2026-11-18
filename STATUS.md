@@ -27,9 +27,10 @@ keep a session diary here.
   registers), `object_create` 0x4096e0 (28 rows, search control flow),
   obj_403fd0 (third inlined rnd), obj_405310 (34 rows, registers),
   obj_water 0x404c60 (60 rows, one zero short: QUESTIONS 7), obj_405890 (6
-  rows, registers), obj_402db0 (7 rows, two registers swapped), obj_406f10 (103 rows, registers; pickups), obj_4029f0 (2 rows, operand order; a moving platform), obj_405db0 (5 rows, one register; the same platform, longer). Next: run tools/vc5/placesweep.py on the older near misses
-  (their SKIPs predate it), then the 4
-  unwritten behaviours named `obj_*` in analysis/battery_names.txt;
+  rows, registers), obj_402db0 (7 rows, two registers swapped), obj_406f10 (103 rows, registers; pickups), obj_4029f0 (2 rows, operand order; a moving platform), obj_405db0 (5 rows, one register; the same platform, longer). placesweep.py on the older near misses (2026-11-18): no position
+  changes event_param, object_create, obj_402db0, obj_403fd0, obj_405310 or
+  obj_water (30 positions each); obj_405890 cannot move (its externs).
+  Next: the 4 unwritten behaviours named `obj_*` in analysis/battery_names.txt;
   `tools/vc5/todo.py -d ADDR` shows one.
 - Hybrid build: `tools/vc5/hybrid.py` puts every written function (100
   matched, 7 near misses) into a `.hybrid` section of the original exe and
