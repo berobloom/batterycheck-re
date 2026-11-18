@@ -2,6 +2,8 @@
 """Drive the original Battery.exe under Wine on a hidden Xvfb display.
 
     tools/winrun.py start [ARGS...]   Xvfb + wine Battery.exe (installed by harness/install.sh)
+    tools/winrun.py start --exe PATH [ARGS...]   the same with another build (the hybrid of
+                                      tools/vc5/hybrid.py), copied into the game folder as Hybrid.exe
     tools/winrun.py stop              end the game, wineserver and the Xvfb this tool started
     tools/winrun.py status            what runs, the window id
     tools/winrun.py shot OUT.png      the game window (menu bar and frame included)
@@ -75,6 +77,12 @@ def window():
 def start(args):
     if not (GAMEDIR / "Battery.exe").exists():
         raise SystemExit("game not installed: run harness/install.sh")
+    exe = "Battery.exe"
+    if args[:1] == ["--exe"]:
+        if len(args) < 2:
+            raise SystemExit("--exe needs a path")
+        shutil.copyfile(args[1], GAMEDIR / "Hybrid.exe")
+        exe, args = "Hybrid.exe", args[2:]
     st = load()
     if alive(st.get("xvfb")) or alive(st.get("game")):
         raise SystemExit("already running (tools/winrun.py stop first)")
@@ -85,7 +93,7 @@ def start(args):
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     time.sleep(1.0)
     log = open(ROOT / ".work" / "wine.log", "w")
-    game = subprocess.Popen(["wine", "Battery.exe", *args], cwd=GAMEDIR, env=env(),
+    game = subprocess.Popen(["wine", exe, *args], cwd=GAMEDIR, env=env(),
                             stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
     save({"xvfb": xvfb.pid, "game": game.pid, "display": DISPLAY})
     for _ in range(60):

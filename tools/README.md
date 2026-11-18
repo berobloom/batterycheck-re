@@ -15,6 +15,8 @@ Every tool prints its usage with no arguments.
 | `vc5/objmatch.py --diff FILE.obj NAME 0xVA` | instruction listing ours/game side by side, differing rows marked |
 | `vc5/objmatch.py --near FILE.obj [NAME]` | for functions not found: the most similar function start in the game and its differing-row count |
 | `vc5/libmatch.py [-l\|-m] LIB...` | which functions of a static library occur in the game; `-m A B` lists those only one library version has (pinned SP3's LIBC) |
+| `vc5/hybrid.py [--skip N,..] [--only N,..]` | link the objects of the last `src/check.sh` into a new `.hybrid` section of Battery.exe and `jmp` from each written function to ours (`.work/hybrid/Battery.exe`); self-checks every relocation of the matched functions against the original first |
+| `winrun.py start --exe PATH` | run another build (the hybrid) as `Hybrid.exe` in the game folder |
 | `ghidra/decomp.sh battery $PWD/original/game/Battery.exe` | Ghidra headless: apply `analysis/battery_names.txt`, add `battery_funcs.tsv` starts, dump every function to `.work/ghidra/battery.c` (~1 min) |
 | `ghidra/fn.sh battery 0xADDR...` | print one function from that dump |
 

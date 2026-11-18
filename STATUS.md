@@ -30,5 +30,12 @@ keep a session diary here.
   rows, registers), obj_402db0 (7 rows, two registers swapped). Next: the 11
   unwritten behaviours named `obj_*` in analysis/battery_names.txt;
   `tools/vc5/todo.py -d ADDR` shows one.
+- Hybrid build: `tools/vc5/hybrid.py` puts every written function (100
+  matched, 7 near misses) into a `.hybrid` section of the original exe and
+  jumps there from the original's starts; `winrun.py start --exe
+  .work/hybrid/Battery.exe` runs it. 2026-11-18: menu, Binnen loads with
+  the same battery.log, Batteryman walks and jumps (`captures/hybrid/`).
+  Not yet a behaviour test: two runs of the original already differ (key
+  holds are wall-clock), so comparing needs input replayed per frame.
 - File boundaries: compare_byte_0d 0x411090 matches only first in its file
   (`src/f411090.c`), so a game source file starts there (STRONGLY SUPPORTED).

@@ -1,0 +1,12 @@
+NET: WinSock v2.2 "WinSock 2.0", Status: Running, Host: pop-os
+SND: GALAXY Music System v4.MMX! Copyright (C) 1993-97 Carlo Vogelsang
+SND: Detected DirectSound driver
+---- Starting execution: invoke MainProg()
+
+Reading animation library
+MakePaletteTables
+LoadLevelMusic "binnen.xm"
+Total objects in level 459
+found (207,14)
+InitEvents 354 122
+***gameloop started***
