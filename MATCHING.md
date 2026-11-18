@@ -1,0 +1,151 @@
+# MATCHING: rebuilding Battery.exe's code byte for byte
+
+The pattern is the one fnv_decomp (github.com/momusdigital/fnv_decomp) used and
+sam-re and wacky-re worked through for Turbo Pascal and Watcom C. Here it is
+adapted to a 1998 Win32 game built with Visual C++ 5.0:
+
+1. pin one exact binary;
+2. recover the exact toolchain;
+3. match the libraries first (they are free matches);
+4. keep one list of every function: the plan and the progress meter;
+5. one check nobody can argue with: a function is byte-identical or it is not;
+6. rewrite functions one at a time in C until each compiles to the same bytes;
+7. name things with their evidence, and say what is known about every near miss.
+
+This file is the workflow. The traps and levers it points at live in
+`GOTCHAS.md` ("VC5 matching levers that worked", "This project's traps"); the
+numbers live in `PROGRESS.md` and `STATUS.md`. Do not copy them here.
+
+## 0. The target (CONFIRMED)
+
+`original/game/Battery.exe`, checksum in `original/SHA256SUMS`: a PE32 GUI
+program, linked by Microsoft's linker 5.10, image base 0x400000 and **no
+relocation table**, so it always loads at the same addresses. Every address in
+this project is the image's own virtual address: the same in Ghidra, objdump,
+a debugger and the notes. Layout of `.text` (`findings/executables.md`):
+
+| Range | What | Rebuilt from |
+|---|---|---|
+| 0x401000-0x42AEDF | **the game's own code**, about 430 functions | `src/*.c` (this file's subject) |
+| 0x42AEE0-0x440710 | zlib 1.0.4, with the GALAXY Music System 4.00b at 0x42BA40-0x439DAF | zlib from its source; GALAXY: no source |
+| 0x440720-0x445C2B | the C runtime, VC5 SP3 `LIBC.LIB` | the library itself |
+
+## 1. The toolchain
+
+- **Compiler: Visual C++ 5.0 with Visual Studio 97 Service Pack 3** (`cl`
+  11.00.7022 with SP3's C1/C2). CONFIRMED: zlib's `inflate` is byte-identical
+  only with SP3's compiler, and 12 LIBC functions occur only in SP3's
+  `LIBC.LIB` (`findings/executables.md`).
+- **Options: `/O2`** for the game's code so far (`/Ox` gives the same bytes);
+  one source file, the event templates at 0x407170, was built with **`/Od
+  /Oi`**. Options were set per file. A file pins its own with a line
+  `/* cflags: ... */`, which `src/check.sh` reads.
+- **Install:** `harness/vc5-install.sh <CD image> <SP3>` lays the CD out in
+  `.work/toolchains/VC5`, SP3 over a copy in `.work/toolchains/VC5SP3`, and
+  makes the Wine prefix `.work/wine-vc5`.
+- **Driver:** `tools/vc5/cl.sh` runs `cl` headless under Wine (`--link`,
+  `--lib`, `--dumpbin` for the other tools). `MSVC5_DIR` selects another
+  toolchain (the CD's original, for comparisons).
+
+## 2. Libraries first
+
+`tools/vc5/libmatch.py [-l|-m] LIB...` searches the game for every function
+of a static library, relocated fields masked. LIBC (SP3) and zlib 1.0.4
+(compiled from its source with the game's options) match as they are; their
+names are in `analysis/battery_names.txt` and they need no rewriting. GALAXY
+has no source available, so its code is named by role only.
+
+## 3. The list of work
+
+- `analysis/battery_names.txt`: every function and global by address,
+  `0xADDR name  # LEVEL: why`. Placeholder names carry the address
+  (`fn_40fa70`).
+- `tools/vc5/todo.py [MAXSIZE]` lists the game functions without a name,
+  smallest first; `todo.py -d 0xADDR` disassembles one with names and strings
+  annotated. A start counts when Ghidra found it or a call or stored pointer
+  reaches it: a 16-aligned address after padding alone can be mid-function.
+- `analysis/battery_subsystems.txt`: the grouping of the game's functions.
+- `PROGRESS.md` and `docs/BATTERYPROGRESS.HTML`: written by
+  `tools/progress.py` from a fresh build, never by hand.
+
+## 4. The check: `src/check.sh`
+
+```sh
+src/check.sh                          # compile every src/*.c, compare every function
+.work/venv/bin/python tools/vc5/objmatch.py --diff .work/src/BATTERY.OBJ NAME 0xADDR
+.work/venv/bin/python tools/progress.py   # PROGRESS.md, docs/BATTERYPROGRESS.*
+```
+
+Each `src/*.c` is one translation unit, as the game's own files were. The
+script copies it to `.work/src`, compiles it with its options, and runs
+`tools/vc5/objmatch.py` on every function whose definition follows an address
+comment (`/* 0xADDR: ... */`). Relocated fields are masked in the byte
+compare; then every masked field is checked against the names file (and each
+string literal against the game's string): `REFS WRONG` names a function whose
+bytes match but whose addresses do not. The last line is the count, with the
+number of wrong references.
+
+**Run the whole check after any change, including a change to declarations.**
+VC5's code for a function depends on what came before it in the same file
+(section 5, GOTCHAS).
+
+## 5. Matching one function
+
+1. **Write the C** in `src/battery.c`, after the functions already there,
+   with the address comment above it. Declare new globals and prototypes
+   right before the function that first uses them, not at the top of the file.
+2. **Run `src/check.sh`.** MATCH: update the findings, the names and
+   `STATUS.md`, and commit.
+3. **Otherwise read the diff before changing anything:**
+   `objmatch.py --diff`. OURS is the LEFT column, the game the RIGHT, and the
+   last line is the row count. Relocated fields print as `@` on both sides.
+4. **Classify the rows** against GOTCHAS, "VC5 matching levers that worked".
+   The ones that recur:
+   - a value held across a call: a local keeps one callee-saved register for
+     the whole function; a temporary of one expression gets a stack slot or a
+     register a later variable reuses. Pick the C form from the code;
+   - `xor ebx, ebx` at the top with that register used for every 0: VC5 does
+     this past a count of zero uses (QUESTIONS.md 7);
+   - two calls in `f() + g()` in the other order: a tie-break that moves with
+     the number of declarations before the function, with period 8.
+     `tools/vc5/declsweep.py FUNC 0xADDR` shows it; one more real declaration
+     (the function's own prototype) fixes it;
+   - store order, signedness (`unsigned` for `jae`), a `switch` case
+     tail-merged with its default.
+5. **Probe spellings in bulk:** `tools/vc5/variants.py FUNC 0xADDR FILE.py`
+   compiles every copy of `battery.c` that FILE.py puts in `V` and prints each
+   one's row count. Apply the winner to `src/` and run the whole check.
+6. **Write down what you learned.** A near miss keeps a `differs:` note in
+   its comment in `src/battery.c` with the causes and the spellings tried. A
+   new lever goes into GOTCHAS, and into `../DREA/harness/TRAPS.md` when it
+   is about VC5 rather than this game. Commit after each function.
+
+## 6. A near miss is not a proof: the hybrid
+
+A MATCH proves the C does what the game's code does; a near miss does not.
+`tools/vc5/hybrid.py` links every function of the last check into a new
+section of the original exe and jumps there from each original start, so the
+game runs with our code (`tools/winrun.py start --exe .work/hybrid/Battery.exe`).
+Before writing, it checks that every relocated field of each matched function
+resolves to what the original has there. That catches wrong names-file
+entries. A behaviour comparison against the original needs input replayed per
+game frame: two runs of the original with wall-clock key holds already differ.
+
+## 7. Names, after the match, with their evidence
+
+Names go in `analysis/battery_names.txt` with an evidence level (CONFIRMED,
+STRONGLY SUPPORTED, LIKELY, SPECULATIVE; `METHOD.md` section 2) and the reason.
+Behaviours keep `obj_XXXXXX` and fields keep `field_XXX` until there is
+evidence for a better name. A match proves the code, not the name: the
+game's own strings (in Dutch) are the best evidence for one.
+
+## 8. What is left
+
+- The remaining object behaviours and the near misses (`STATUS.md`, "Next").
+- The rest of the game's code: the player, level loading, the renderer, the
+  menus, the sound glue. Mostly unread so far (`PROGRESS.md`, "unsorted").
+- The GALAXY music library: no source; port it by behaviour or keep the
+  original's code in the hybrid.
+- A link of `src/`, zlib and LIBC that reproduces `Battery.exe`'s layout:
+  the step that turns per-function matches into a shipped file. Until then
+  the hybrid is the playable build.

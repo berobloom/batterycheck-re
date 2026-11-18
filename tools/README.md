@@ -17,6 +17,10 @@ Every tool prints its usage with no arguments.
 | `vc5/libmatch.py [-l\|-m] LIB...` | which functions of a static library occur in the game; `-m A B` lists those only one library version has (pinned SP3's LIBC) |
 | `vc5/hybrid.py [--skip N,..] [--only N,..]` | link the objects of the last `src/check.sh` into a new `.hybrid` section of Battery.exe and `jmp` from each written function to ours (`.work/hybrid/Battery.exe`); self-checks every relocation of the matched functions against the original first |
 | `winrun.py start --exe PATH` | run another build (the hybrid) as `Hybrid.exe` in the game folder |
+| `vc5/variants.py FUNC 0xADDR FILE.py` | compile many spellings of one function (copies of battery.c that FILE.py puts in `V`) and print each one's differing-row count |
+| `vc5/declsweep.py FUNC 0xADDR` | the function's row count with 0..12 extra declarations before it (VC5's call-order tie-break, GOTCHAS) |
+| `vc5/todo.py [MAXSIZE]` / `-d 0xADDR` | unnamed game functions, smallest first / one disassembled with names and strings |
+| `progress.py [--no-build]` | `PROGRESS.md`, `docs/BATTERYPROGRESS.HTML` (every function, searchable, near-miss diffs) and `.SVG` (the README badge) from a fresh `src/check.sh` |
 | `ghidra/decomp.sh battery $PWD/original/game/Battery.exe` | Ghidra headless: apply `analysis/battery_names.txt`, add `battery_funcs.tsv` starts, dump every function to `.work/ghidra/battery.c` (~1 min) |
 | `ghidra/fn.sh battery 0xADDR...` | print one function from that dump |
 

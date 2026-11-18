@@ -1,0 +1,57 @@
+# Battery.exe's game functions grouped by subsystem, for tools/progress.py.
+# The grouping is ours, from what each function does (findings/); a function
+# not listed here shows as "unsorted". One "## Subsystem" line, then names.
+# Unnamed functions (fn_XXXXXX without a known role) stay unsorted.
+
+## Start-up, errors and the window
+WinMain error_dialog error_reinstall error_fixable error_internal log_printf
+reg_flush set_value_453b8c sleep_ms window_set_title fn_41fcd0
+
+## Objects: creation, update, drawing
+object_create object_free object_free_404fc0 objects_update object_pre_update
+object_draw object_platform object_box_at near_player object_nearest_player
+event_info_setup fn_409880 fn_40b800 fn_407990
+
+## Object behaviours (one per event id)
+obj_401e10 obj_sound_near obj_401f50 obj_4029f0 obj_402db0 obj_403090
+obj_403310 obj_403580 obj_403e40 obj_403fd0 obj_404250 obj_water obj_404f50
+obj_404fd0 obj_405100 obj_405310 obj_4055d0 obj_4056e0 obj_405890 obj_4059f0
+obj_405aa0 obj_405db0 obj_4061c0 obj_406530 obj_406890 obj_406d40 obj_406f10
+
+## Events: the level's event map
+event_difficulty event_param event_get event_set event_spawn events_init
+
+## Player
+player_reset
+
+## Particles and effects
+slots_clear slots_advance slot_free table_452218_clear particle_spawn
+fn_416360 fn_4166b0 water_bubble
+
+## Video and drawing
+video_set_mode video_set_default_mode video_mode_error video_try_mode
+video_driver_name sprite_draw text_draw_40db00 fps_draw fps_get fn_40e210
+fn_40e390 fixmul
+
+## Input
+key_queue_pop key2_queue_pop joystick_present joystick_init
+
+## Sound and music (GALAXY glue)
+sound_play sound_loop sound_stop_all sound_reap sounds_free_all sound_callback
+sample_playing sound_425400 sound_425d80 sound_425d90 sound_425da0
+sound_425e30 sound_425e60 list_push_4548f8 music_load music_load_level
+music_play_level music_open music_start music_425460 music_425e80
+music_425e90 music_fread music_fwrite music_fseek music_ftell music_malloc
+music_realloc music_free
+
+## Memory
+mem_alloc mem_realloc mem_resize mem_release mem_shutdown mem_alloc1 mem_free1
+mem_free_tagged mem_get_heap_size mem_free_total mem_free_largest
+
+## Files
+file_read file_write file_set_flag5 file_take_flag6 file_flush file_close
+file_tell file_seek file_seek_end file_skip
+
+## Small helpers
+sign compare_byte_0d nothing_401560 zero_40e970 one_41b130 one_4264e0
+fn_415220 fn_40fa70 fn_40fc60 fn_40c9a0 fn_41b140 fn_401570

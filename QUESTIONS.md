@@ -47,8 +47,8 @@ pointer to the finding, and leave it here so the number stays valid.
    two more `o->f = 0;` stores. The game's water uses ebx as zero at
    exactly the places our source has a 0 (listed by disassembly), so the
    original had more uses of 0 that left no code of their own.
-   More (2026-11-18, `.work/q7/`, harness `.work/q7/run.py FUNC ADDR
-   variants.py`): no single kind of zero use triggers it, even 5 of one
+   More (2026-11-18, `.work/q7/`, harness now
+   `tools/vc5/variants.py FUNC ADDR VARIANTS.py`): no single kind of zero use triggers it, even 5 of one
    kind; it takes zeros both before and after a call (a constant can only
    survive a call in a callee-saved register). Nesting in ifs does not
    change it. Our water is one use short: any one extra visible

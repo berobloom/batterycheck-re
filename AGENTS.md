@@ -55,6 +55,8 @@ against `Battery.exe`.
 | Harness and tool traps | `GOTCHAS.md` "This project's traps" (game traps: the findings file's `## Traps`); tag ones that are not about this game `[generic]` |
 | Captures, logs, dumps the checks use | `captures/` + `captures/MANIFEST.md` |
 | Pictures for the README | `docs/media/`, taken from the original under the harness |
+| Progress numbers | `PROGRESS.md`, `docs/BATTERYPROGRESS.HTML`/`.SVG`: written by `tools/progress.py`, never by hand |
+| The matching workflow | `MATCHING.md` |
 | What was done, what is next | `STATUS.md` |
 | The human's priorities | `QUEUE.md` (only the human ticks `[x]`) |
 
