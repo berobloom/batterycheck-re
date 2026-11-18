@@ -137,6 +137,7 @@ void sound_play(int x, int y, int sample, int volume, int a); /* 0x418ea0 */
 void sprite_draw(int x, int y, int layer, int dir, int a, int b, int frame); /* 0x40e080 */
 int object_create(int x, int y, int event, int creator); /* 0x4096e0 */
 void fn_416360(int x, int y, int a);                    /* 0x416360 */
+void fn_4166b0(int x, int y);                           /* 0x4166b0 */
 void object_pre_update(int n);                          /* 0x4095a0 */
 void obj_404c60(int n);                                 /* 0x404c60 */
 unsigned char sound_loop(int x, int y, int sample, int volume, int a, int channel); /* 0x418f90 */
@@ -1218,5 +1219,29 @@ void obj_401e10(int n)
         do
             fn_416360(o->x, o->y, 1);
         while (--k > 0);
+    }
+}
+
+/* 0x4059f0 (event 50): every field_50 ticks (event parameter 0 x 70, at
+ * least 70; the phase from parameter 1 x 7) calls 0x4166b0 at its position */
+void obj_4059f0(int n)
+{
+    Object *o;
+    int tx;
+    int ty;
+
+    o = &objects[n];
+    if (o->state == 0) {
+        tx = o->x / 0x200000;
+        ty = o->y / 0x200000;
+        o->field_50 = event_param(tx, ty, 0, 8) * 70;
+        if (o->field_50 < 70)
+            o->field_50 = 70;
+        o->counter = event_param(tx, ty, 8, 8) * 7;
+        o->state = 0x1c;
+    }
+    if (++o->counter >= o->field_50) {
+        o->counter = 0;
+        fn_4166b0(o->x, o->y);
     }
 }

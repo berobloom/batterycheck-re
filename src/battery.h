@@ -24,7 +24,8 @@ typedef struct Object {                 /* 0x80 bytes */
     char state;                         /* 0x41 */
     char pad_42[0x45 - 0x42];
     char direction;                     /* 0x45 */
-    char pad_46[0x54 - 0x46];
+    char pad_46[0x50 - 0x46];
+    int field_50;                       /* 0x50: a period or second counter */
     int xspeed;                         /* 0x54; width in pixels for obj_404c60 */
     int yspeed;                         /* 0x58 */
     char pad_5c[0x68 - 0x5c];
