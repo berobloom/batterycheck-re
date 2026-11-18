@@ -12,6 +12,7 @@ check, do not re-derive; **OPEN** = work remains (say what).
 | Input: window messages, DirectInput or keyboard state | `input.md` | not started |
 | Video: DirectDraw modes, palette, blitter, present | `video.md` | not started |
 | Sound: GALAXY, DirectSound, XM, samples | `sound.md` | not started |
+| Objects: the actor array, behaviours, fields | `objects.md` | OPEN (behaviour table, field meanings) |
 | Game rules: batteries, energy, mechanisms, Freddy, the boss | `gameplay.md` | not started (the CD's `readme.txt` describes them) |
 
 Add a row per subsystem. Keep each file to what is true now; history lives in

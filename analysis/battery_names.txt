@@ -276,3 +276,11 @@
 0x454870 video_mode_default           # LIKELY: 0x38-byte VideoMode copied by 0x40ed70
 0x40ecd0 video_set_mode               # code by byte match (src/check.sh)
 0x40ed70 video_set_default_mode       # code by byte match (src/check.sh)
+0x4b00e0 object_count                 # LIKELY: loop bound over objects from index 1
+0x4dac4c event_value_4dac4c           # SPECULATIVE: set from event_param(...,0,8) by 0x404f50
+0x4c5420 event_value_4c5420           # SPECULATIVE: set from event_param(...,8,8) by 0x404f50
+0x404c60 obj_404c60                   # LIKELY: an object behaviour; object_box_at looks for objects with it
+0x418f90 sound_loop                   # SPECULATIVE: (x, y, sample, volume, ?, channel) -> channel
+0x401da0 object_box_at                # code by byte match (src/check.sh)
+0x401ee0 obj_sound_near               # code by byte match (src/check.sh)
+0x404f50 obj_404f50                   # code by byte match (src/check.sh)

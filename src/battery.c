@@ -37,7 +37,7 @@ typedef struct Player {                 /* 0x1e0 bytes */
 } Player;
 
 typedef struct Object {                 /* 0x80 bytes */
-    int active;                         /* 0x00: 0 = free slot */
+    void (*behavior)(int n);            /* 0x00: called each tick; 0 = free slot */
     char pad_04[0xc - 0x4];
     int x;                              /* 0x0c: 16.16 pixels */
     int y;                              /* 0x10 */
@@ -49,14 +49,20 @@ typedef struct Object {                 /* 0x80 bytes */
     unsigned short anim;                /* 0x34: index into anims */
     char pad_36[0x3c - 0x36];
     char anim_frame;                    /* 0x3c: frame within the animation */
-    char pad_3d[0x41 - 0x3d];
+    char pad_3d[0x40 - 0x3d];
+    char kind;                          /* 0x40: low nibble a class (0, 5, 8 seen) */
     char state;                         /* 0x41 */
     char pad_42[0x45 - 0x42];
     char direction;                     /* 0x45 */
     char pad_46[0x54 - 0x46];
-    int xspeed;                         /* 0x54 */
+    int xspeed;                         /* 0x54; width in pixels for obj_404c60 */
     int yspeed;                         /* 0x58 */
-    char pad_5c[0x80 - 0x5c];
+    char pad_5c[0x68 - 0x5c];
+    int field_68;                       /* 0x68: height in pixels for obj_404c60 */
+    int field_6c;                       /* 0x6c */
+    char pad_70[0x78 - 0x70];
+    unsigned char sound_channel;        /* 0x78 */
+    char pad_79[0x80 - 0x79];
 } Object;
 
 typedef struct Anim {                   /* 8 bytes, table at 0x4a77c0 */
@@ -168,6 +174,8 @@ void fn_40af90(int n);                                  /* 0x40af90 */
 void fn_409f00(int n);                                  /* 0x409f00 */
 void sound_play(int x, int y, int sample, int volume, int a); /* 0x418ea0 */
 void sprite_draw(int x, int y, int layer, int dir, int a, int b, int frame); /* 0x40e080 */
+void obj_404c60(int n);                                 /* 0x404c60 */
+unsigned char sound_loop(int x, int y, int sample, int volume, int a, int channel); /* 0x418f90 */
 int fps_get(void);                                      /* 0x4271d0 */
 void text_draw_40db00(int x, int y, const char *s);     /* 0x40db00 */
 char fn_40ef40(int a);                                  /* 0x40ef40 */
@@ -189,6 +197,9 @@ extern unsigned int **event_map_rows;   /* 0x470f74: one row pointer per y */
 extern Player players[];                /* 0x4c55e0 */
 extern EventInfo event_info[];          /* 0x4d83a0 */
 extern Object *objects;                 /* 0x4b11dc */
+extern int object_count;                /* 0x4b00e0: objects in use go up to this index */
+extern int event_value_4dac4c;          /* 0x4dac4c */
+extern int event_value_4c5420;          /* 0x4c5420 */
 extern int nearest_dist;                /* 0x4b00ec: squared pixels, set by object_nearest_player */
 extern int object_first_free;           /* 0x4b00e8: no free object below this index */
 extern Slot slots[512];                 /* 0x4c1420 */
@@ -412,7 +423,7 @@ void object_free(int n)
 {
     if (n < object_first_free)
         object_first_free = n;
-    objects[n].active = 0;
+    objects[n].behavior = 0;
 }
 
 /* ---- players */
@@ -1103,4 +1114,45 @@ int video_set_default_mode(void)
         m.driver = 1;
     video_set_mode(&m);
     return 0;
+}
+
+/* 0x401da0: the obj_404c60 object whose box holds (x, y), else 0 */
+int object_box_at(int x, int y)
+{
+    int i;
+    Object *o;
+
+    o = &objects[1];
+    for (i = 1; i < object_count; i++, o++)
+        if (o->behavior == obj_404c60 && o->field_6c > 0
+            && x > o->x && x < o->x + (o->xspeed << 16)
+            && y > o->y && y < o->y + (o->field_68 << 16))
+            return i;
+    return 0;
+}
+
+/* 0x401ee0: a looping sound while player 0 is within 128 pixels */
+void obj_sound_near(int n)
+{
+    Object *o;
+
+    o = &objects[n];
+    if (players[0].x > o->x - 128*65536 && players[0].x < o->x + 128*65536
+        && players[0].y > o->y - 128*65536 && players[0].y < o->y + 128*65536)
+        o->sound_channel = sound_loop(o->x, o->y, 0x38, 16, 0, o->sound_channel);
+}
+
+/* 0x404f50: reads two 8-bit parameters of its event tile into globals, then goes */
+void obj_404f50(int n)
+{
+    Object *o;
+    int tx;
+    int ty;
+
+    o = &objects[n];
+    tx = o->x / 0x200000;
+    ty = o->y / 0x200000;
+    event_value_4dac4c = event_param(tx, ty, 0, 8);
+    event_value_4c5420 = event_param(tx, ty, 8, 8);
+    object_free(n);
 }
