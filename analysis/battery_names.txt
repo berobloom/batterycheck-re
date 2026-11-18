@@ -294,7 +294,7 @@
 0x402db0 obj_402db0            # CONFIRMED: behaviour of event 58 (event_info_setup 0x407170)
 0x403090 obj_403090            # CONFIRMED: behaviour of event 66 (event_info_setup 0x407170); waits for flags_4b11e0, then triggers object_4c1408 (matched)
 0x403310 obj_403310            # CONFIRMED: behaviour of event 68 (event_info_setup 0x407170)
-0x403580 obj_403580            # CONFIRMED: behaviour of event 56 (event_info_setup 0x407170)
+0x403580 obj_403580            # CONFIRMED: behaviour of event 56 (event_info_setup 0x407170); LIKELY the boss: throws event 68, hit via event 66 (findings/objects.md)
 0x403e40 obj_403e40            # CONFIRMED: behaviour of event 55 (event_info_setup 0x407170); draws a second sprite offset towards player 0 (findings/objects.md)
 0x403fd0 obj_403fd0            # CONFIRMED: behaviour of event 42 (event_info_setup 0x407170); refills player field_060 (near miss in src)
 0x404250 obj_404250            # CONFIRMED: behaviour of event 52 (event_info_setup 0x407170)
@@ -315,7 +315,7 @@
 0x407170 event_info_setup             # code by byte match (src/f407170.c, /Od /Oi)
 0x4db270 rnd_index                    # STRONGLY SUPPORTED: inlined generator steps it by 4 mod 256 (0x401e10, 0x4161b0)
 0x4db4e0 rnd_table                    # STRONGLY SUPPORTED: 256-byte ring, dwords XORed at offsets i and i-0x30
-0x416360 fn_416360                    # SPECULATIVE: (x, y, a) a particle-like effect: 1-8 by obj_401e10 (a = 1), a burst of 16 by obj_403310 (a = -1)
+0x416360 fn_416360                    # SPECULATIVE: (x, y, a) a particle-like effect: 1-8 by obj_401e10 (a = 1), a burst of 16 by obj_403310 (a = -1), 64 by obj_403580 when the boss is beaten
 0x4166b0 fn_4166b0                    # SPECULATIVE: (x, y), called periodically by obj_4059f0
 0x4b11e0 flags_4b11e0                 # SPECULATIVE: 4 bytes; obj_403090 waits for one
 0x4c1408 object_4c1408                # SPECULATIVE: an object index that obj_403090 triggers

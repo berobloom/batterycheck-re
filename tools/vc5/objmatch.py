@@ -7,7 +7,8 @@
     tools/vc5/objmatch.py FILE.obj NAME [0xVA]     one function (name as in the .obj,
                                                    with or without the leading _)
     tools/vc5/objmatch.py --diff FILE.obj NAME 0xVA  instruction listing side by side,
-                                                   differing lines marked
+                                                   differing lines marked; switch
+                                                   tables after the code compare as words
     tools/vc5/objmatch.py --near FILE.obj [NAME]   for functions not found: the most similar
                                                    function start in the game (from the
                                                    Ghidra dump .work/ghidra/battery.c), with
@@ -246,6 +247,43 @@ def padded_starts(exe):
     return out
 
 
+def table_start(code, mask, rels):
+    """offset of the first switch table: two DIR32 fields 4 bytes apart"""
+    offs = sorted(off for off, _n, typ in rels if typ != IMAGE_REL_I386_REL32)
+    for x, y in zip(offs, offs[1:]):
+        if y == x + 4:
+            return x
+    return None
+
+
+def table_start_game(code, va):
+    """offset of the lowest table an indirect jmp [reg*4 + table] in the code reads"""
+    from capstone import Cs, CS_ARCH_X86, CS_MODE_32
+    cs = Cs(CS_ARCH_X86, CS_MODE_32)
+    cs.skipdata = True
+    lo = None
+    end = len(code)
+    for ins in cs.disasm(bytes(code), va):
+        if ins.address - va >= end:
+            break
+        m = re.match(r"jmp dword ptr \[\w+\*4 \+ (0x[0-9a-f]+)\]", f"{ins.mnemonic} {ins.op_str}")
+        if m:
+            t = int(m.group(1), 16) - va
+            if 0 < t < len(code):
+                lo = t if lo is None else min(lo, t)
+                end = min(end, t)
+    return lo
+
+
+def table_words(data, mask, span):
+    out = []
+    for o in range(0, len(data) - 3, 4):
+        v = int.from_bytes(data[o:o + 4], "little")
+        reloc = any(mask[o:o + 4]) if mask is not None else span[0] <= v < span[1]
+        out.append("dd @" if reloc else "dd 0x%08x" % v)
+    return out
+
+
 def diff_rows(ours, theirs):
     """differing rows; game rows after the end of our function do not count"""
     sm = difflib.SequenceMatcher(None, ours, theirs, autojunk=False)
@@ -310,10 +348,17 @@ def main(a):
                 v = int.from_bytes(code[off:off + 4], "little") + 0x10000000
                 code[off:off + 4] = (v & 0xFFFFFFFF).to_bytes(4, "little")
         game = exe.read(va, len(code) + 32)
-        ours = disasm(code, va, mask)
-        theirs = disasm(game[:len(code)], va, [False] * len(code))
+        # switch tables follow the code: disassemble up to them, then compare them
+        # as words (an address inside the function is @, as a relocated one is)
+        t_ours = table_start(code, mask, rels)
+        t_game = t_ours and table_start_game(game[:len(code)], va)
+        ours = disasm(code[:t_ours or len(code)], va, mask)
+        theirs = disasm(game[:t_game or len(code)], va, [False] * len(code))
         theirs = norm(theirs)
         ours = norm(ours)
+        if t_ours and t_game:
+            ours += table_words(code[t_ours:], mask[t_ours:], None)
+            theirs += table_words(game[t_game:len(code)], None, (va, va + len(code)))
         sm = difflib.SequenceMatcher(None, ours, theirs, autojunk=False)
         rows = 0
         for tag, i1, i2, j1, j2 in sm.get_opcodes():

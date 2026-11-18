@@ -2668,3 +2668,237 @@ void obj_406890(int n)
         o->state = 0x1c;
     }
 }
+
+/* 0x403580 (event 56): the boss. See findings/objects.md. field_70 counts
+ * the trigger bytes 0-3 that are set (recounted every tick); yspeed (0x58)
+ * cycles its idle attacks, field_5c and field_50 count repeats, field_6c
+ * the hit animations.
+ * differs: 21 rows, registers: in state 0x1d the game keeps field_74 in ecx
+ * and a in eax (ours swaps them) and loads the frame before o->x, o->y;
+ * `--o->field_6c` is in edx, ours ecx. From 77: anim stored before
+ * field_6c in every branch (51), objmatch --diff comparing switch tables as
+ * words (21). Not moved by: 15 spellings (inline anims, an Anim pointer, a
+ * field_74 local, !, +=, separate locals per case, local order, unsigned
+ * a), the declaration count, 30 positions (placesweep). */
+void obj_403580(int n)
+{
+    extern unsigned int frame_count;    /* 0x4d58e8 */
+    Object *o;
+    int i;
+    int dx;
+    int dy;
+    int a;
+
+    o = &objects[n];
+    o->field_70 = 0;
+    for (i = 0; i < 4; i++)
+        if (triggers_4d7dc0[i])
+            o->field_70++;
+    switch (o->state) {
+    case 0:
+        o->state = 0x1c;
+        o->y -= 32*65536;
+        o->x += 15*65536;
+        players[0].field_140 = 0;
+        players[0].batteries = 0;
+        object_4c1408 = n;
+        break;
+    case 0x1c:
+        sprite_draw(o->x, o->y, 3, 0, 0, 0, anims[anim_sets[0] + 1].frames[0]);
+        dx = (players[0].x - o->x) / 0x100000;
+        if (dx < -4)
+            dx = -4;
+        else if (dx > 4)
+            dx = 4;
+        dy = (players[0].y - o->y + 32*65536) / 0x100000;
+        if (dy < -4)
+            dy = -4;
+        else if (dy > 4)
+            dy = 4;
+        sprite_draw(o->x + (dx << 16), o->y + (dy << 16), 3, 0, 0, 0, anims[anim_sets[0] + 7].frames[0]);
+        o->anim = anim_sets[0] + 1;
+        o->frame = anims[o->anim].frames[1];
+        sprite_draw(o->x, o->y, 3, 0, 0, 0, o->frame);
+        if (++o->counter > 0x46) {
+            o->counter = 0;
+            o->anim_frame = 0;
+            o->yspeed = (o->yspeed + 1) & 3;
+            switch (o->yspeed) {
+            case 0:
+            case 2:
+                o->state = 7;
+                o->field_50 = rnd() & 3;
+                break;
+            case 1:
+                o->anim = anim_sets[0] + 2;
+                o->state = 0x1f;
+                o->field_5c = (rnd() & 3) + 2;
+                break;
+            case 3:
+                o->anim = anim_sets[0] + 3;
+                o->state = 0x1f;
+                o->field_5c = (rnd() & 3) + 2;
+                break;
+            }
+        }
+        break;
+    case 0x1f:
+        o->frame = anims[o->anim].frames[o->anim_frame];
+        sprite_draw(o->x, o->y, 3, 0, 0, 0, o->frame);
+        if (++o->counter > 5) {
+            o->anim_frame++;
+            o->counter = 0;
+            if (o->anim_frame >= anims[o->anim].count) {
+                o->anim_frame = 0;
+                if (--o->field_5c < 0)
+                    o->state = 0x1c;
+            }
+        }
+        break;
+    case 7:
+        o->anim = anim_sets[0] + 14;
+        o->frame = anims[o->anim].frames[o->anim_frame];
+        sprite_draw(o->x, o->y, 3, 0, 0, 0, o->frame);
+        if (++o->counter > 4) {
+            o->counter = 0;
+            if (++o->anim_frame == 10) {
+                sound_play(o->x, o->y, 1, 0x80, 0);
+                object_create(o->x, o->y - 100*65536, 0x44, n);
+                if (--o->field_50 >= 0) {
+                    o->anim_frame = 9;
+                    o->counter = -10;
+                }
+            } else if (o->anim_frame >= anims[o->anim].count)
+                o->state = 0x1c;
+        }
+        break;
+    case 16:
+        if (o->field_70 == 1)
+            sound_play(0, 0, 4, 0x80, 0);
+        else if (o->field_70 == 2)
+            sound_play(0, 0, 5, 0x80, 0);
+        else if (o->field_70 >= 3)
+            sound_play(0, 0, 6, 0x80, 0);
+        o->state = 14;
+        /* fall through */
+    case 14:
+        o->anim_frame = frame_count & 1;
+        o->anim = anim_sets[0] + 6;
+        o->frame = anims[o->anim].frames[o->anim_frame];
+        sprite_draw(o->x, o->y, 3, 0, 0, 0, o->frame);
+        for (i = 0; i < 4; i++) {
+            if (flags_4b11e0[i] >= 7)
+                flags_4b11e0[i] -= 7;
+            else
+                flags_4b11e0[i] = 0;
+        }
+        if (++o->counter > o->field_70 * 70 / 2) {
+            o->state = 0x1d;
+            o->anim_frame = 0;
+            o->counter = 0;
+            if (o->field_70 == 1) {
+                o->anim = anim_sets[0] + 11;
+                o->field_6c = 3;
+            } else if (o->field_70 == 2) {
+                o->anim = anim_sets[0] + 12;
+                o->field_6c = 3;
+            } else if (o->field_70 >= 3) {
+                o->field_3e = -1;
+                o->anim = anim_sets[0] + 5;
+                o->field_6c = 6;
+            }
+        }
+        o->direction = 1;
+        break;
+    case 0x1d:
+        if (o->anim == anim_sets[0] + 13 && o->anim_frame != 0) {
+            o->frame = anims[o->anim].frames[0];
+            sprite_draw(o->x, o->y, 3, 0, 0, 0, o->frame);
+        }
+        if (o->field_74 != 0) {
+            a = anim_sets[0] + 18;
+            if ((game_ticks & 3) == 0)
+                o->field_74++;
+            if (o->field_74 < anims[a].count + 1) {
+                sprite_draw(o->x, o->y - 100*65536, 3, 0, 0, 0, anims[a].frames[o->field_74 - 1]);
+                o->anim = anim_sets[0];
+                o->anim_frame = anims[o->anim].count - 1;
+            } else {
+                o->field_74 = 0;
+                o->direction = -1;
+                o->anim = anim_sets[0];
+                o->anim_frame = anims[o->anim].count - 2;
+            }
+        }
+        o->frame = anims[o->anim].frames[o->anim_frame];
+        sprite_draw(o->x, o->y, 3, 0, 0, 0, o->frame);
+        if ((++o->counter & 3) == 0) {
+            o->anim_frame += o->direction;
+            if (o->anim_frame < 0) {
+                o->anim_frame = 0;
+                o->state = 0x1c;
+                o->counter = 0;
+            } else if (o->anim_frame >= anims[o->anim].count) {
+                if (o->anim == anim_sets[0]) {
+                    if (o->field_74 == 0)
+                        o->field_74 = 1;
+                } else {
+                    o->anim_frame = 0;
+                    if (--o->field_6c <= 0) {
+                        if (o->field_70 == 1) {
+                            if (o->anim == anim_sets[0] + 11) {
+                                o->anim = anim_sets[0] + 12;
+                                o->field_6c = 3;
+                            } else if (o->anim == anim_sets[0] + 12) {
+                                o->anim = anim_sets[0] + 13;
+                                o->field_6c = 3;
+                            } else {
+                                o->state = 0x1c;
+                                o->counter = 0;
+                            }
+                        } else if (o->field_70 == 2) {
+                            if (o->anim == anim_sets[0] + 12) {
+                                o->anim = anim_sets[0];
+                                o->field_6c = 1;
+                            } else if (o->anim == anim_sets[0]) {
+                                o->anim = anim_sets[0] + 13;
+                                o->field_6c = 1;
+                            } else {
+                                o->state = 0x1c;
+                                o->counter = 0;
+                            }
+                        } else if (o->field_70 >= 3) {
+                            o->state = 3;
+                            o->field_70 = 0;
+                            sound_play(0, 0, 0, 0x80, 0);
+                        }
+                    }
+                }
+            }
+        }
+        break;
+    case 3:
+        o->anim = anim_sets[0] + 4;
+        o->frame = anims[o->anim].frames[o->anim_frame];
+        sprite_draw(o->x, o->y, 3, 0, 0, 0, o->frame);
+        if ((++o->counter & 3) == 0) {
+            if (++o->anim_frame == 4 && o->field_70 == 0) {
+                o->field_70 = 1;
+                for (i = 0; i < 64; i++)
+                    fn_416360(o->x + (((rnd() & 0xff) - 0x7f) << 16), o->y + ((rnd() & 0x1f) << 16), -1);
+            } else if (o->anim_frame >= anims[o->anim].count)
+                o->anim_frame = anims[o->anim].count - 1;
+        }
+        if (o->counter > 0x8c) {
+            a = o->counter - 0x8c;
+            if (a < 0x1e)
+                a = a * a << 14;
+            else {
+                a = 0xe10000;
+                o->counter = 0x230;
+            }
+            sprite_draw(320*65536, a, 3, 0, 9, 0, anims[anim_sets[0] + 17].frames[0]);
+        }
+        break;
+    }
+}

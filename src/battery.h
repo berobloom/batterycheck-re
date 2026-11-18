@@ -39,7 +39,7 @@ typedef struct Object {                 /* 0x80 bytes */
     int field_68;                       /* 0x68: water: depth in pixels */
     int field_6c;                       /* 0x6c */
     int field_70;                       /* 0x70 */
-    char pad_74[0x78 - 0x74];
+    int field_74;                       /* 0x74: obj_403580: a second animation step */
     unsigned char sound_channel;        /* 0x78 */
     char pad_79[0x80 - 0x79];
 } Object;

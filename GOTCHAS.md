@@ -95,6 +95,10 @@ it can be copied back into DREA.
   moved two other variables: 36 rows; written twice, VC5's CSE gave the
   game's code exactly (0x405aa0). When registers of unrelated variables
   differ, try removing a small local before reordering declarations.
+- MSVC puts a switch's jump table (and its byte index table) in `.text`
+  right after the function. `objmatch.py --diff` used to disassemble them
+  as code, which inflated the row count (obj_403580: 30 of 51 rows); it now
+  stops at the first table and compares the tables as words.
 - `(a + K) << 7` was distributed by VC5 into `(a << 7) + (K << 7)`; the
   game kept the sum: write `(a + K) * 128` (0x406890).
 - A value stored to a field in several branches and then used once

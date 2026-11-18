@@ -246,6 +246,26 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   per tick, times the tick) on a sine arc, with sound 0x20 at tick 4; after
   54 ticks it is back at rest. SPECULATIVE: the player charges here and the
   energy flies to them. Gap: who sets state 0x10 and the level's effect.
+- LIKELY (code 0x403580, near miss of registers): event 56 is the boss.
+  Every tick it counts the trigger bytes 0-3 of triggers_4d7dc0 that are
+  set (field_70). On creation (state 0) it moves 32 px up and 15 px right,
+  clears player 0's fields 0x140 and 0x148 (batteries?) and makes itself
+  object_4c1408. Idle (0x1c): a body (anim set 0 + 1) with an eye (0 + 7)
+  that looks towards player 0 by up to 4 px each way; every 70 ticks the
+  next of four attacks (object field 0x58 cycles 0-3): attacks 0 and 2
+  (state 7) throw 1-4 event 68 projectiles from 100 px above it (sound 1,
+  anim 0 + 14); attacks 1 and 3 (state 0x1f) play anim 0 + 2 or 0 + 3
+  2-5 times. Hit (state 0x10, set by event 66, code 0x403090, while object
+  field 0x3e >= 0): sound 4, 5 or 6 for 1, 2 or 3+ triggers set, then
+  (state 14) it flashes (anim 0 + 6) for 35 ticks per trigger while every
+  flags_4b11e0[0..3] drops by 7, and plays its hit animations (state
+  0x1d: anims 0 + 11, 12, 13 and 0, with anim 0 + 18 above it).
+  With 3+ triggers it is beaten: field 0x3e = -1 (no more hits), sound 0,
+  state 3: anim 0 + 4, a burst of 64 fn_416360 effects, and after 140
+  ticks anim 0 + 17 slides down from the top at x = 320 on layer 9 (an
+  end banner?). Its switch is a jump table with a byte index table; case
+  0x10 falls through into 14, and an inner switch on field 0x58 has its own
+  table. Gap: what the anims show; the end banner.
 
 ## Traps
 
