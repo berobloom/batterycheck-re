@@ -314,7 +314,7 @@
 0x407170 event_info_setup             # code by byte match (src/f407170.c, /Od /Oi)
 0x4db270 rnd_index                    # STRONGLY SUPPORTED: inlined generator steps it by 4 mod 256 (0x401e10, 0x4161b0)
 0x4db4e0 rnd_table                    # STRONGLY SUPPORTED: 256-byte ring, dwords XORed at offsets i and i-0x30
-0x416360 fn_416360                    # SPECULATIVE: (x, y, 1) called 1-8 times by obj_401e10
+0x416360 fn_416360                    # SPECULATIVE: (x, y, a) a particle-like effect: 1-8 by obj_401e10 (a = 1), a burst of 16 by obj_403310 (a = -1)
 0x4166b0 fn_4166b0                    # SPECULATIVE: (x, y), called periodically by obj_4059f0
 0x4b11e0 flags_4b11e0                 # SPECULATIVE: 4 bytes; obj_403090 waits for one
 0x4c1408 object_4c1408                # SPECULATIVE: an object index that obj_403090 triggers

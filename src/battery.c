@@ -2077,3 +2077,51 @@ void obj_402db0(int n)
     o->frame = anims[o->anim].frames[((unsigned)game_ticks >> 2) & 3];
     sprite_draw(o->x, o->y, 3, 0, 9, 0, o->frame);
 }
+
+/* 0x403310 (event 68): something thrown at the player. Sound 2, then it
+ * plays anim set 0 + 15 once (a frame every 4 ticks), then flies at where
+ * player 0 was (1/64 of the distance a tick, anim 0 + 16) until it hits a
+ * solid point (0x407990), then 16 fn_416360 at random offsets of up to 16
+ * pixels and it is freed. */
+void obj_403310(int n)
+{
+    Object *o;
+    int i;
+
+    o = &objects[n];
+    switch (o->state) {
+    case 0:
+        o->state = 0x1c;
+        sound_play(o->x, o->y, 2, 0x100, 0);
+    case 0x1c:
+        o->anim = anim_sets[0] + 15;
+        o->frame = anims[o->anim].frames[o->anim_frame];
+        sprite_draw(o->x, o->y, 3, o->direction, 9, 0, o->frame);
+        o->counter++;
+        if ((o->counter & 3) == 0) {
+            if (++o->anim_frame >= anims[o->anim].count) {
+                o->state = 7;
+                o->field_50 = 0;
+                o->xspeed = (players[0].x - o->x) / 64;
+                o->yspeed = (players[0].y - o->y) / 64;
+            }
+        }
+        break;
+    case 7:
+        o->x += o->xspeed;
+        o->y += o->yspeed;
+        if (fn_407990(o->x, o->y))
+            o->state = 0xa;
+        o->counter++;
+        o->anim = anim_sets[0] + 16;
+        o->anim_frame = o->counter % anims[o->anim].count;
+        o->frame = anims[o->anim].frames[o->anim_frame];
+        sprite_draw(o->x, o->y, 3, o->direction, 0, 0, o->frame);
+        break;
+    case 0xa:
+        for (i = 0; i < 16; i++)
+            fn_416360(o->x + (((rnd() & 0x1f) - 15) << 16), o->y + (((rnd() & 0x1f) - 15) << 16), -1);
+        object_free(n);
+        break;
+    }
+}

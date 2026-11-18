@@ -154,6 +154,13 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   0x38) but has no 0x40b800 call (nothing to stand on), bobs 8 * sine
   instead of 4, and draws a 4-frame loop of anim set 0xf on layer 9: a
   moving decoration or hazard. Gap: what it looks like.
+- LIKELY (code 0x403310, matched): event 68 is something thrown at the
+  player. It plays sound 2 and anim set 0 + 15 once (a frame every 4
+  ticks), then aims at player 0's position at that moment and flies 1/64
+  of the distance per tick (anim 0 + 16) until 0x407990 reports a solid
+  point, then calls fn_416360 16 times at random offsets of -15..16 pixels
+  (a burst) and frees itself. Its `switch` on `state` (0, 0x1c, 7, 0xa) is
+  a jump table with a byte index table, case 0 falling through to 0x1c.
 - The developers' own messages are in Dutch (the water log above), so
   untranslated Dutch strings in the binary are the game's, not JJ2's.
 
