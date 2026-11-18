@@ -65,6 +65,11 @@ has no source available, so its code is named by role only.
   annotated. A start counts when Ghidra found it or a call or stored pointer
   reaches it: a 16-aligned address after padding alone can be mid-function.
 - `analysis/battery_subsystems.txt`: the grouping of the game's functions.
+- `src/nearmiss.txt`: every function that compiles but differs, ranked by
+  instruction rows (`tools/vc5/nearmiss.py` regenerates the numbers and keeps
+  the status column, which is written by hand). Status: empty = open,
+  `MATCH`, `SKIP: <causes, what was tried>`, `LAYOUT: <why it is not fixable
+  in C>`. Take the first open line.
 - `PROGRESS.md` and `docs/BATTERYPROGRESS.HTML`: written by
   `tools/progress.py` from a fresh build, never by hand.
 
@@ -95,7 +100,7 @@ VC5's code for a function depends on what came before it in the same file
    with the address comment above it. Declare new globals and prototypes
    right before the function that first uses them, not at the top of the file.
 2. **Run `src/check.sh`.** MATCH: update the findings, the names and
-   `STATUS.md`, and commit.
+   `STATUS.md`, run `tools/vc5/nearmiss.py --no-build`, and commit.
 3. **Otherwise read the diff before changing anything:**
    `objmatch.py --diff`. OURS is the LEFT column, the game the RIGHT, and the
    last line is the row count. Relocated fields print as `@` on both sides.
@@ -116,7 +121,8 @@ VC5's code for a function depends on what came before it in the same file
    compiles every copy of `battery.c` that FILE.py puts in `V` and prints each
    one's row count. Apply the winner to `src/` and run the whole check.
 6. **Write down what you learned.** A near miss keeps a `differs:` note in
-   its comment in `src/battery.c` with the causes and the spellings tried. A
+   its comment in `src/battery.c` with the causes and the spellings tried,
+   and its `src/nearmiss.txt` line the count and the status. A
    new lever goes into GOTCHAS, and into `../DREA/harness/TRAPS.md` when it
    is about VC5 rather than this game. Commit after each function.
 
@@ -141,7 +147,8 @@ game's own strings (in Dutch) are the best evidence for one.
 
 ## 8. What is left
 
-- The remaining object behaviours and the near misses (`STATUS.md`, "Next").
+- The remaining object behaviours (`STATUS.md`, "Next") and the open near
+  misses in `src/nearmiss.txt`.
 - The rest of the game's code: the player, level loading, the renderer, the
   menus, the sound glue. Mostly unread so far (`PROGRESS.md`, "unsorted").
 - The GALAXY music library: no source; port it by behaviour or keep the

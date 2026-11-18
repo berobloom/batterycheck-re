@@ -86,7 +86,7 @@ harness/install.sh                              # a Wine prefix in .work/wine wi
 
 | Path | Contents |
 |---|---|
-| `src/` | The decompiled game; each near miss carries a `differs:` note |
+| `src/` | The decompiled game; each near miss carries a `differs:` note, and `src/nearmiss.txt` ranks them |
 | `findings/` | What has been established about the game, by subsystem, with evidence |
 | `analysis/` | Function names with their evidence, the subsystem grouping |
 | `QUESTIONS.md` | Open questions and hypotheses |

@@ -1,0 +1,19 @@
+# Near misses, smallest first: the work list for near-miss sessions.
+#
+# Columns: differing instruction rows (`tools/vc5/objmatch.py --diff`, relocated
+# fields masked on both sides), game address, function, status.
+# Regenerate the numbers with `tools/vc5/nearmiss.py`; the status column is kept
+# by hand and survives it.
+# Status: (empty) = open; MATCH = now byte-identical (findings, names and STATUS
+# in the same commit); SKIP: <causes, what was tried> = budget spent, take the
+# next; LAYOUT: <why> = not fixable in C.
+# Take the FIRST line with an empty status. Write the status in the same commit
+# as the code. The function's own `differs:` note in src/ has the details.
+
+6    0x405890 obj_405890
+7    0x402db0 obj_402db0             SKIP: x/y0 home registers swapped (edi/ebp); declaration order, reusing tx/ty, a ternary, split assignment, the declaration count (declsweep) tried
+9    0x408950 event_param            SKIP: registers only (m and m >> 1 homes swapped, bits negated in place); declaration order, types, three shift spellings and six more tried
+25   0x403fd0 obj_403fd0             SKIP: the third rnd() and the sound_play arguments (index arithmetic order); a second rnd form, the XOR as one expression, a local, 8 + r tried
+28   0x4096e0 object_create          SKIP: control flow of the first search (one test of objects[n], then the loop from the same i); plain loop, if/else fast path, && condition, goto, n++ tried
+34   0x405310 obj_405310
+60   0x404c60 obj_water

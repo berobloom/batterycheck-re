@@ -1407,7 +1407,7 @@ void obj_403fd0(int n)
 /* 0x405310 (event 48): a column keyed to flags_4b11e0[field_50]; while the
  * flag is set, looping sound 0x42 whose rate ramps with the flag value; player
  * 0 inside the column: 0x409880(p, 0x3b, 0), the player held, sound 0x1b.
- * differs: 38 rows. The difficulty in a local d (ebx, as the game) took it
+ * differs: 34 rows. The difficulty in a local d (ebx, as the game) took it
  * from 54. Left: the game has 0 in ebp, not ebx, loads the flag byte into
  * bl in the long condition, spills players[0].y into n's argument slot (a
  * dead store), and does not merge the two "* 22050 / 32" tails. */
@@ -1996,7 +1996,7 @@ void obj_405100(int n)
  * differs: 7 rows, the look-ahead x in edi and y0 in ebp, the game the other
  * way round (obj_4061c0, the same code, matches). Not moved by: their
  * declaration order, reusing tx/ty, a ternary, x = ...; x -= ..., the
- * declaration count (.work/q7/e58*.py). */
+ * declaration count (tools/vc5/declsweep.py). */
 void obj_402db0(int n)
 {
     Object *o;

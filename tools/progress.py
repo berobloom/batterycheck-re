@@ -99,22 +99,31 @@ def align(addr, sym, objs, exe):
             struct.pack_into('<I', code, off, v & 0xFFFFFFFF)
     A = dis(code, addr)
     B = dis(exe.read(addr, len(code)), addr)
-    na = M.norm([t for _, t in A])
-    nb = M.norm([t for _, t in B])
-    sm = difflib.SequenceMatcher(None, nb, na, autojunk=False)
+    # the same texts and order as objmatch --diff, so the counts agree with it
+    na = M.norm(M.disasm(code, addr, mask))
+    nb = M.norm(M.disasm(exe.read(addr, len(code)), addr, None))
+    sm = difflib.SequenceMatcher(None, na, nb, autojunk=False)
     ops = sm.get_opcodes()
+    while ops and ops[-1][0] == 'insert':
+        ops.pop()
     d = sum(max(i2 - i1, j2 - j1) for t, i1, i2, j1, j2 in ops if t != 'equal')
     eq = sum(i2 - i1 for t, i1, i2, j1, j2 in ops if t == 'equal')
     hunks = []
     for grp in sm.get_grouped_opcodes(3):
         h = []
-        for t, i1, i2, j1, j2 in grp:
+        for t, i1, i2, j1, j2 in grp:  # i: ours, j: the game
             if t == 'equal':
-                h += [[' ', B[i][0], A[j][0], B[i][1]] for i, j in zip(range(i1, i2), range(j1, j2))]
+                h += [[' ', B[j][0], A[i][0], B[j][1]] for i, j in zip(range(i1, i2), range(j1, j2))]
             else:
-                h += [['-', B[i][0], 0, B[i][1]] for i in range(i1, i2)]
-                h += [['+', 0, A[j][0], A[j][1]] for j in range(j1, j2)]
+                h += [['-', B[j][0], 0, B[j][1]] for j in range(j1, j2)]
+                h += [['+', 0, A[i][0], A[i][1]] for i in range(i1, i2)]
         hunks.append(h)
+    # the row count itself from objmatch --diff, the number src/nearmiss.txt carries
+    r = subprocess.run([sys.executable, 'tools/vc5/objmatch.py', '--diff', getattr(o, 'path', ''), sym, '0x%x' % addr],
+                       cwd=ROOT, capture_output=True, text=True).stdout.strip().splitlines()
+    m = re.match(r'# (\d+) differing rows', r[-1]) if r else None
+    if m:
+        d = int(m[1])
     return {'d': d, 'i': eq + d, 'r': round(2.0 * eq / max(1, len(A) + len(B)), 4), 'h': hunks}
 
 
@@ -186,6 +195,8 @@ def main():
     starts = sorted(v for v in set(M.ghidra_starts()) | referenced(exe) if GAME_START <= v < GAME_END)
     objs = [M.Obj(os.path.join(ROOT, '.work', 'src', f))
             for f in sorted(os.listdir(os.path.join(ROOT, '.work', 'src'))) if f.endswith('.OBJ')]
+    for o, f in zip(objs, sorted(f for f in os.listdir(os.path.join(ROOT, '.work', 'src')) if f.endswith('.OBJ'))):
+        o.path = os.path.join(ROOT, '.work', 'src', f)
     sizes = {}
     for a, (n, s, sym) in funcs.items():
         for o in objs:
