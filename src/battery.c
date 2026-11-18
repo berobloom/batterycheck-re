@@ -2125,3 +2125,45 @@ void obj_403310(int n)
         break;
     }
 }
+
+/* 0x403e40: event 55, an ornament that looks at the player. Parameters: an
+ * animation (0 or 1, from anim set 1) and a direction bit. Each tick it
+ * animates at a quarter speed and draws a second sprite (anim set 1 + 2)
+ * shifted 1/32 of the way to player 0, at most 3 px across and 2 px up or
+ * down (SPECULATIVE: an eye or a light following the player). */
+void obj_403e40(int n)
+{
+    Object *o;
+    int tx;
+    int ty;
+    int dx;
+    int dy;
+
+    o = &objects[n];
+    if (o->state == 0) {
+        tx = o->x / (32*65536);
+        ty = o->y / (32*65536);
+        o->field_50 = event_param(tx, ty, 0, 1);
+        o->anim = anim_sets[1] + o->field_50;
+        o->frame = anims[o->anim].frames[0];
+        o->direction = event_param(tx, ty, 1, 1) * 2 - 1;
+        o->state = 0x1c;
+    }
+    o->counter++;
+    if (flag_4d8388 == 0) {
+        o->anim_frame = (o->counter / 4) % anims[o->anim].count;
+        o->frame = anims[o->anim].frames[o->anim_frame];
+        sprite_draw(o->x, o->y, 3, o->direction, 0, 0, o->frame);
+        dx = (players[0].x - o->x) / 32;
+        if (dx < -0x30000)
+            dx = -0x30000;
+        else if (dx > 0x30000)
+            dx = 0x30000;
+        dy = (players[0].y - o->y) / 32;
+        if (dy < -0x20000)
+            dy = -0x20000;
+        else if (dy > 0x20000)
+            dy = 0x20000;
+        sprite_draw(o->x + dx, o->y + dy, 3, o->direction, 0, 0, anims[anim_sets[1] + 2].frames[0]);
+    }
+}

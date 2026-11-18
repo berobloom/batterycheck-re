@@ -20,14 +20,14 @@ keep a session diary here.
   Named by byte match: 107 CRT functions, 17 zlib functions.
 - Decompilation: `src/*.c` (each file one translation unit, types in
   `src/battery.h`, per-file options by a `/* cflags: */` line), checked by
-  `src/check.sh`. **100 of 107 game functions match**, including the event
+  `src/check.sh`. **101 of 108 game functions match**, including the event
   template table `event_info_setup` 0x407170 (`/Od /Oi`), the object loop
   `objects_update`, and behaviours 0x4055d0, 0x401e10, 0x401ee0, 0x404f50,
-  0x4059f0, 0x403090, 0x4061c0, 0x404fd0, 0x406530, 0x4056e0, 0x406d40, 0x405100, 0x403310. Near misses: `event_param` 0x408950 (9 rows,
+  0x4059f0, 0x403090, 0x4061c0, 0x404fd0, 0x406530, 0x4056e0, 0x406d40, 0x405100, 0x403310, 0x403e40. Near misses: `event_param` 0x408950 (9 rows,
   registers), `object_create` 0x4096e0 (28 rows, search control flow),
   obj_403fd0 (third inlined rnd), obj_405310 (34 rows, registers),
   obj_water 0x404c60 (60 rows, one zero short: QUESTIONS 7), obj_405890 (6
-  rows, registers), obj_402db0 (7 rows, two registers swapped). Next: the 11
+  rows, registers), obj_402db0 (7 rows, two registers swapped). Next: the 8
   unwritten behaviours named `obj_*` in analysis/battery_names.txt;
   `tools/vc5/todo.py -d ADDR` shows one.
 - Hybrid build: `tools/vc5/hybrid.py` puts every written function (100

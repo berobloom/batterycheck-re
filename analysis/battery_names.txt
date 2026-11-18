@@ -294,7 +294,7 @@
 0x403090 obj_403090            # CONFIRMED: behaviour of event 66 (event_info_setup 0x407170); waits for flags_4b11e0, then triggers object_4c1408 (matched)
 0x403310 obj_403310            # CONFIRMED: behaviour of event 68 (event_info_setup 0x407170)
 0x403580 obj_403580            # CONFIRMED: behaviour of event 56 (event_info_setup 0x407170)
-0x403e40 obj_403e40            # CONFIRMED: behaviour of event 55 (event_info_setup 0x407170)
+0x403e40 obj_403e40            # CONFIRMED: behaviour of event 55 (event_info_setup 0x407170); draws a second sprite offset towards player 0 (findings/objects.md)
 0x403fd0 obj_403fd0            # CONFIRMED: behaviour of event 42 (event_info_setup 0x407170); refills player field_060 (near miss in src)
 0x404250 obj_404250            # CONFIRMED: behaviour of event 52 (event_info_setup 0x407170)
 0x404fd0 obj_404fd0            # CONFIRMED: behaviour of event 35 (event_info_setup 0x407170)

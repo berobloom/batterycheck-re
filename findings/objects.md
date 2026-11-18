@@ -163,6 +163,14 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   a jump table with a byte index table, case 0 falling through to 0x1c.
 - The developers' own messages are in Dutch (the water log above), so
   untranslated Dutch strings in the binary are the game's, not JJ2's.
+- CONFIRMED (code 0x403e40, matched): event 55 takes two parameters, an
+  animation (bit 0: anim set 1 + 0 or + 1) and a direction (bit 1: -1 or
+  +1). It loops that animation at one frame per 4 ticks and draws, on the
+  same layer 3, the first frame of anim set 1 + 2 offset by 1/32 of the
+  distance to player 0, clamped to 3 px horizontally and 2 px vertically.
+  It never changes state after the first tick and does not free itself.
+  SPECULATIVE: an eye or a lamp whose pupil follows the player. Gap: what
+  the sprites look like.
 
 ## Traps
 
