@@ -215,7 +215,9 @@ def disasm(code, va, mask):
 
 def norm(lines):
     # a relocated operand shows as 0 in an object and as an address in the game
-    return [re.sub(r"(?<=[\[ ])0(?=[\],]|$)", "@", re.sub(r"0x[0-9a-f]{6,}", "@", t)) for t in lines]
+    # (and a relocated displacement of 0 prints as a bare [reg])
+    out = [re.sub(r"(?<=[\[ ])0(?=[\],]|$)", "@", re.sub(r"0x[0-9a-f]{6,}", "@", t)) for t in lines]
+    return [t.replace(" + @]", "]") for t in out]
 
 
 def ghidra_starts():

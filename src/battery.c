@@ -136,6 +136,7 @@ void fn_409f00(int n);                                  /* 0x409f00 */
 void sound_play(int x, int y, int sample, int volume, int a); /* 0x418ea0 */
 void sprite_draw(int x, int y, int layer, int dir, int a, int b, int frame); /* 0x40e080 */
 int object_create(int x, int y, int event, int creator); /* 0x4096e0 */
+void fn_416360(int x, int y, int a);                    /* 0x416360 */
 void object_pre_update(int n);                          /* 0x4095a0 */
 void obj_404c60(int n);                                 /* 0x404c60 */
 unsigned char sound_loop(int x, int y, int sample, int volume, int a, int channel); /* 0x418f90 */
@@ -160,6 +161,8 @@ extern unsigned int **event_map_rows;   /* 0x470f74: one row pointer per y */
 extern Player players[];                /* 0x4c55e0 */
 extern Object event_info[];             /* 0x4d83a0: one template object per event id */
 extern Object *objects;                 /* 0x4b11dc */
+extern int rnd_index;                   /* 0x4db270: byte offset into rnd_table, steps by 4 */
+extern unsigned char rnd_table[];       /* 0x4db4e0: read as dwords at byte offsets */
 extern int object_max;                  /* 0x4b00e4: records in objects */
 extern int object_count;                /* 0x4b00e0: objects in use go up to this index */
 extern int event_value_4dac4c;          /* 0x4dac4c */
@@ -1184,4 +1187,36 @@ void objects_update(void)
             if (objects[i].behavior)
                 objects[i].behavior(i);
         }
+}
+
+/* the game's random numbers: a lagged XOR over a 256-byte ring, inlined
+ * wherever it is used (0x401e10, 0x4161b0) */
+static __inline int rnd(void)
+{
+    int r;
+    int i;
+
+    i = rnd_index;
+    rnd_index = (unsigned char)(i + 4);
+    r = *(int *)&rnd_table[(unsigned char)(i - 0x2c)];
+    *(int *)&rnd_table[rnd_index] ^= r;
+    return r;
+}
+
+/* 0x401e10: now and then, near player 0, 1 to 8 of something at its position */
+void obj_401e10(int n)
+{
+    Object *o;
+    int k;
+
+    o = &objects[n];
+    if ((unsigned char)rnd() == 0x8c
+        && players[0].x > o->x - 400*65536 && players[0].x < o->x + 400*65536
+        && players[0].y > o->y - 300*65536 && players[0].y < o->y + 300*65536)
+    {
+        k = (rnd() & 7) + 1;
+        do
+            fn_416360(o->x, o->y, 1);
+        while (--k > 0);
+    }
 }

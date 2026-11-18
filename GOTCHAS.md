@@ -59,6 +59,10 @@ it can be copied back into DREA.
 - Code that reloads a local from `[ebp-4]` before every store was built with `/Od`
   (event_info_setup 0x407170; `/Od /Oi` keeps memset as `rep stosd`). Give the file
   a `/* cflags: /Od /Oi */` line; src/check.sh uses it for that file only.
+- A loop with no test before its first pass (`dec; test; jg` only at the bottom):
+  `do ... while (--k > 0)`, not `for` (obj_401e10 0x401e10).
+- An inlined helper (the game's `rnd()`): `__inline` function that copies the global
+  into a local first; a macro or direct global arithmetic schedules differently.
 - Signed compares against a global with unsigned parameters elsewhere: the global is `int`,
   the parameters are `unsigned` (event map accessors and events_init).
 

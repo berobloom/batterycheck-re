@@ -287,7 +287,7 @@
 0x4b00e4 object_max                   # STRONGLY SUPPORTED: bound of both free-record searches in object_create
 0x4095a0 object_pre_update            # SPECULATIVE: called for each live object before its behaviour (0x409650)
 0x409650 objects_update               # code by byte match (src/check.sh): recount, then call each behaviour
-0x401e10 obj_401e10            # CONFIRMED: behaviour of event 70 (event_info_setup 0x407170)
+0x401e10 obj_401e10             # CONFIRMED: behaviour of event 70 (event_info_setup 0x407170); random bursts near player 0
 0x401f50 obj_401f50            # CONFIRMED: behaviour of event 51 (event_info_setup 0x407170)
 0x4029f0 obj_4029f0            # CONFIRMED: behaviour of event 44 (event_info_setup 0x407170)
 0x402db0 obj_402db0            # CONFIRMED: behaviour of event 58 (event_info_setup 0x407170)
@@ -312,3 +312,6 @@
 0x406f10 obj_406f10            # CONFIRMED: behaviour of event 60, 62, 63, 69 (event_info_setup 0x407170)
 0x4a7740 anim_sets                    # LIKELY: first anim index per set id; templates of set 0x10 take anim_sets[0x10] + k (0x407170)
 0x407170 event_info_setup             # code by byte match (src/f407170.c, /Od /Oi)
+0x4db270 rnd_index                    # STRONGLY SUPPORTED: inlined generator steps it by 4 mod 256 (0x401e10, 0x4161b0)
+0x4db4e0 rnd_table                    # STRONGLY SUPPORTED: 256-byte ring, dwords XORed at offsets i and i-0x30
+0x416360 fn_416360                    # SPECULATIVE: (x, y, 1) called 1-8 times by obj_401e10
