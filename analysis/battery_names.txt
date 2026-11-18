@@ -337,3 +337,4 @@
 0x46ef20 layer_words                  # LIKELY: 4 tile numbers per word; 0 = empty (0x405890)
 0x4db25c screen_width                 # SPECULATIVE: pixels; drop x range is (it + 256) pixels (0x405890)
 0x449830 rain_rate                    # SPECULATIVE: set to param*16 by event 54 (0x405890); readers not looked at
+0x4d7ee0 id_objects                   # LIKELY: object index per id; event 61 attaches to id_objects[param] (0x406d40)

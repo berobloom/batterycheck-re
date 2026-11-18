@@ -15,7 +15,9 @@
 /* ---- records (only the fields used so far; offsets in hex) */
 
 typedef struct Player {                 /* 0x1e0 bytes */
-    char pad_000[0xc];
+    char pad_000[4];
+    int start_x;                        /* 0x004: set to x by a checkpoint (obj_406d40) */
+    int start_y;                        /* 0x008 */
     int x;                              /* 0x00c: 16.16 pixels */
     int y;                              /* 0x010 */
     int xspeed;                         /* 0x014 */
@@ -1862,5 +1864,52 @@ void obj_4056e0(int n)
     default:
         o->state = 0x1c;
         break;
+    }
+}
+
+/* 0x406d40 (event 61): a checkpoint flag beside the object id_objects[id]
+ * names (64 pixels to the side it faces, 8 down). When its trigger byte
+ * changes: player 0's start_x/y = its position, sound 0x3b, and from then
+ * flags_4b11e0[id] = 0xff every tick and a waving animation. */
+extern int id_objects[];                 /* 0x4d7ee0: object index per id */
+
+void obj_406d40(int n)
+{
+    Object *o;
+    int tx;
+    int ty;
+    int d;
+
+    o = &objects[n];
+    if (o->state == 0) {
+        tx = o->x / 0x200000;
+        ty = o->y / 0x200000;
+        d = event_difficulty(tx, ty);
+        o->field_50 = d + event_param(tx, ty, 0, 6);
+        o->field_60 = triggers_4d7dc0[o->field_50];
+        o->state = 0x1c;
+        o->field_64 = 0;
+    }
+    o->direction = objects[id_objects[o->field_50]].direction;
+    o->x = objects[id_objects[o->field_50]].x + (o->direction << 22);
+    o->y = objects[id_objects[o->field_50]].y + 8*65536;
+    if (o->field_60 != triggers_4d7dc0[o->field_50]) {
+        o->field_64 = 1;
+        o->field_60 = triggers_4d7dc0[o->field_50];
+        players[0].start_x = players[0].x;
+        players[0].start_y = players[0].y;
+        sound_play(o->x, o->y, 0x3b, 0, 0);
+    }
+    if (o->field_64)
+        flags_4b11e0[o->field_50] = 0xff;
+    if (flag_4d8388 == 0) {
+        o->anim = anim_sets[3] + 1;
+        o->frame = anims[o->anim].frames[0];
+        sprite_draw(o->x, o->y, 3, o->direction, 0, 0, o->frame);
+        if (o->field_64) {
+            o->anim_frame = (unsigned)game_ticks / 8 % 5 + 1;
+            o->frame = anims[o->anim].frames[o->anim_frame];
+            sprite_draw(o->x, o->y, 3, o->direction, 0, 0, o->frame);
+        }
     }
 }

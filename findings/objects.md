@@ -132,6 +132,15 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   spawns event 62 (a kind-5 pickup, obj_406f10: a reward). Back to idle
   when 0x148 reaches 0. Player 0x148 is named `batteries` on that reading
   (SPECULATIVE; check by watching it under the harness).
+- LIKELY (code 0x406d40, matched): event 61 is a checkpoint. It follows
+  the object `id_objects[id]` (0x4d7ee0, an object index per id; id =
+  `event_difficulty` + 6 bits), 64 pixels to the side that object faces
+  and 8 below, copying its direction. When its trigger byte (0x4d7dc0)
+  changes it copies player 0's x/y into player fields 0x4/0x8 (named
+  start_x/start_y: the respawn point, LIKELY), plays sound 0x3b, and from
+  then sets `flags_4b11e0[id]` = 0xff every tick and loops frames 1..5 of
+  anim set 3 + 1 (a flag waving). Gap: who writes 0x4d7ee0 and the
+  trigger bytes; whether 0x4/0x8 is used on death.
 - The developers' own messages are in Dutch (the water log above), so
   untranslated Dutch strings in the binary are the game's, not JJ2's.
 

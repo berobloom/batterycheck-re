@@ -208,7 +208,9 @@ def disasm(code, va, mask):
         masked = any(mask[o:o + ins.size]) if mask else False
         text = f"{ins.mnemonic} {ins.op_str}"
         if masked:
-            text = re.sub(r"0x[0-9a-f]+|(?<=\[)0(?=\])|(?<= )0$", "@", text)
+            # relocated fields carry a 0x10000000 placeholder (diff mode), so only
+            # long values are addresses; a short immediate beside one is real
+            text = re.sub(r"0x[0-9a-f]{6,}|(?<=\[)0(?=\])|(?<= )0$", "@", text)
         out.append(text)
     return out
 
@@ -299,7 +301,14 @@ def main(a):
         obj = Obj(a[1])
         f = obj.func(a[2]) or sys.exit(f"no function {a[2]}")
         va = int(a[3], 16)
-        code, mask, _ = obj.body(f)
+        code, mask, rels = obj.body(f)
+        # a relocated DIR32 field holds only its addend (0, 4, ...): add a large
+        # placeholder so it prints as an address and masks like the game's
+        code = bytearray(code)
+        for off, _name, typ in rels:
+            if typ != IMAGE_REL_I386_REL32 and off + 4 <= len(code):
+                v = int.from_bytes(code[off:off + 4], "little") + 0x10000000
+                code[off:off + 4] = (v & 0xFFFFFFFF).to_bytes(4, "little")
         game = exe.read(va, len(code) + 32)
         ours = disasm(code, va, mask)
         theirs = disasm(game[:len(code)], va, [False] * len(code))
