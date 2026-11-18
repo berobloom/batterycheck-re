@@ -104,6 +104,16 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   0x40dec0(n) (draw, LIKELY) and 0x40b6b0(n, frame width, 0x2c, 2), the
   width from the 0x18-byte frame table 0x481f80; 0x40b6b0 is probably what
   makes the player stand on it and sets field 0x160 (SPECULATIVE).
+- LIKELY (code 0x405890, near miss): event 54 is rain. It sets
+  `rain_rate` 0x449830 to its tile parameter (5 bits) * 16, then every
+  tick picks a random x within screen width + 256 pixels around player
+  field 0x188 (view_x, LIKELY the camera), scans that column of the tile
+  layer from the top (rows 0x46ee6c, each a list of u16 words of 4 tiles
+  in 0x46ef20; 0 = empty) to the first non-empty tile, and if that is
+  below view_y (field 0x18c) - 32 pixels calls `particle_spawn` 0x4165d0
+  at a random height from there. 0x4165d0 takes a slot unless
+  0x407990(x, y) is nonzero (so 0x407990 is probably "solid at"). Gap:
+  what reads rain_rate; screen_width 0x4db25c is a guess.
 - The developers' own messages are in Dutch (the water log above), so
   untranslated Dutch strings in the binary are the game's, not JJ2's.
 

@@ -63,6 +63,17 @@ it can be copied back into DREA.
   `do ... while (--k > 0)`, not `for` (obj_401e10 0x401e10).
 - An inlined helper (the game's `rnd()`): `__inline` function that copies the global
   into a local first; a macro or direct global arithmetic schedules differently.
+- A matched function broke when declarations were added *above* it: VC5's
+  order for `f() + g()` (which call first) in obj_4061c0 flips with the
+  number of declarations before the function (fine with 0, 2-8, 10-12 extra
+  `extern`s, wrong with 1 and 9; names do not matter). Declare new globals
+  next to the function that first uses them, and run all of `src/check.sh`
+  after any declaration change. Sweep: `.work/q7/sweep.py FUNC ADDR` (no
+  other near miss moved, 2026-11-18). [generic VC5]
+- The inline rnd() needs the new index in its own variable
+  (`j = (u8)(i + 4); ... rnd_index = j; table[j] ^= r`): re-reading
+  rnd_index matched four functions but put the index in esi instead of ecx
+  in 0x405890.
 - A value kept across a call (`d = event_difficulty(..); o->f = d + event_param(..)`)
   goes to a callee-saved register if it is a local, to a stack slot if it is a
   temporary of one expression. Which one the game did shows in the code: ebx

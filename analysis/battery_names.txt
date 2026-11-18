@@ -332,3 +332,8 @@
 0x40dec0 object_draw                  # LIKELY: (n), called once per tick by obj_404fd0 after setting frame; early out on flag_4d8388
 0x40b6b0 object_platform              # SPECULATIVE: (n, width, 0x2c, 2) after drawing; reads player field 0x10c; standing surface?
 0x481f80 frames_481f80                # LIKELY: 0x18-byte entry per sprite frame; u16 at +0 used as a width (0x404fd0)
+0x4165d0 particle_spawn               # LIKELY: (x, y) takes a slot unless fn_407990(x, y), sets random fields; rain drops from 0x405890
+0x46ee6c layer_rows                   # LIKELY: per tile row, a pointer to u16 words of 4 tiles (0x405890 column scan)
+0x46ef20 layer_words                  # LIKELY: 4 tile numbers per word; 0 = empty (0x405890)
+0x4db25c screen_width                 # SPECULATIVE: pixels; drop x range is (it + 256) pixels (0x405890)
+0x449830 rain_rate                    # SPECULATIVE: set to param*16 by event 54 (0x405890); readers not looked at

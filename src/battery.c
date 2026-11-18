@@ -48,7 +48,10 @@ typedef struct Player {                 /* 0x1e0 bytes */
     char pad_164[0x174 - 0x164];
     int field_174;                      /* 0x174 */
     int field_178;                      /* 0x178 */
-    char pad_17c[0x1a0 - 0x17c];
+    char pad_17c[0x188 - 0x17c];
+    int view_x;                         /* 0x188: camera, 16.16 (obj_405890) */
+    int view_y;                         /* 0x18c */
+    char pad_190[0x1a0 - 0x190];
     int field_1a0;                      /* 0x1a0: 1 at reset */
     char pad_1a4[0x1d1 - 0x1a4];
     unsigned char field_1d1;            /* 0x1d1: bit 1 tested by obj_403090 */
@@ -169,6 +172,7 @@ void water_bubble(int x, int y, int id);                /* 0x416780 */
 int fn_407990(int x, int y);                            /* 0x407990 */
 void fn_40b800(int n, int x, int y, int w, int h, int a); /* 0x40b800 */
 void object_draw(int n);                                /* 0x40dec0 */
+void particle_spawn(int x, int y);                      /* 0x4165d0 */
 void object_platform(int n, int w, int h, int a);       /* 0x40b6b0 */
 void object_pre_update(int n);                          /* 0x4095a0 */
 void obj_water(int n);                                 /* 0x404c60 */
@@ -1237,11 +1241,13 @@ static __inline int rnd(void)
 {
     int r;
     int i;
+    int j;
 
     i = rnd_index;
-    rnd_index = (unsigned char)(i + 4);
+    j = (unsigned char)(i + 4);
     r = *(int *)&rnd_table[(unsigned char)(i - 0x2c)];
-    *(int *)&rnd_table[rnd_index] ^= r;
+    rnd_index = j;
+    *(int *)&rnd_table[j] ^= r;
     return r;
 }
 
@@ -1665,4 +1671,43 @@ void obj_404fd0(int n)
     o->frame = anims[o->anim].frames[0];
     object_draw(n);
     object_platform(n, frames_481f80[o->frame].width, 0x2c, 2);
+}
+
+/* declared here, not at the top: see GOTCHAS (declaration count) */
+extern unsigned short **layer_rows;      /* 0x46ee6c: per row, words of 4 tiles */
+extern unsigned short *layer_words;      /* 0x46ef20: 4 tile numbers per word */
+extern int screen_width;                 /* 0x4db25c */
+extern int rain_rate;                    /* 0x449830 */
+
+/* 0x405890 (event 54): rain. Sets rain_rate from its tile (5 bits, * 16);
+ * each tick a drop at a random x within the screen width + 256 around
+ * view_x, on the first non-empty tile of that column if it is below 32
+ * pixels above view_y, at a random height from there.
+ * differs: 6 rows, registers - the game's imul leaves r * (width + 256) in
+ * eax, ours in edx; it loads view_y into eax and subtracts with lea, ours
+ * mov + add. rnd() needed the new index in its own variable j: with
+ * rnd_index re-read, ours kept it in esi instead of ecx (52 rows). */
+void obj_405890(int n)
+{
+    Object *o;
+    int x;
+    int tx;
+    int i;
+    int y;
+
+    o = &objects[n];
+    if (o->state == 0) {
+        rain_rate = event_param(o->x / 0x200000, o->y / 0x200000, 0, 5) << 4;
+        o->state = 8;
+    }
+    x = players[0].view_x + (rnd() & 0x7fff) * (screen_width + 256) * 2 - 128*65536;
+    tx = x / 0x200000;
+    for (i = 0; layer_words[(tx & 3) + layer_rows[i][tx >> 2] * 4] == 0; ) {
+        i++;
+        if (i >= event_map_height)
+            break;
+    }
+    y = players[0].view_y - 32*65536;
+    if ((i << 21) > y)
+        particle_spawn(x, (rnd() & 0x7fd7) * 64 + y);
 }
