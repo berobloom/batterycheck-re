@@ -1989,3 +1989,91 @@ void obj_405100(int n)
             b->sound_channel = sound_loop(b->x, b->y, 0x3a, 0x80, 0, b->sound_channel);
     }
 }
+
+/* 0x402db0 (event 58): event 40's movement without the platform: rides
+ * sideways when its trigger byte changes (sound first, counter-thrust x4),
+ * bobs twice as far, a 4-frame animation of anim set 0xf on layer 9.
+ * differs: 7 rows, the look-ahead x in edi and y0 in ebp, the game the other
+ * way round (obj_4061c0, the same code, matches). Not moved by: their
+ * declaration order, reusing tx/ty, a ternary, x = ...; x -= ..., the
+ * declaration count (.work/q7/e58*.py). */
+void obj_402db0(int n)
+{
+    Object *o;
+    int tx;
+    int ty;
+    int x;
+    int y0;
+    int s;
+
+    o = &objects[n];
+    if (o->state == 0) {
+        tx = o->x / 0x200000;
+        ty = o->y / 0x200000;
+        o->field_50 = event_difficulty(tx, ty) + event_param(tx, ty, 0, 6);
+        o->xspeed = event_param(tx, ty, 6, 3);
+        o->yspeed = event_param(tx, ty, 9, 1) * 2 - 1;
+        o->field_5c = event_param(tx, ty, 10, 4) << 16;
+        o->xspeed += event_param(tx, ty, 14, 3) * 8;
+        o->field_6c = o->y;
+        o->field_60 = triggers_4d7dc0[o->field_50];
+        o->vy = 0;
+        o->vx = 0;
+        o->state = 0x1c;
+        o->field_6c = o->y;
+        o->field_70 = 0;
+    }
+    if (triggers_4d7dc0[o->field_50] != o->field_60) {
+        o->state = 8;
+        o->field_60 = triggers_4d7dc0[o->field_50];
+        o->accel = o->yspeed << 11;
+        o->vx = 0;
+        o->field_64 = 0;
+    }
+    if (o->state == 8) {
+        o->sound_channel = sound_loop(o->x, o->y, 0x38, 0x80, abs(o->vx) / 64 + 8000,
+                                      o->sound_channel);
+        s = sign(o->vx);
+        if (s != sign(o->accel))
+            o->vx += o->accel * 4;
+        else {
+            o->field_70 = 0;
+            o->vx += o->accel;
+        }
+        if (o->vx > o->field_5c)
+            o->vx = o->field_5c;
+        else if (o->vx < -o->field_5c)
+            o->vx = -o->field_5c;
+        o->x += o->vx;
+        if (o->field_70 == 0) {
+            if (o->vx < 0)
+                x = o->x - 80*65536;
+            else
+                x = o->x + 80*65536;
+            y0 = o->y0;
+            if (event_get(x >> 21, y0 >> 21) == 0x27 || fn_407990(x, y0)) {
+                if (o->vx > 0)
+                    o->accel = -abs(o->accel);
+                else
+                    o->accel = abs(o->accel);
+                o->field_70 = 1;
+                if (++o->field_64 >= o->xspeed) {
+                    o->state = 0x1c;
+                    o->field_64 = 0;
+                }
+            }
+        }
+    } else {
+        if (o->field_70 && (s = sign(o->vx)) != sign(o->accel))
+            o->vx += o->accel * 16;
+        else {
+            o->field_70 = 0;
+            o->vx = 0;
+        }
+        o->x += o->vx;
+    }
+    o->y = o->field_6c + sine[(game_ticks * 8) & 0x3ff] * 8;
+    o->anim = anim_sets[0xf];
+    o->frame = anims[o->anim].frames[((unsigned)game_ticks >> 2) & 3];
+    sprite_draw(o->x, o->y, 3, 0, 9, 0, o->frame);
+}

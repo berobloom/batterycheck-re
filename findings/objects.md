@@ -149,6 +149,11 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   moves one step to 0 or to its depth (0x58), with looping sound 0x39 at
   the pump and 0x3a at each water still moving, until both are done. It
   also counts `flags_4b11e0[id]` down by one per tick.
+- LIKELY (code 0x402db0, near miss): event 58 moves like event 40 (same
+  tile parameters, trigger byte, turns at event 0x27 / 0x407990, sound
+  0x38) but has no 0x40b800 call (nothing to stand on), bobs 8 * sine
+  instead of 4, and draws a 4-frame loop of anim set 0xf on layer 9: a
+  moving decoration or hazard. Gap: what it looks like.
 - The developers' own messages are in Dutch (the water log above), so
   untranslated Dutch strings in the binary are the game's, not JJ2's.
 
