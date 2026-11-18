@@ -17,21 +17,28 @@ typedef struct Player {                 /* 0x1e0 bytes */
     char pad_000[0xc];
     int x;                              /* 0x00c: 16.16 pixels */
     int y;                              /* 0x010 */
-    char pad_014[0x3e - 0x14];
+    int xspeed;                         /* 0x014 */
+    int yspeed;                         /* 0x018 */
+    char pad_01c[0x3e - 0x1c];
     char field_03e;                     /* 0x03e: 5 at reset */
     char pad_03f[0x45 - 0x3f];
     char field_045;                     /* 0x045: 1 at reset */
     char pad_046[0x60 - 0x46];
-    int field_060;                      /* 0x060: 7000 at reset */
+    int field_060;                      /* 0x060: 7000 at reset; obj_403fd0 refills it */
     char pad_064[0xc0 - 0x64];
     int field_0c0;                      /* 0x0c0: 0 after events_init */
     int field_0c4;                      /* 0x0c4 */
-    char pad_0c8[0x118 - 0xc8];
+    char pad_0c8[0x10c - 0xc8];
+    int field_10c;                      /* 0x10c */
+    char pad_110[0x118 - 0x110];
     int field_118;                      /* 0x118: 5 at reset */
     char pad_11c[0x140 - 0x11c];
     int field_140;                      /* 0x140: 15 at reset */
     int field_144;                      /* 0x144 */
-    char pad_148[0x1a0 - 0x148];
+    char pad_148[0x154 - 0x148];
+    int field_154;                      /* 0x154 */
+    int station;                        /* 0x158: the obj_403fd0 last used */
+    char pad_15c[0x1a0 - 0x15c];
     int field_1a0;                      /* 0x1a0: 1 at reset */
     char pad_1a4[0x1d1 - 0x1a4];
     unsigned char field_1d1;            /* 0x1d1: bit 1 tested by obj_403090 */
@@ -141,6 +148,7 @@ int object_create(int x, int y, int event, int creator); /* 0x4096e0 */
 void fn_416360(int x, int y, int a);                    /* 0x416360 */
 void fn_4166b0(int x, int y);                           /* 0x4166b0 */
 unsigned int fn_41fcd0(void);                           /* 0x41fcd0 */
+void fn_409880(Player *p, int a, int b);                /* 0x409880 */
 void object_pre_update(int n);                          /* 0x4095a0 */
 void obj_404c60(int n);                                 /* 0x404c60 */
 unsigned char sound_loop(int x, int y, int sample, int volume, int a, int channel); /* 0x418f90 */
@@ -1312,5 +1320,50 @@ void obj_403090(int n)
             if (++o->counter > 140)
                 o->state = 0x1f;
         break;
+    }
+}
+
+/* 0x403fd0 (event 42): drawn in layers with random flicker; player 0 close
+ * by, with field_10c and field_154 clear: field_060 below 6650 stops the
+ * player and (once per object) plays sound 0x1e and calls 0x409880(p, 7, 0);
+ * otherwise field_060 is set to 7000.
+ * differs: the third rnd() (frames 8-11) and the sound_play arguments:
+ * registers and the order of the generator's index arithmetic (the game
+ * stores the new index before both loads there). Tried: a second rnd form
+ * updating the index first, the XOR as one expression, a local, 8 + r. */
+void obj_403fd0(int n)
+{
+    Object *o;
+    int a;
+
+    o = &objects[n];
+    if (o->state == 0) {
+        o->direction = event_param(o->x / 0x200000, o->y / 0x200000, 0, 1) * 2 - 1;
+        o->anim = anim_sets[0x13];
+        o->anim_frame = 0;
+        o->state = 0x1c;
+        o->y += 22*65536;
+    }
+    o->counter++;
+    a = anim_sets[0x13];
+    sprite_draw(o->x, o->y, 3, o->direction, 0, 0, anims[a].frames[0]);
+    if (rnd() & 1)
+        sprite_draw(o->x, o->y, 3, o->direction, 0, 0, anims[a].frames[(rnd() & 1) + 1]);
+    a = anim_sets[0x13];
+    sprite_draw(o->x, o->y, 3, o->direction, 9, 0, anims[a].frames[3]);
+    sprite_draw(o->x, o->y, 3, o->direction, 9, 0, anims[a].frames[((o->counter / 16) & 3) + 4]);
+    sprite_draw(o->x, o->y, 3, o->direction, 9, 0, anims[a].frames[(rnd() & 3) + 8]);
+    if (object_nearest_player(n, 0x1000) == 0 && players[0].field_10c == 0
+        && players[0].field_154 == 0) {
+        if (players[0].field_060 < 0x19fa) {
+            players[0].xspeed = 0;
+            players[0].yspeed = 0;
+            if (players[0].station != n) {
+                sound_play(o->x, o->y, 0x1e, 0, 0);
+                players[0].station = n;
+                fn_409880(&players[0], 7, 0);
+            }
+        } else
+            players[0].field_060 = 7000;
     }
 }

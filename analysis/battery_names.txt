@@ -295,7 +295,7 @@
 0x403310 obj_403310            # CONFIRMED: behaviour of event 68 (event_info_setup 0x407170)
 0x403580 obj_403580            # CONFIRMED: behaviour of event 56 (event_info_setup 0x407170)
 0x403e40 obj_403e40            # CONFIRMED: behaviour of event 55 (event_info_setup 0x407170)
-0x403fd0 obj_403fd0            # CONFIRMED: behaviour of event 42 (event_info_setup 0x407170)
+0x403fd0 obj_403fd0            # CONFIRMED: behaviour of event 42 (event_info_setup 0x407170); refills player field_060 (near miss in src)
 0x404250 obj_404250            # CONFIRMED: behaviour of event 52 (event_info_setup 0x407170)
 0x404fd0 obj_404fd0            # CONFIRMED: behaviour of event 35 (event_info_setup 0x407170)
 0x405100 obj_405100            # CONFIRMED: behaviour of event 37, 41 (event_info_setup 0x407170)
@@ -319,3 +319,4 @@
 0x4b11e0 flags_4b11e0                 # SPECULATIVE: 4 bytes; obj_403090 waits for one
 0x4c1408 object_4c1408                # SPECULATIVE: an object index that obj_403090 triggers
 0x41fcd0 fn_41fcd0                    # SPECULATIVE: returns a value whose bit 7 picks a frame (a timer?)
+0x409880 fn_409880                    # SPECULATIVE: (player, 7, 0) from obj_403fd0
