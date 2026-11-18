@@ -46,10 +46,18 @@ pointer to the finding, and leave it here so the number stays valid.
    function with ~11 gets `xor ebx, ebx`, and our obj_water gets it after
    two more `o->f = 0;` stores. The game's water uses ebx as zero at
    exactly the places our source has a 0 (listed by disassembly), so the
-   original had more uses of 0 that left no code of their own. Next tests:
-   zeros the optimiser merges (`a = b = 0`, a 0 argument in both arms of
-   an if, `x = 0` then `x += ...`), or a field type that makes a compare
-   with 0 count twice.
+   original had more uses of 0 that left no code of their own.
+   More (2026-11-18, `.work/q7/`, harness `.work/q7/run.py FUNC ADDR
+   variants.py`): no single kind of zero use triggers it, even 5 of one
+   kind; it takes zeros both before and after a call (a constant can only
+   survive a call in a callee-saved register). Nesting in ifs does not
+   change it. Our water is one use short: any one extra visible
+   `o->f = 0` flips it (then 28 rows remain: the extra store, the bubble
+   call's argument order, one register). Zeros the optimiser removes do
+   not count: dead stores (`x = 0; x = ...`), `= 0` locals, `+ 0`,
+   `!= 0` spelled out, merged else/then stores, a ternary. Still open:
+   which construct adds a counted use and no code. Next: compare with a
+   matched function whose zero count is near the threshold.
 
 ## Hypotheses
 
