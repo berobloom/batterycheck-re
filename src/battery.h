@@ -29,7 +29,8 @@ typedef struct Object {                 /* 0x80 bytes */
     int field_50;                       /* 0x50: a period or second counter */
     int xspeed;                         /* 0x54; width in pixels for obj_404c60 */
     int yspeed;                         /* 0x58 */
-    char pad_5c[0x68 - 0x5c];
+    int field_5c;                       /* 0x5c */
+    char pad_60[0x68 - 0x60];
     int field_68;                       /* 0x68: height in pixels for obj_404c60 */
     int field_6c;                       /* 0x6c */
     char pad_70[0x78 - 0x70];

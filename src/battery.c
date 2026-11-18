@@ -21,7 +21,9 @@ typedef struct Player {                 /* 0x1e0 bytes */
     int yspeed;                         /* 0x018 */
     char pad_01c[0x3e - 0x1c];
     char field_03e;                     /* 0x03e: 5 at reset */
-    char pad_03f[0x45 - 0x3f];
+    char pad_03f[0x41 - 0x3f];
+    unsigned char field_041;            /* 0x041: 0x3a and 0x3b tested by obj_405310 */
+    char pad_042[0x45 - 0x42];
     char field_045;                     /* 0x045: 1 at reset */
     char pad_046[0x60 - 0x46];
     int field_060;                      /* 0x060: 7000 at reset; obj_403fd0 refills it */
@@ -38,7 +40,10 @@ typedef struct Player {                 /* 0x1e0 bytes */
     char pad_148[0x154 - 0x148];
     int field_154;                      /* 0x154 */
     int station;                        /* 0x158: the obj_403fd0 last used */
-    char pad_15c[0x1a0 - 0x15c];
+    char pad_15c[0x174 - 0x15c];
+    int field_174;                      /* 0x174 */
+    int field_178;                      /* 0x178 */
+    char pad_17c[0x1a0 - 0x17c];
     int field_1a0;                      /* 0x1a0: 1 at reset */
     char pad_1a4[0x1d1 - 0x1a4];
     unsigned char field_1d1;            /* 0x1d1: bit 1 tested by obj_403090 */
@@ -151,7 +156,7 @@ unsigned int fn_41fcd0(void);                           /* 0x41fcd0 */
 void fn_409880(Player *p, int a, int b);                /* 0x409880 */
 void object_pre_update(int n);                          /* 0x4095a0 */
 void obj_404c60(int n);                                 /* 0x404c60 */
-unsigned char sound_loop(int x, int y, int sample, int volume, int a, int channel); /* 0x418f90 */
+unsigned char sound_loop(int x, int y, int sample, int volume, int freq, int channel); /* 0x418f90 */
 int fps_get(void);                                      /* 0x4271d0 */
 void text_draw_40db00(int x, int y, const char *s);     /* 0x40db00 */
 char fn_40ef40(int a);                                  /* 0x40ef40 */
@@ -1365,5 +1370,69 @@ void obj_403fd0(int n)
             }
         } else
             players[0].field_060 = 7000;
+    }
+}
+
+/* 0x405310 (event 48): a column keyed to flags_4b11e0[field_50]; while the
+ * flag is set, looping sound 0x42 whose rate ramps with the flag value; player
+ * 0 inside the column: 0x409880(p, 0x3b, 0), the player held, sound 0x1b.
+ * differs: 54 rows, register allocation - the game keeps the difficulty sum
+ * in ebx and 0 in ebp, spills players[0].y into n's argument slot (a dead
+ * store), and does not merge the two "* 22050 / 32" tails; ours spills to a
+ * new stack slot. The control flow (state 0 out of line) matches. */
+void obj_405310(int n)
+{
+    Object *o;
+    int tx;
+    int ty;
+    int v;
+    int freq;
+
+    o = &objects[n];
+    if (o->state) {
+        if (o->state == 0x1c) {
+            if (players[0].field_041 != 0x3a) {
+                o->anim = anim_sets[0x19];
+                o->frame = anims[o->anim].frames[0];
+                sprite_draw(o->x + 16*65536, o->y + ((32 - o->xspeed) << 16), 3, 0, 0, 0, o->frame);
+            }
+            if (players[0].field_041 != 0x3b) {
+                o->anim = anim_sets[0x19] + 1;
+                o->frame = anims[o->anim].frames[0];
+                sprite_draw(o->x + 16*65536, o->y - 5*65536, 3, 0, 0, 0, o->frame);
+            }
+        }
+    } else {
+        tx = o->x / 0x200000;
+        o->x -= 15*65536;
+        ty = o->y / 0x200000;
+        o->y += 15*65536;
+        o->field_50 = event_difficulty(tx, ty) + event_param(tx, ty, 0, 6);
+        o->xspeed = (event_param(tx, ty, 6, 4) + 2) * 32;
+        o->yspeed = event_param(tx, ty, 10, 4) * 70;
+        o->field_5c = event_param(tx, ty, 14, 4) + 4;
+        o->state = 0x1c;
+    }
+    v = flags_4b11e0[o->field_50];
+    if (v != 0 && music_on) {
+        if (v < 32)
+            freq = v * 22050 / 32;
+        else if (v > 0xdf)
+            freq = (255 - v) * 22050 / 32;
+        else
+            freq = 22050;
+        o->sound_channel = sound_loop(o->x, o->y, 0x42, 100, freq, o->sound_channel);
+    }
+    if (players[0].x > o->x + 21*65536 && players[0].x < o->x + 43*65536
+        && players[0].y > o->y - (o->xspeed << 16) && players[0].y < o->y + 64*65536
+        && flags_4b11e0[o->field_50] > 0 && players[0].y > o->y - 32*65536
+        && players[0].field_10c != n) {
+        fn_409880(&players[0], 0x3b, 0);
+        players[0].field_10c = n;
+        players[0].field_178 = 0;
+        players[0].field_174 = 0;
+        players[0].xspeed = 0;
+        players[0].yspeed = 0;
+        sound_play(0, 0, 0x1b, 0, 0);
     }
 }

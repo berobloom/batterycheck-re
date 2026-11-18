@@ -299,7 +299,7 @@
 0x404250 obj_404250            # CONFIRMED: behaviour of event 52 (event_info_setup 0x407170)
 0x404fd0 obj_404fd0            # CONFIRMED: behaviour of event 35 (event_info_setup 0x407170)
 0x405100 obj_405100            # CONFIRMED: behaviour of event 37, 41 (event_info_setup 0x407170)
-0x405310 obj_405310            # CONFIRMED: behaviour of event 48 (event_info_setup 0x407170)
+0x405310 obj_405310            # CONFIRMED: behaviour of event 48 (event_info_setup 0x407170); a column keyed to flags_4b11e0, sound 0x42, holds the player (near miss in src)
 0x4056e0 obj_4056e0            # CONFIRMED: behaviour of event 53 (event_info_setup 0x407170)
 0x405890 obj_405890            # CONFIRMED: behaviour of event 54 (event_info_setup 0x407170)
 0x4059f0 obj_4059f0            # CONFIRMED: behaviour of event 50 (event_info_setup 0x407170)
