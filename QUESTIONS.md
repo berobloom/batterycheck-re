@@ -39,9 +39,17 @@ pointer to the finding, and leave it here so the number stays valid.
    output leaves that register unused, so it is not register pressure.
    Ruled out (same or worse): `/O1`, `/Ox /Os`, `/Ogisyb1 /Gs`, `/G5`,
    `/GB`, `/Oy-`, `/Oa`, `/Ow`, `/Ob0`, `/Ob2`, `/Op`, the pre-SP3 compiler,
-   a local `zero` variable (constant-propagated away). Settle: find a
-   small function in the game with the pattern, then vary its source in
-   isolation (loops, `register`, 0 through a parameter or global).
+   a local `zero` variable (constant-propagated away), locals initialised
+   to 0, resetting fields before the `if` that overwrites them.
+   Known (experiment, 2026-11-18, `.work/src/zr2`, `zr4`): VC5 /O2 does
+   make a zero register once a function has enough uses of 0; a synthetic
+   function with ~11 gets `xor ebx, ebx`, and our obj_water gets it after
+   two more `o->f = 0;` stores. The game's water uses ebx as zero at
+   exactly the places our source has a 0 (listed by disassembly), so the
+   original had more uses of 0 that left no code of their own. Next tests:
+   zeros the optimiser merges (`a = b = 0`, a 0 argument in both arms of
+   an if, `x = 0` then `x += ...`), or a field type that makes a compare
+   with 0 count twice.
 
 ## Hypotheses
 

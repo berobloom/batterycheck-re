@@ -63,6 +63,9 @@ it can be copied back into DREA.
   `do ... while (--k > 0)`, not `for` (obj_401e10 0x401e10).
 - An inlined helper (the game's `rnd()`): `__inline` function that copies the global
   into a local first; a macro or direct global arithmetic schedules differently.
+- `xor ebx, ebx` (or ebp) at the top and that register used for every 0: VC5 does this
+  past a count of zero uses. If ours stays below it, the original had more zeros
+  (QUESTIONS.md 7, open); every other difference in such a function is downstream.
 - Signed compares against a global with unsigned parameters elsewhere: the global is `int`,
   the parameters are `unsigned` (event map accessors and events_init).
 
