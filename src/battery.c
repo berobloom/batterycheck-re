@@ -36,41 +36,7 @@ typedef struct Player {                 /* 0x1e0 bytes */
     char pad_1a4[0x1e0 - 0x1a4];
 } Player;
 
-typedef struct Object {                 /* 0x80 bytes */
-    void (*behavior)(int n);            /* 0x00: called each tick; 0 = free slot */
-    int x0;                             /* 0x04: x where it was created */
-    int y0;                             /* 0x08 */
-    int x;                              /* 0x0c: 16.16 pixels */
-    int y;                              /* 0x10 */
-    char pad_14[0x24 - 0x14];
-    int counter;                        /* 0x24: ticks in this state */
-    int frame;                          /* 0x28: sprite frame drawn */
-    char pad_2c[0x30 - 0x2c];
-    int creator;                        /* 0x30: the creating object's index; 0x4000 from an event */
-    unsigned short anim;                /* 0x34: index into anims */
-    char pad_36[0x3c - 0x36];
-    char anim_frame;                    /* 0x3c: frame within the animation */
-    char pad_3d[0x40 - 0x3d];
-    char kind;                          /* 0x40: low nibble a class (0, 5, 8 seen) */
-    char state;                         /* 0x41 */
-    char pad_42[0x45 - 0x42];
-    char direction;                     /* 0x45 */
-    char pad_46[0x54 - 0x46];
-    int xspeed;                         /* 0x54; width in pixels for obj_404c60 */
-    int yspeed;                         /* 0x58 */
-    char pad_5c[0x68 - 0x5c];
-    int field_68;                       /* 0x68: height in pixels for obj_404c60 */
-    int field_6c;                       /* 0x6c */
-    char pad_70[0x78 - 0x70];
-    unsigned char sound_channel;        /* 0x78 */
-    char pad_79[0x80 - 0x79];
-} Object;
-
-typedef struct Anim {                   /* 8 bytes, table at 0x4a77c0 */
-    unsigned short count;               /* 0x0: frames */
-    unsigned short pad_2;
-    unsigned short *frames;             /* 0x4 */
-} Anim;
+#include "battery.h"
 
 typedef struct MemBlock {               /* header before each block of the heap */
     struct MemBlock *next;              /* 0x00 */

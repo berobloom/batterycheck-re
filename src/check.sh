@@ -3,7 +3,8 @@
 # with Battery.exe at the address in the comment above it.
 #
 #   src/check.sh            MATCH / DIFFER per function, then the count
-#   CFLAGS="/Ox" src/check.sh    other options (default /O2: same bytes as /Ox so far)
+#   CFLAGS="/Ox" src/check.sh    other options (default /O2: same bytes as /Ox so far);
+#                                a file's own "/* cflags: ... */" line wins
 #
 # Objects go to .work/src/<NAME>.OBJ. Exit status 1 when the source does
 # not compile; DIFFER lines are not failures (near misses are expected).
@@ -19,7 +20,10 @@ for SRC in "$ROOT"/src/*.c; do
     base=$(basename "$SRC" .c)
     OBJ=$(echo "$base" | tr a-z A-Z).OBJ
     cp "$SRC" "$base.c"
-    "$ROOT/tools/vc5/cl.sh" /nologo /c /W3 ${CFLAGS:-/O2} /Fo$OBJ "$base.c" > "$base.log" 2>&1 || true
+    cp "$ROOT"/src/*.h . 2>/dev/null || true
+    # a file can pin its own options: a line "/* cflags: /Od /Oi */"
+    FLAGS=$(sed -n 's|^/\* cflags: \(.*\) \*/$|\1|p' "$SRC" | head -1)
+    "$ROOT/tools/vc5/cl.sh" /nologo /c /W3 ${FLAGS:-${CFLAGS:-/O2}} /Fo$OBJ "$base.c" > "$base.log" 2>&1 || true
     if [ ! -f "$OBJ" ] || [ "$OBJ" -ot "$base.c" ] || grep -q ' error ' "$base.log"; then
         cat "$base.log"
         exit 1

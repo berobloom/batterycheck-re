@@ -1,6 +1,6 @@
 # Objects
 
-Status: OPEN (filling event_info: who writes the templates; field meanings; which object is which)
+Status: OPEN (field meanings; which object is which; the 28 behaviours)
 
 ## Summary
 
@@ -26,6 +26,16 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   when an event tile spawned it, event_spawn 0x408a30). So an object's
   behaviour comes from its event id's template. Port: `object_create`,
   a near miss (control flow of the free-record search).
+- CONFIRMED (code 0x407170, matched in `src/f407170.c`): `event_info_setup`
+  clears the 80 templates and fills 32 of them: event ids 1, 33, 35, 37, 38,
+  40-44, 46-48, 50-56, 58-63, 65-70. Each gets a behaviour, `kind` 0x40
+  (8 for most; 5 for 60, 62, 63, 69, which share behaviour 0x406f10 and set
+  their anim to anim_sets[0x10] + 0, 1, 2 or 0; 2 for 68), 0x3d = 1 for
+  most, and an animation set id at 0x36. The same behaviour serves several
+  events: 0x405100 for 37 and 41, 0x406f10 for 60/62/63/69. The table is in
+  `analysis/battery_names.txt` (the `obj_` entries). Event 59 is
+  0x404fc0, which frees itself at once. Gap: which game thing each id is
+  (the level files' event ids against the CD's readme).
 - CONFIRMED (code 0x409650, matched): once a tick the game recounts
   `object_count` as the highest live index + 1, then for each live object
   calls 0x4095a0(i) and, if the record is still live, its behaviour(i).

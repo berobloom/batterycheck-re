@@ -56,6 +56,9 @@ it can be copied back into DREA.
   (fn_40c9a0 0x40c9a0); fastcall callees would become tail jumps.
 - `cmp; sete al; inc eax` with the compare hoisted above other code: an if/else of two
   constants, not `(x == 4) + 1` or a ternary (video_set_default_mode 0x40ed70).
+- Code that reloads a local from `[ebp-4]` before every store was built with `/Od`
+  (event_info_setup 0x407170; `/Od /Oi` keeps memset as `rep stosd`). Give the file
+  a `/* cflags: /Od /Oi */` line; src/check.sh uses it for that file only.
 - Signed compares against a global with unsigned parameters elsewhere: the global is `int`,
   the parameters are `unsigned` (event map accessors and events_init).
 
