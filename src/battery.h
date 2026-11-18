@@ -19,9 +19,10 @@ typedef struct Object {                 /* 0x80 bytes */
     char pad_38[0x3c - 0x38];
     char anim_frame;                    /* 0x3c: frame within the animation */
     char field_3d;                      /* 0x3d: 1 in most templates */
-    char pad_3e[0x40 - 0x3e];
+    char field_3e;                      /* 0x3e: negative = (open) */
+    char pad_3f[0x40 - 0x3f];
     char kind;                          /* 0x40: low nibble a class (0, 5, 8 seen) */
-    char state;                         /* 0x41 */
+    unsigned char state;                /* 0x41 */
     char pad_42[0x45 - 0x42];
     char direction;                     /* 0x45 */
     char pad_46[0x50 - 0x46];

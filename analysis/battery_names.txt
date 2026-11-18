@@ -291,7 +291,7 @@
 0x401f50 obj_401f50            # CONFIRMED: behaviour of event 51 (event_info_setup 0x407170)
 0x4029f0 obj_4029f0            # CONFIRMED: behaviour of event 44 (event_info_setup 0x407170)
 0x402db0 obj_402db0            # CONFIRMED: behaviour of event 58 (event_info_setup 0x407170)
-0x403090 obj_403090            # CONFIRMED: behaviour of event 66 (event_info_setup 0x407170)
+0x403090 obj_403090            # CONFIRMED: behaviour of event 66 (event_info_setup 0x407170); waits for flags_4b11e0, then triggers object_4c1408 (matched)
 0x403310 obj_403310            # CONFIRMED: behaviour of event 68 (event_info_setup 0x407170)
 0x403580 obj_403580            # CONFIRMED: behaviour of event 56 (event_info_setup 0x407170)
 0x403e40 obj_403e40            # CONFIRMED: behaviour of event 55 (event_info_setup 0x407170)
@@ -316,3 +316,6 @@
 0x4db4e0 rnd_table                    # STRONGLY SUPPORTED: 256-byte ring, dwords XORed at offsets i and i-0x30
 0x416360 fn_416360                    # SPECULATIVE: (x, y, 1) called 1-8 times by obj_401e10
 0x4166b0 fn_4166b0                    # SPECULATIVE: (x, y), called periodically by obj_4059f0
+0x4b11e0 flags_4b11e0                 # SPECULATIVE: 4 bytes; obj_403090 waits for one
+0x4c1408 object_4c1408                # SPECULATIVE: an object index that obj_403090 triggers
+0x41fcd0 fn_41fcd0                    # SPECULATIVE: returns a value whose bit 7 picks a frame (a timer?)

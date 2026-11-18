@@ -33,7 +33,9 @@ typedef struct Player {                 /* 0x1e0 bytes */
     int field_144;                      /* 0x144 */
     char pad_148[0x1a0 - 0x148];
     int field_1a0;                      /* 0x1a0: 1 at reset */
-    char pad_1a4[0x1e0 - 0x1a4];
+    char pad_1a4[0x1d1 - 0x1a4];
+    unsigned char field_1d1;            /* 0x1d1: bit 1 tested by obj_403090 */
+    char pad_1d2[0x1e0 - 0x1d2];
 } Player;
 
 #include "battery.h"
@@ -138,6 +140,7 @@ void sprite_draw(int x, int y, int layer, int dir, int a, int b, int frame); /* 
 int object_create(int x, int y, int event, int creator); /* 0x4096e0 */
 void fn_416360(int x, int y, int a);                    /* 0x416360 */
 void fn_4166b0(int x, int y);                           /* 0x4166b0 */
+unsigned int fn_41fcd0(void);                           /* 0x41fcd0 */
 void object_pre_update(int n);                          /* 0x4095a0 */
 void obj_404c60(int n);                                 /* 0x404c60 */
 unsigned char sound_loop(int x, int y, int sample, int volume, int a, int channel); /* 0x418f90 */
@@ -164,6 +167,9 @@ extern Object event_info[];             /* 0x4d83a0: one template object per eve
 extern Object *objects;                 /* 0x4b11dc */
 extern int rnd_index;                   /* 0x4db270: byte offset into rnd_table, steps by 4 */
 extern unsigned char rnd_table[];       /* 0x4db4e0: read as dwords at byte offsets */
+extern unsigned char flags_4b11e0[4];   /* 0x4b11e0 */
+extern int object_4c1408;               /* 0x4c1408: an object index */
+extern int anim_sets[];                 /* 0x4a7740: first anim index of each set */
 extern int object_max;                  /* 0x4b00e4: records in objects */
 extern int object_count;                /* 0x4b00e0: objects in use go up to this index */
 extern int event_value_4dac4c;          /* 0x4dac4c */
@@ -1243,5 +1249,68 @@ void obj_4059f0(int n)
     if (++o->counter >= o->field_50) {
         o->counter = 0;
         fn_4166b0(o->x, o->y);
+    }
+}
+
+/* 0x403090 (event 66): waits for a flag of flags_4b11e0, plays anim 8 of set
+ * 0, then idles; player 0 close by with bit 1 of field_1d1 triggers
+ * object_4c1408 */
+void obj_403090(int n)
+{
+    Object *o;
+    int i;
+
+    o = &objects[n];
+    for (i = 0; i < 4; i++)
+        if (flags_4b11e0[i] > 0)
+            flags_4b11e0[i] = 0xff;
+    switch (o->state) {
+    case 0:
+        o->y += 41*65536;
+        o->x += 54*65536;
+        o->state = 0x1c;
+        /* fall through */
+    case 0x1c:
+        for (i = 0; i < 4; i++)
+            if (flags_4b11e0[i]) {
+                o->state = 0x10;
+                break;
+            }
+        break;
+    case 0x10:
+        o->anim = anim_sets[0] + 8;
+        o->frame = anims[o->anim].frames[o->anim_frame];
+        sprite_draw(o->x, o->y, 3, 0, 10, 0, o->frame);
+        o->counter++;
+        if ((o->counter & 3) == 0)
+            if (++o->anim_frame >= anims[o->anim].count) {
+                o->anim_frame = 0;
+                o->state = 0x1f;
+            }
+        break;
+    case 0x1f:
+        o->anim_frame = (fn_41fcd0() >> 7) & 1;
+        o->anim = anim_sets[0] + 9;
+        o->frame = anims[o->anim].frames[o->anim_frame];
+        sprite_draw(o->x, o->y, 3, 0, 10, 0, o->frame);
+        if (object_nearest_player(n, 0x1900) == 0 && (players[0].field_1d1 & 2)) {
+            o->state = 0x1d;
+            if (objects[object_4c1408].field_3e >= 0) {
+                objects[object_4c1408].state = 0x10;
+                objects[object_4c1408].counter = 0;
+                objects[object_4c1408].anim_frame = 0;
+                o->counter = 0;
+                sound_play(0, 0, 1, 0, 0);
+            }
+        }
+        break;
+    case 0x1d:
+        o->anim = anim_sets[0] + 10;
+        o->frame = anims[o->anim].frames[0];
+        sprite_draw(o->x, o->y, 3, 0, 10, 0, o->frame);
+        if (objects[object_4c1408].field_3e >= 0)
+            if (++o->counter > 140)
+                o->state = 0x1f;
+        break;
     }
 }
