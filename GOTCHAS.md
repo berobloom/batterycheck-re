@@ -95,6 +95,15 @@ it can be copied back into DREA.
   moved two other variables: 36 rows; written twice, VC5's CSE gave the
   game's code exactly (0x405aa0). When registers of unrelated variables
   differ, try removing a small local before reordering declarations.
+- A value stored to a field in several branches and then used once
+  (`frame = ...` in each branch, `o->frame = frame` after) gives other
+  registers than storing `o->frame` in each branch: 69 rows to 6
+  (0x4029f0). A call whose argument is a ternary that the game evaluates
+  with a branch (`test; je; push A; jmp; push B`) was two calls VC5
+  tail-merged, not a ternary (`neg; sbb; and; add`).
+- The operand order of a commutative sum (`lea r, [a + b - c]`) did not
+  follow any spelling, grouping, cast or the declaration count (0x4029f0,
+  6 rows): leave such a near miss.
 - `xor ebx, ebx` (or ebp) at the top and that register used for every 0: VC5 does this
   past a count of zero uses. If ours stays below it, the original had more zeros
   (QUESTIONS.md 7, open); every other difference in such a function is downstream.

@@ -200,6 +200,28 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   (fn_40b800) (length + 2) * 64 - 16 px wide and 14 high. While it runs,
   player 0 standing on it gets speed << 16 in player field 0x174
   (LIKELY: the push the belt gives; the player code is not read yet).
+- STRONGLY SUPPORTED (code 0x4029f0, near miss of operand order only):
+  event 44 is a platform that moves on a triangle wave. Parameters:
+  trigger id (bits 0-5, plus the difficulty), start phase (bit 6: 0 or
+  512), stop phase (bit 8: 0 or 512), speed (bits 9-11, * 2 phase steps
+  per tick), run length (bits 12-17, in 1024-step cycles). The phase
+  (counter, 0..1023) puts it at y0 - 80 px + phase * 10000 / 65536 for
+  phase <= 511 (down to y0 - 2 px), and back up symmetrically above 511.
+  A change of its trigger byte starts a run of (length << 10) - stop +
+  current steps, with sample 0x37 looping; when the run ends the phase
+  jumps to the stop phase. Each time the phase wraps past 0 (the top) a
+  player 0 standing on it is thrown up: player yspeed = -8 px/tick, y - 4
+  px, and, if player fields 0x10c and 0x150 are 0, fn_409880(player, 0x2b
+  or 0x49 by the low nibble of byte 0x1d0, 0). vy is -4 px/tick going up,
+  +4 px/tick going down past phase 200 (with fn_402940(n) each tick), else
+  0. Near the bottom (phase 481-511) it starts a 5-step animation in
+  field_64 (frames 2, 1, 0, 1, 2 of anim set 26, a frame per 4 ticks).
+  While player field 0x150 is this object, the player is not on it and
+  the phase is below 400, player byte 0x3c is raised to phase / 100 (up to
+  3). Drawn: anim set 26 frame 2 (or the field_64 frame) at (x, y), frame
+  7 at (x0, y0 - 10 px) on layer 9; platform (fn_40b800) 50 x 100 px at
+  (x - 25, y - 37). Gap: what it looks like; what player 0x150 and 0x3c
+  are (SPECULATIVE: a launcher or catapult and the throw strength).
 
 ## Traps
 

@@ -289,7 +289,8 @@
 0x409650 objects_update               # code by byte match (src/check.sh): recount, then call each behaviour
 0x401e10 obj_401e10             # CONFIRMED: behaviour of event 70 (event_info_setup 0x407170); random bursts near player 0
 0x401f50 obj_401f50            # CONFIRMED: behaviour of event 51 (event_info_setup 0x407170)
-0x4029f0 obj_4029f0            # CONFIRMED: behaviour of event 44 (event_info_setup 0x407170)
+0x402940 fn_402940                    # SPECULATIVE: (n), called by obj_4029f0 every tick of the downward half of its phase above 200
+0x4029f0 obj_4029f0            # CONFIRMED: behaviour of event 44 (event_info_setup 0x407170); a platform on a triangle-wave path that throws the player up at the top (findings/objects.md)
 0x402db0 obj_402db0            # CONFIRMED: behaviour of event 58 (event_info_setup 0x407170)
 0x403090 obj_403090            # CONFIRMED: behaviour of event 66 (event_info_setup 0x407170); waits for flags_4b11e0, then triggers object_4c1408 (matched)
 0x403310 obj_403310            # CONFIRMED: behaviour of event 68 (event_info_setup 0x407170)

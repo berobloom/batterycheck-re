@@ -22,7 +22,9 @@ typedef struct Player {                 /* 0x1e0 bytes */
     int y;                              /* 0x010 */
     int xspeed;                         /* 0x014 */
     int yspeed;                         /* 0x018 */
-    char pad_01c[0x3e - 0x1c];
+    char pad_01c[0x3c - 0x1c];
+    char field_03c;                     /* 0x03c: obj_4029f0 raises it towards counter / 100 */
+    char pad_03d;
     char field_03e;                     /* 0x03e: 5 at reset */
     char pad_03f[0x41 - 0x3f];
     unsigned char field_041;            /* 0x041: 0x3a and 0x3b tested by obj_405310 */
@@ -43,7 +45,8 @@ typedef struct Player {                 /* 0x1e0 bytes */
     int field_140;                      /* 0x140: 15 at reset */
     int field_144;                      /* 0x144 */
     int batteries;                      /* 0x148: handed in at obj_4056e0 (name SPECULATIVE) */
-    char pad_14c[0x154 - 0x14c];
+    char pad_14c[0x150 - 0x14c];
+    int field_150;                      /* 0x150: an object index (compared with n by obj_4029f0) */
     int field_154;                      /* 0x154 */
     int station;                        /* 0x158: the obj_403fd0 last used */
     char pad_15c[0x160 - 0x15c];
@@ -56,7 +59,8 @@ typedef struct Player {                 /* 0x1e0 bytes */
     int view_y;                         /* 0x18c */
     char pad_190[0x1a0 - 0x190];
     int field_1a0;                      /* 0x1a0: 1 at reset */
-    char pad_1a4[0x1d1 - 0x1a4];
+    char pad_1a4[0x1d0 - 0x1a4];
+    unsigned char field_1d0;            /* 0x1d0: low nibble picks sound 0x2b or 0x49 (obj_4029f0) */
     unsigned char field_1d1;            /* 0x1d1: bit 1 tested by obj_403090 */
     char pad_1d2[0x1e0 - 0x1d2];
 } Player;
@@ -2322,4 +2326,115 @@ void obj_405aa0(int n)
     fn_40b800(n, o->x, o->y, o->field_60 - 16, 14, 1);
     if (players[0].standing_on == n && o->field_68 > 0)
         players[0].field_174 = speed << 16;
+}
+
+void fn_402940(int n);                  /* 0x402940 */
+
+/* 0x4029f0: event 44, a lift. Parameters: trigger id (+ the difficulty),
+ * start and end phase (bits 6 and 8, 0 or 512), speed (bits 9-11, * 2),
+ * run length (bits 12-17, in 1024 steps). The phase (counter, 0..1023)
+ * moves the platform along a triangle wave, 10000/65536 px per step, up
+ * to 80 px above y0 at phase 0. A change of its trigger byte starts a run;
+ * while it runs it loops sample 0x37 and the player standing on it is
+ * lifted. Drawn with anim set 26: the cage (frame 2, or a short animation
+ * through field_64) and a fixed part at (x0, y0 - 10 px).
+ * differs: 6 rows, operand order of three sums only: the game's
+ * lea is [c * 10000 + y0 - 80 px] (ours [y0 + c * 10000 ...], twice) and it
+ * subtracts yspeed before adding counter for field_6c (ours the reverse).
+ * From 95: two calls, not a ternary, for fn_409880's argument (80);
+ * anim stored before counter (to 69, with k = -2 - field_64 / 4); o->frame
+ * stored in each branch instead of a frame local (6). Not moved by: 13
+ * orders and groupings of both sums, unsigned casts on each term, the sum
+ * split over statements or through a local, a ternary for the phase (83),
+ * the declaration count (declsweep). */
+void obj_4029f0(int n)
+{
+    Object *o;
+    int tx;
+    int ty;
+    int k;
+
+    o = &objects[n];
+    if (o->state == 0) {
+        tx = o->x / (32*65536);
+        ty = o->y / (32*65536);
+        o->field_50 = event_difficulty(tx, ty) + event_param(tx, ty, 0, 6);
+        o->xspeed = event_param(tx, ty, 6, 1) << 9;
+        o->yspeed = event_param(tx, ty, 8, 1) << 9;
+        o->field_5c = event_param(tx, ty, 9, 3) * 2;
+        o->field_60 = event_param(tx, ty, 12, 6);
+        o->field_64 = 0;
+        o->anim = anim_sets[26];
+        o->counter = o->xspeed;
+        o->state = 0x1c;
+        if (o->counter > 0x1ff)
+            o->y = o->y0 + (1024 - o->counter) * 10000 - 80*65536;
+        else
+            o->y = o->y0 + o->counter * 10000 - 80*65536;
+        o->field_70 = triggers_4d7dc0[o->field_50];
+    }
+    o->frame = anims[o->anim].frames[2];
+    if (o->field_70 != triggers_4d7dc0[o->field_50]) {
+        o->field_70 = triggers_4d7dc0[o->field_50];
+        o->field_6c = (o->field_60 << 10) - o->yspeed + o->counter;
+    }
+    if (o->field_6c > 0) {
+        o->sound_channel = sound_loop(o->x, o->y, 0x37, 0, 0, o->sound_channel);
+        o->field_6c -= abs(o->field_5c);
+        if (o->field_6c < 0)
+            o->counter = o->yspeed;
+        else
+            o->counter = (o->field_5c + o->counter) & 0x3ff;
+        if (o->counter < o->field_5c && players[0].standing_on == n) {
+            players[0].yspeed = -8*65536;
+            players[0].y -= 4*65536;
+            if (players[0].field_10c == 0 && players[0].field_150 == 0)
+                if (players[0].field_1d0 & 0xf)
+                    fn_409880(&players[0], 0x2b, 0);
+                else
+                    fn_409880(&players[0], 0x49, 0);
+        }
+        if (o->counter > 0x1ff) {
+            o->vy = -4*65536;
+            o->y = o->y0 + (1024 - o->counter) * 10000 - 80*65536;
+        } else {
+            o->y = o->y0 + o->counter * 10000 - 80*65536;
+            if (o->counter > 0x1e0 && o->field_64 == 0)
+                o->field_64 = -1;
+            if (o->counter > 200) {
+                o->vy = 4*65536;
+                fn_402940(n);
+            } else
+                o->vy = 0;
+        }
+    } else
+        o->vy = 0;
+    if (players[0].field_150 == n && players[0].standing_on != n && o->counter < 400
+            && players[0].field_03c < 4)
+        players[0].field_03c = o->counter * 2 / 200;
+    if (o->field_64 < 0) {
+        o->field_64--;
+        k = o->field_64 / 4 + 2;
+        if (k <= 0)
+            k = -2 - o->field_64 / 4;
+        if (k > 2) {
+            k = 2;
+            o->field_64 = 0;
+        }
+        o->frame = anims[o->anim].frames[k];
+    } else if (o->field_64 > 0) {
+        o->field_64++;
+        k = o->field_64 / 4 + 2;
+        if (k > 4)
+            k = 8 - k;
+        if (k < 2) {
+            k = 2;
+            o->field_64 = 0;
+        }
+        o->frame = anims[o->anim].frames[k];
+    } else
+        o->frame = anims[o->anim].frames[2];
+    sprite_draw(o->x, o->y, 3, 0, 0, 0, o->frame);
+    sprite_draw(o->x0, o->y0 - 10*65536, 3, 0, 9, 0, anims[o->anim].frames[7]);
+    fn_40b800(n, o->x - 25*65536, o->y - 37*65536, 50, 100, 1);
 }
