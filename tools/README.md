@@ -18,6 +18,7 @@ Every tool prints its usage with no arguments.
 | `vc5/hybrid.py [--skip N,..] [--only N,..]` | link the objects of the last `src/check.sh` into a new `.hybrid` section of Battery.exe and `jmp` from each written function to ours (`.work/hybrid/Battery.exe`); self-checks every relocation of the matched functions against the original first |
 | `winrun.py start --exe PATH` | run another build (the hybrid) as `Hybrid.exe` in the game folder |
 | `vc5/variants.py FUNC 0xADDR FILE.py` | compile many spellings of one function (copies of battery.c that FILE.py puts in `V`) and print each one's differing-row count |
+| `vc5/placesweep.py FUNC 0xADDR [LAST]` | the function's row count when moved after each of the last LAST functions in battery.c (its code follows what comes before it, GOTCHAS) |
 | `vc5/declsweep.py FUNC 0xADDR` | the function's row count with 0..12 extra declarations before it (VC5's call-order tie-break, GOTCHAS) |
 | `vc5/todo.py [MAXSIZE]` / `-d 0xADDR` | unnamed game functions, smallest first / one disassembled with names and strings |
 | `vc5/nearmiss.py [--no-build]` | rank the near misses by differing rows into `src/nearmiss.txt`, keeping its hand-written status column |

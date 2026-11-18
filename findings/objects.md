@@ -222,6 +222,13 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   7 at (x0, y0 - 10 px) on layer 9; platform (fn_40b800) 50 x 100 px at
   (x - 25, y - 37). Gap: what it looks like; what player 0x150 and 0x3c
   are (SPECULATIVE: a launcher or catapult and the throw strength).
+- STRONGLY SUPPORTED (code 0x405db0, near miss of one register): event 43
+  is event 44's platform (0x4029f0, same parameters and run logic) on a
+  longer path: 15000/65536 px per phase step, up to 120 px above y0. It
+  draws anim set 21 instead of 26: frame 6 at (x0, y0) and frame 7 there
+  for 15 of every 32 ticks (a blinking light), raises player byte 0x3c to
+  phase * 3 / 200 (up to 5) instead of phase / 100, and is a 50 x 120 px
+  platform at (x - 22, y - 20).
 
 ## Traps
 

@@ -103,7 +103,19 @@ it can be copied back into DREA.
   tail-merged, not a ternary (`neg; sbb; and; add`).
 - The operand order of a commutative sum (`lea r, [a + b - c]`) did not
   follow any spelling, grouping, cast or the declaration count (0x4029f0,
-  6 rows): leave such a near miss.
+  6 rows). But it can follow the function's **position in the file**:
+  obj_405db0 placed after each of the last 20 functions gave 105, 9 or 5
+  rows, and after obj_404fd0 its field_6c sum came out as the game's. Only
+  *new* symbols count as declarations (re-declaring six functions it calls
+  changed nothing; a block-scope prototype inside the function keeps the
+  file-scope count of the functions after it). Moving a function moves the
+  count of every function after it: run the whole check, then fix the
+  ones that broke with `tools/vc5/declsweep.py` (obj_405aa0 needed one more
+  declaration, so fn_402940's prototype moved up above it).
+  `tools/vc5/placesweep.py FUNC 0xADDR` tries the last 20 positions;
+  obj_4029f0 went from 6 rows at the end of the file to 2 after
+  obj_403e40. The declaration count also matters beyond its period of 8:
+  obj_406f10 gives 103 rows with 0 or 8n extra declarations, 62 with 8-10.
 - `xor ebx, ebx` (or ebp) at the top and that register used for every 0: VC5 does this
   past a count of zero uses. If ours stays below it, the original had more zeros
   (QUESTIONS.md 7, open); every other difference in such a function is downstream.

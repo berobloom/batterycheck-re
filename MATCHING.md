@@ -114,7 +114,11 @@ VC5's code for a function depends on what came before it in the same file
    - two calls in `f() + g()` in the other order: a tie-break that moves with
      the number of declarations before the function, with period 8.
      `tools/vc5/declsweep.py FUNC 0xADDR` shows it; one more real declaration
-     (the function's own prototype) fixes it;
+     (the function's own prototype) fixes it. Only new symbols count;
+   - registers or operand order that no spelling moves: the function's
+     position in the file. `tools/vc5/placesweep.py FUNC 0xADDR` moves it
+     after each earlier function; after moving one, run the whole check and
+     repair the functions after it with declsweep;
    - store order, signedness (`unsigned` for `jae`), a `switch` case
      tail-merged with its default.
 5. **Probe spellings in bulk:** `tools/vc5/variants.py FUNC 0xADDR FILE.py`
