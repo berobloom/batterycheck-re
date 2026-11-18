@@ -17,3 +17,4 @@
 28   0x4096e0 object_create          SKIP: control flow of the first search (one test of objects[n], then the loop from the same i); plain loop, if/else fast path, && condition, goto, n++ tried
 34   0x405310 obj_405310
 60   0x404c60 obj_water
+103  0x406f10 obj_406f10

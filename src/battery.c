@@ -2167,3 +2167,76 @@ void obj_403e40(int n)
         sprite_draw(o->x + dx, o->y + dy, 3, o->direction, 0, 0, anims[anim_sets[1] + 2].frames[0]);
     }
 }
+
+extern int screen_height;                /* 0x4db258 */
+
+/* 0x406f10: events 60, 62, 63 and 69, pickups. State 0x1c bobs on the sine
+ * (8 * sine, one frame per 8 ticks); the player's touch (0x40bd00) counts it
+ * and sets state 0x1f, in which it flies over 64 ticks from where it was
+ * created to a corner of the screen, one per event, then frees itself.
+ * differs: 103 rows, registers - the game keeps the targets tx/ty in eax/ecx
+ * and t, 64 - t, x in edi, ebp, ebx; ours puts tx/ty in edi/ebx and reloads
+ * field_50. Both leave tx/ty unset for other events and so load n into
+ * them there. Locals t and u took it from 118. Not moved by: both sum
+ * orders, t * (tx / 64), tx /= 64 first, register, 13 declaration orders,
+ * block scope, ty before tx, u before t, no x/y locals (142), switch on
+ * the event (152), an explicit tx = ty = n (121-129), the declaration
+ * count (declsweep). */
+void obj_406f10(int n)
+{
+    Object *o;
+    int tx;
+    int ty;
+    int x;
+    int y;
+    int t;
+    int u;
+
+    o = &objects[n];
+    switch (o->state) {
+    case 0x1f:
+        if (o->event == 0x3c) {
+            tx = players[0].view_x + 32*65536;
+            ty = ((screen_height - 32) << 16) + players[0].view_y;
+            o->anim = anim_set_4a7754 + 9;
+        } else if (o->event == 0x3e) {
+            tx = players[0].view_x + 32*65536;
+            ty = players[0].view_y + 32*65536;
+            o->anim = anim_set_4a7754 + 11;
+        } else if (o->event == 0x3f) {
+            tx = ((screen_width - 32) << 16) + players[0].view_x;
+            ty = ((screen_height - 32) << 16) + players[0].view_y;
+            o->anim = anim_set_4a7754 + 10;
+        } else if (o->event == 0x45) {
+            tx = ((screen_width - 32) << 16) + players[0].view_x;
+            ty = players[0].view_y + 32*65536;
+            o->anim = anim_set_4a7754 + 8;
+        }
+        t = o->field_50;
+        u = 64 - t;
+        x = tx / 64 * t + o->x0 / 64 * u;
+        o->x = x;
+        y = ty / 64 * t + o->y0 / 64 * u;
+        o->counter++;
+        o->y = y;
+        o->anim_frame = (o->counter / 4) % anims[o->anim].count;
+        o->frame = anims[o->anim].frames[o->anim_frame];
+        sprite_draw(x, y, 2, o->direction, 9, 0, o->frame);
+        if (++o->field_50 > 60)
+            object_free(n);
+        break;
+    case 0x1c:
+        o->y = o->y0 + sine[(game_ticks * 4) & 0x3ff] * 8;
+        if ((game_ticks & 7) == 0) {
+            if (++o->anim_frame >= anims[o->anim].count)
+                o->anim_frame = 0;
+        }
+        o->frame = anims[o->anim].frames[o->anim_frame];
+        sprite_draw(o->x, o->y, 3, 0, 0, 0, o->frame);
+        break;
+    case 0:
+        o->state = 0x1c;
+        o->field_50 = 0;
+        break;
+    }
+}

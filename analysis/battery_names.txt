@@ -309,7 +309,7 @@
 0x406530 obj_406530            # CONFIRMED: behaviour of event 38 (event_info_setup 0x407170)
 0x406890 obj_406890            # CONFIRMED: behaviour of event 33 (event_info_setup 0x407170)
 0x406d40 obj_406d40            # CONFIRMED: behaviour of event 61 (event_info_setup 0x407170)
-0x406f10 obj_406f10            # CONFIRMED: behaviour of event 60, 62, 63, 69 (event_info_setup 0x407170)
+0x406f10 obj_406f10            # CONFIRMED: behaviour of event 60, 62, 63, 69 (event_info_setup 0x407170); LIKELY pickups that fly to a screen corner when touched (findings/objects.md)
 0x4a7740 anim_sets                    # LIKELY: first anim index per set id; templates of set 0x10 take anim_sets[0x10] + k (0x407170)
 0x407170 event_info_setup             # code by byte match (src/f407170.c, /Od /Oi)
 0x4db270 rnd_index                    # STRONGLY SUPPORTED: inlined generator steps it by 4 mod 256 (0x401e10, 0x4161b0)
@@ -335,6 +335,7 @@
 0x4165d0 particle_spawn               # LIKELY: (x, y) takes a slot unless fn_407990(x, y), sets random fields; rain drops from 0x405890
 0x46ee6c layer_rows                   # LIKELY: per tile row, a pointer to u16 words of 4 tiles (0x405890 column scan)
 0x46ef20 layer_words                  # LIKELY: 4 tile numbers per word; 0 = empty (0x405890)
+0x4db258 screen_height                # LIKELY: pairs with view_y as screen_width with view_x (obj_406f10: corner targets view_y + (screen_height - 32) px)
 0x4db25c screen_width                 # SPECULATIVE: pixels; drop x range is (it + 256) pixels (0x405890)
 0x449830 rain_rate                    # SPECULATIVE: set to param*16 by event 54 (0x405890); readers not looked at
 0x4d7ee0 id_objects                   # LIKELY: object index per id; event 61 attaches to id_objects[param] (0x406d40)

@@ -171,6 +171,21 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   It never changes state after the first tick and does not free itself.
   SPECULATIVE: an eye or a lamp whose pupil follows the player. Gap: what
   the sprites look like.
+- LIKELY (code 0x406f10, near miss; touch handler 0x40bd00 read in Ghidra
+  only): events 60, 62, 63 and 69 are pickups. Object byte 0x44 holds the
+  event id. At rest (state 0x1c) one bobs 8 * sine around y0 and animates a
+  frame per 8 ticks. The player's touch (0x40bd00, objects of class 5) adds
+  one to a per-player counter (events 60, 62, 63: player bytes 0x118,
+  0x140, 0x144 of a 0x1e0 record; STRONGLY SUPPORTED from the code, not
+  yet run), plays a sound (0x2e, 0x2c, 0x2d) and sets state 0x1f. In state
+  0x1f it flies over 64 ticks, linearly, from (x0, y0) to a point 32 px in
+  from one corner of the screen, with its own animation (anim 5 + 9, 11,
+  10, 8): event 60 bottom-left, 62 top-left, 63 bottom-right, 69
+  top-right, drawn on layer 9 (in front); after 61 ticks it frees itself.
+  SPECULATIVE: each corner is where the HUD shows that pickup's count
+  (the HUD has FULL top-left, EMPTY top-right, a head "x 5" bottom-left
+  and a battery "x 0" bottom-right: docs/media/binnen.png). Gap: which
+  pickup is which; event 69 is not counted in 0x40bd00's switch.
 
 ## Traps
 
