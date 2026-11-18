@@ -34,7 +34,9 @@ typedef struct Player {                 /* 0x1e0 bytes */
     int field_10c;                      /* 0x10c */
     char pad_110[0x118 - 0x110];
     int field_118;                      /* 0x118: 5 at reset */
-    char pad_11c[0x140 - 0x11c];
+    char pad_11c[0x138 - 0x11c];
+    int in_water;                       /* 0x138: the water object the player is in */
+    int near_water;                     /* 0x13c: the water object the player is at */
     int field_140;                      /* 0x140: 15 at reset */
     int field_144;                      /* 0x144 */
     char pad_148[0x154 - 0x148];
@@ -154,8 +156,10 @@ void fn_416360(int x, int y, int a);                    /* 0x416360 */
 void fn_4166b0(int x, int y);                           /* 0x4166b0 */
 unsigned int fn_41fcd0(void);                           /* 0x41fcd0 */
 void fn_409880(Player *p, int a, int b);                /* 0x409880 */
+void fn_40e210(int x, int y, int a, int b, int n, int c); /* 0x40e210 */
+void water_bubble(int x, int y, int id);                /* 0x416780 */
 void object_pre_update(int n);                          /* 0x4095a0 */
-void obj_404c60(int n);                                 /* 0x404c60 */
+void obj_water(int n);                                 /* 0x404c60 */
 unsigned char sound_loop(int x, int y, int sample, int volume, int freq, int channel); /* 0x418f90 */
 int fps_get(void);                                      /* 0x4271d0 */
 void text_draw_40db00(int x, int y, const char *s);     /* 0x40db00 */
@@ -183,6 +187,10 @@ extern unsigned char rnd_table[];       /* 0x4db4e0: read as dwords at byte offs
 extern unsigned char flags_4b11e0[4];   /* 0x4b11e0 */
 extern int object_4c1408;               /* 0x4c1408: an object index */
 extern int anim_sets[];                 /* 0x4a7740: first anim index of each set */
+extern int game_ticks;                  /* 0x4b11c0 */
+extern int sine[1024];                  /* 0x448030 */
+extern int flag_4d8388;                 /* 0x4d8388 */
+extern short water_ids[];               /* 0x4d7d20: object index per water id */
 extern int object_max;                  /* 0x4b00e4: records in objects */
 extern int object_count;                /* 0x4b00e0: objects in use go up to this index */
 extern int event_value_4dac4c;          /* 0x4dac4c */
@@ -1103,7 +1111,7 @@ int video_set_default_mode(void)
     return 0;
 }
 
-/* 0x401da0: the obj_404c60 object whose box holds (x, y), else 0 */
+/* 0x401da0: the obj_water object whose box holds (x, y), else 0 */
 int object_box_at(int x, int y)
 {
     int i;
@@ -1111,7 +1119,7 @@ int object_box_at(int x, int y)
 
     o = &objects[1];
     for (i = 1; i < object_count; i++, o++)
-        if (o->behavior == obj_404c60 && o->field_6c > 0
+        if (o->behavior == obj_water && o->field_6c > 0
             && x > o->x && x < o->x + (o->xspeed << 16)
             && y > o->y && y < o->y + (o->field_68 << 16))
             return i;
@@ -1434,5 +1442,74 @@ void obj_405310(int n)
         players[0].xspeed = 0;
         players[0].yspeed = 0;
         sound_play(0, 0, 0x1b, 0, 0);
+    }
+}
+
+/* 0x404c60 (event 46): water. Parameters: id (6 bits), width and depth in
+ * 32 pixels (5 bits each), two flags. The surface bobs on the sine table;
+ * every 8 ticks near player 0 a bubble at a random x; the player inside
+ * sets in_water (sound 0x16 on entry) and near_water.
+ * differs: 60 rows, nearly all one cause - the game keeps 0 in ebx for every
+ * zero (QUESTIONS.md 7); the logic and layout otherwise line up. */
+void obj_water(int n)
+{
+    Object *o;
+    int tx;
+    int ty;
+    int wave;
+
+    o = &objects[n];
+    if (o->state == 0) {
+        tx = o->x / 0x200000;
+        o->x -= 15*65536;
+        ty = o->y / 0x200000;
+        o->field_50 = event_param(tx, ty, 0, 6);
+        o->xspeed = event_param(tx, ty, 6, 5) * 32;
+        o->yspeed = event_param(tx, ty, 11, 5) * 32 + 16;
+        o->field_5c = event_param(tx, ty, 16, 1);
+        o->field_60 = event_param(tx, ty, 17, 1);
+        o->field_64 = o->y + ((o->yspeed - 31) << 16);
+        if (o->field_5c)
+            o->field_6c = o->yspeed;
+        else
+            o->field_6c = 0;
+        if (water_ids[o->field_50] && o->field_50)
+            log_printf("Water met ID %i bestaat al", o->field_50);
+        water_ids[o->field_50] = n;
+        o->state = 1;
+    }
+    if (o->field_6c > 0) {
+        wave = sine[(game_ticks * 4) & 0x3ff] / 8192 + 8;
+        o->y = ((wave - o->field_6c) << 16) + o->field_64;
+        o->field_68 = o->field_6c - wave;
+        if (o->field_68 > 0) {
+            if (flag_4d8388 == 0)
+                fn_40e210(o->x, o->y, 4, 4, n, 0);
+            if ((game_ticks & 7) == 0
+                && players[0].x > o->x - 320*65536
+                && players[0].x < o->x + ((o->xspeed + 320) << 16)
+                && players[0].y > o->y - 400*65536
+                && players[0].y < o->y + ((o->field_68 + 400) << 16))
+                water_bubble(o->x + (rnd() & 0x7fff) * (o->xspeed - 16) * 2 + 0x80000,
+                             o->y + ((o->field_68 - 8) << 16), o->field_50);
+        }
+    } else {
+        o->field_68 = 0;
+        o->y = o->field_64;
+    }
+    if (o->field_6c > 0
+        && players[0].x > o->x && players[0].x < o->x + (o->xspeed << 16)
+        && players[0].y + 128*65536 > o->y
+        && players[0].y < o->y + (o->field_68 << 16)) {
+        if (players[0].y + 32*65536 > o->y) {
+            if (players[0].in_water != n)
+                sound_play(0, 0, 0x16, 0, 0);
+            players[0].in_water = n;
+            players[0].near_water = n;
+        } else {
+            if (players[0].in_water == n)
+                players[0].in_water = 0;
+            players[0].near_water = n;
+        }
     }
 }

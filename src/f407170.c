@@ -16,7 +16,7 @@ void obj_403580(int n);                  /* 0x403580 */
 void obj_403e40(int n);                  /* 0x403e40 */
 void obj_403fd0(int n);                  /* 0x403fd0 */
 void obj_404250(int n);                  /* 0x404250 */
-void obj_404c60(int n);                  /* 0x404c60 */
+void obj_water(int n);                  /* 0x404c60 */
 void obj_404f50(int n);                  /* 0x404f50 */
 void object_free_404fc0(int n);          /* 0x404fc0 */
 void obj_404fd0(int n);                  /* 0x404fd0 */
@@ -91,7 +91,7 @@ void event_info_setup(void)
     o->anim_set = 19;
 
     o = &event_info[46];
-    o->behavior = obj_404c60;
+    o->behavior = obj_water;
     o->kind = 8;
     o->field_3d = 1;
     o->anim_set = 24;

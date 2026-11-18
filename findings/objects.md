@@ -74,6 +74,18 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
 - LIKELY (code 0x4059f0): event 50 calls 0x4166b0(x, y) every
   `param0 * 70` ticks (at least 70), phase `param1 * 7`.
 
+- STRONGLY SUPPORTED (code 0x404c60, its log string "Water met ID %i
+  bestaat al", Dutch for "water with ID %i already exists"): event 46 is
+  water. Tile parameters: id (6 bits), width and depth in units of 32
+  pixels (5 bits each), two flags; the first flag fills it at the start.
+  `water_ids` 0x4d7d20 maps an id to its object, so other objects can
+  address water by id. The surface bobs on the sine table 0x448030 driven
+  by `game_ticks` 0x4b11c0; player fields 0x138/0x13c hold the water
+  object the player is in / at (sound 0x16 on entering). Port: obj_water,
+  a near miss (QUESTIONS.md 7).
+- The developers' own messages are in Dutch (the water log above), so
+  untranslated Dutch strings in the binary are the game's, not JJ2's.
+
 ## Traps
 
 - Matching object code: whether the game indexes `objects[n].f` or takes

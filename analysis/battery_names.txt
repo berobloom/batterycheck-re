@@ -279,7 +279,7 @@
 0x4b00e0 object_count                 # LIKELY: loop bound over objects from index 1
 0x4dac4c event_value_4dac4c           # SPECULATIVE: set from event_param(...,0,8) by 0x404f50
 0x4c5420 event_value_4c5420           # SPECULATIVE: set from event_param(...,8,8) by 0x404f50
-0x404c60 obj_404c60                   # LIKELY: an object behaviour; object_box_at looks for objects with it
+0x404c60 obj_water                    # STRONGLY SUPPORTED: behaviour of event 46; logs "Water met ID %i bestaat al"; a box of width 0x54, depth 0x58
 0x418f90 sound_loop                   # SPECULATIVE: (x, y, sample, volume, ?, channel) -> channel
 0x401da0 object_box_at                # code by byte match (src/check.sh)
 0x401ee0 obj_sound_near               # code by byte match (src/check.sh)
@@ -320,3 +320,9 @@
 0x4c1408 object_4c1408                # SPECULATIVE: an object index that obj_403090 triggers
 0x41fcd0 fn_41fcd0                    # SPECULATIVE: returns a value whose bit 7 picks a frame (a timer?)
 0x409880 fn_409880                    # SPECULATIVE: (player, 7, 0) from obj_403fd0
+0x4b11c0 game_ticks                   # LIKELY: drives the water's sine wave and every-8-ticks events
+0x448030 sine                         # LIKELY: 1024 ints, amplitude 0x10000-ish (water surface /8192)
+0x4d8388 flag_4d8388                  # SPECULATIVE
+0x4d7d20 water_ids                    # STRONGLY SUPPORTED: short per water id -> object index ("bestaat al" check)
+0x40e210 fn_40e210                    # SPECULATIVE: (x, y, 4, 4, object, 0) each tick by visible water (draws it?)
+0x416780 water_bubble                 # SPECULATIVE: (x, y, water id) at a random x on the surface every 8 ticks

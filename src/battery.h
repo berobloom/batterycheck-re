@@ -30,7 +30,8 @@ typedef struct Object {                 /* 0x80 bytes */
     int xspeed;                         /* 0x54; width in pixels for obj_404c60 */
     int yspeed;                         /* 0x58 */
     int field_5c;                       /* 0x5c */
-    char pad_60[0x68 - 0x60];
+    int field_60;                       /* 0x60 */
+    int field_64;                       /* 0x64: water: the surface y at rest */
     int field_68;                       /* 0x68: height in pixels for obj_404c60 */
     int field_6c;                       /* 0x6c */
     char pad_70[0x78 - 0x70];

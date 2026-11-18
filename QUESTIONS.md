@@ -32,6 +32,17 @@ pointer to the finding, and leave it here so the number stays valid.
    compiles and see whether `inflate_blocks_reset` 0x439db0 then matches;
    compare `adler32` 0x42b790's `& 0xffff` with other 1.0.x releases.
 
+7. Why do some behaviours keep 0 in a callee-saved register (`xor ebx, ebx`
+   at the top, then `push ebx`, `cmp ..., ebx`, `mov [..], ebx` for every
+   0) when our source gets `push 0` / `test`? Seen in obj_water 0x404c60
+   (ebx), obj_405310 0x405310 (ebp), and the large 0x401f50, 0x404250; our
+   output leaves that register unused, so it is not register pressure.
+   Ruled out (same or worse): `/O1`, `/Ox /Os`, `/Ogisyb1 /Gs`, `/G5`,
+   `/GB`, `/Oy-`, `/Oa`, `/Ow`, `/Ob0`, `/Ob2`, `/Op`, the pre-SP3 compiler,
+   a local `zero` variable (constant-propagated away). Settle: find a
+   small function in the game with the pattern, then vary its source in
+   isolation (loops, `register`, 0 through a parameter or global).
+
 ## Hypotheses
 
 - CONFIRMED (was LIKELY): the C was compiled with Visual C++ 5.0 SP3:
