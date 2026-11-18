@@ -81,12 +81,13 @@ it can be copied back into DREA.
   lands at the end: a case ending in the same store as the default was
   tail-merged with it; the order of that case's last two stores decides
   (obj_4056e0: `state = 0x1c; y = ...`, not the reverse).
-- A value kept across a call (`d = event_difficulty(..); o->f = d + event_param(..)`)
-  goes to a callee-saved register if it is a local, to a stack slot if it is a
-  temporary of one expression. Which one the game did shows in the code: ebx
-  holding it = a local (0x405310); `push ecx` and [esp+N] = the inline
-  expression (0x4061c0). A local there can also push the zero register from
-  ebx to ebp.
+- A value kept across a call (`event_difficulty(..) + event_param(..)`): a
+  temporary of one expression lives only for that expression, so it gets a
+  stack slot (`push ecx`, 0x4061c0) or a callee-saved register that a later
+  variable reuses (ebx = the sum, then pointer b: 0x405100). A local `d`
+  keeps its register for the whole function and pushes other variables to
+  other registers. A register that holds the value and nothing else later
+  points to a local (0x405310, 0x406d40).
 - `xor ebx, ebx` (or ebp) at the top and that register used for every 0: VC5 does this
   past a count of zero uses. If ours stays below it, the original had more zeros
   (QUESTIONS.md 7, open); every other difference in such a function is downstream.

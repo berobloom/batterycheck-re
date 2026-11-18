@@ -141,6 +141,14 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   then sets `flags_4b11e0[id]` = 0xff every tick and loops frames 1..5 of
   anim set 3 + 1 (a flag waving). Gap: who writes 0x4d7ee0 and the
   trigger bytes; whether 0x4/0x8 is used on death.
+- STRONGLY SUPPORTED (code 0x405100, matched; its error string "pomp at
+  %i,%i heeft 2x zelfde water id", "pump at %i,%i has the same water id
+  twice"): events 37 and 41 are a pump between two waters (ids: 6 bits
+  each after the trigger id). Its trigger byte changing flips both waters'
+  fill flag (water field 0x5c); then every tick each water level (0x6c)
+  moves one step to 0 or to its depth (0x58), with looping sound 0x39 at
+  the pump and 0x3a at each water still moving, until both are done. It
+  also counts `flags_4b11e0[id]` down by one per tick.
 - The developers' own messages are in Dutch (the water log above), so
   untranslated Dutch strings in the binary are the game's, not JJ2's.
 

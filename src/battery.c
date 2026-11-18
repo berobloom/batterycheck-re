@@ -1913,3 +1913,79 @@ void obj_406d40(int n)
         }
     }
 }
+
+/* 0x405100 (events 37, 41): a pump between two water objects, ids from its
+ * tile (6 bits each). Its trigger byte changing flips both waters' fill
+ * flag (field_5c); then each tick each water level (field_6c) moves one
+ * step towards empty or full (yspeed), with looping sounds 0x39 (pump) and
+ * 0x3a (each water still moving), until both are done. */
+void obj_405100(int n)
+{
+    Object *o;
+    Object *a;
+    Object *b;
+    int tx;
+    int ty;
+    int done_a;
+    int done_b;
+
+    o = &objects[n];
+    if (o->state == 0) {
+        tx = o->x / 0x200000;
+        ty = o->y / 0x200000;
+        o->field_50 = event_difficulty(tx, ty) + event_param(tx, ty, 0, 6);
+        o->xspeed = event_param(tx, ty, 6, 6);
+        o->yspeed = event_param(tx, ty, 12, 6);
+        if (o->xspeed == o->yspeed)
+            error_dialog("pomp at %i,%i heeft 2x zelfde water id", tx, ty);
+        o->state = 0x1c;
+        o->field_60 = triggers_4d7dc0[o->field_50];
+        o->field_64 = 0;
+    }
+    a = &objects[(unsigned short)water_ids[o->xspeed]];
+    b = &objects[(unsigned short)water_ids[o->yspeed]];
+    if (triggers_4d7dc0[o->field_50] != o->field_60) {
+        a->field_5c = !a->field_5c;
+        b->field_5c = !b->field_5c;
+        o->field_60 = triggers_4d7dc0[o->field_50];
+        o->field_64 = 0x80;
+    }
+    if (flags_4b11e0[o->field_50] > 0)
+        flags_4b11e0[o->field_50]--;
+    if (o->field_64 > 0) {
+        done_a = 0;
+        done_b = 0;
+        if (a->field_5c == 0) {
+            if (a->field_6c > 0)
+                a->field_6c--;
+            else
+                done_a = 1;
+        } else {
+            if (a->field_6c < a->yspeed)
+                a->field_6c++;
+            else
+                done_a = 1;
+        }
+        if (b->field_5c == 0) {
+            if (b->field_6c > 0)
+                b->field_6c--;
+            else
+                done_b = 1;
+        } else {
+            if (b->field_6c < b->yspeed)
+                b->field_6c++;
+            else
+                done_b = 1;
+        }
+        if (done_a && done_b)
+            o->field_64 = 0;
+        else {
+            o->field_64 = 1;
+            o->sound_channel = sound_loop(o->x, o->y, 0x39, 0x80, 0, o->sound_channel);
+        }
+        if (!done_a)
+            a->sound_channel = sound_loop(a->x, a->y, 0x3a, 0x80, 0, a->sound_channel);
+        if (!done_b)
+            b->sound_channel = sound_loop(b->x, b->y, 0x3a, 0x80, 0, b->sound_channel);
+    }
+}
