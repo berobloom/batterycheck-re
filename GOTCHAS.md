@@ -77,6 +77,10 @@ it can be copied back into DREA.
   (`j = (u8)(i + 4); ... rnd_index = j; table[j] ^= r`): re-reading
   rnd_index matched four functions but put the index in esi instead of ecx
   in 0x405890.
+- A `switch` whose default sits right after the compare chain while ours
+  lands at the end: a case ending in the same store as the default was
+  tail-merged with it; the order of that case's last two stores decides
+  (obj_4056e0: `state = 0x1c; y = ...`, not the reverse).
 - A value kept across a call (`d = event_difficulty(..); o->f = d + event_param(..)`)
   goes to a callee-saved register if it is a local, to a stack slot if it is a
   temporary of one expression. Which one the game did shows in the code: ebx

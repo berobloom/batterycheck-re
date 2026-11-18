@@ -40,7 +40,8 @@ typedef struct Player {                 /* 0x1e0 bytes */
     int near_water;                     /* 0x13c: the water object the player is at */
     int field_140;                      /* 0x140: 15 at reset */
     int field_144;                      /* 0x144 */
-    char pad_148[0x154 - 0x148];
+    int batteries;                      /* 0x148: handed in at obj_4056e0 (name SPECULATIVE) */
+    char pad_14c[0x154 - 0x14c];
     int field_154;                      /* 0x154 */
     int station;                        /* 0x158: the obj_403fd0 last used */
     char pad_15c[0x160 - 0x15c];
@@ -1804,4 +1805,62 @@ void obj_406530(int n)
     }
     sprite_draw(o->x, o->y, 3, 0, 9, 0, anims[o->anim].frames[2]);
     fn_40b800(n, o->x - 20*65536, o->y, 0x28, 0x10, 2);
+}
+
+/* 0x4056e0 (event 53): a collection point. Idle (0x1c): animates; when
+ * player 0 is within 64 pixels and holds any 0x148 (batteries?), state 0x10:
+ * every 32 ticks takes one, spawns event 0x43 at the player, and every third
+ * one event 0x3e; back to idle when none are left. */
+void obj_4056e0(int n)
+{
+    Object *o;
+
+    o = &objects[n];
+    switch (o->state) {
+    case 0x1c:
+        o->anim = anim_sets[0xa];
+        if ((game_ticks & 7) == 0)
+            o->anim_frame++;
+        if (o->anim_frame >= anims[o->anim].count)
+            o->anim_frame = 0;
+        o->frame = anims[o->anim].frames[o->anim_frame];
+        sprite_draw(o->x, o->y, 3, 0, 0, 0, o->frame);
+        if (players[0].batteries > 0 && object_nearest_player(n, 0x1000) == 0) {
+            o->state = 0x10;
+            o->field_50 = 0;
+        }
+        break;
+    case 0x10:
+        if ((o->counter & 0x1f) == 0) {
+            if (players[0].batteries > 0) {
+                players[0].batteries--;
+                o->field_50++;
+            }
+            if (players[0].batteries <= 0) {
+                players[0].batteries = 0;
+                o->state = 0x1c;
+            }
+            object_create(players[0].x, players[0].y, 0x43, n);
+            if (o->field_50 == 3) {
+                o->field_50 = 0;
+                object_create(players[0].x, players[0].y, 0x3e, 0);
+            }
+        }
+        o->counter++;
+        o->anim = anim_sets[0xa] + 1;
+        if ((o->counter & 7) == 0)
+            o->anim_frame++;
+        if (o->anim_frame >= anims[o->anim].count)
+            o->anim_frame = 0;
+        o->frame = anims[o->anim].frames[o->anim_frame];
+        sprite_draw(o->x, o->y, 3, 0, 0, 0, o->frame);
+        break;
+    case 0:
+        o->state = 0x1c;
+        o->y = o->y0 - 20*65536;
+        break;
+    default:
+        o->state = 0x1c;
+        break;
+    }
 }

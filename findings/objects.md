@@ -122,6 +122,16 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   resting (state 0x1c). Sprite: anim set 0xc, frame 1 drawn in 15 of
   every 32 ticks (a blinking light?), frame 2 on layer 9;
   0x40b800(n, x - 20 px, y, 0x28, 0x10, 2).
+- LIKELY (code 0x4056e0, matched): event 53 is a collection point (in a
+  battery-recycling game, presumably the recycling bin; SPECULATIVE until
+  seen). Idle (0x1c): animates anim set 0xa. When player field 0x148 is
+  above 0 and `object_nearest_player(n, 0x1000)` returns player 0 (within
+  64 pixels), state 0x10: every 32 ticks it takes one from 0x148 and
+  spawns event 67 at the player with itself as creator (obj_4055d0 flies
+  to its creator: the item flies into the bin); every third one it also
+  spawns event 62 (a kind-5 pickup, obj_406f10: a reward). Back to idle
+  when 0x148 reaches 0. Player 0x148 is named `batteries` on that reading
+  (SPECULATIVE; check by watching it under the harness).
 - The developers' own messages are in Dutch (the water log above), so
   untranslated Dutch strings in the binary are the game's, not JJ2's.
 
