@@ -1,6 +1,6 @@
 # Objects
 
-Status: OPEN (the behaviour table, the meaning of most fields, which object is which)
+Status: OPEN (filling event_info: who writes the templates; field meanings; which object is which)
 
 ## Summary
 
@@ -19,6 +19,16 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   0x404c60; 0x4097c0 object_free stores 0 there): field 0x00 is the
   behaviour function pointer and 0 marks a free record. No caller of it
   is matched yet. Port: `Object.behavior`, `src/battery.c`.
+- STRONGLY SUPPORTED (code 0x4096e0, `rep movsd` of 0x20 dwords from
+  0x4d83a0 + event*0x80): every event id has a whole template object in
+  `event_info`; creating an object copies the template, then sets x, y
+  (also into 0x04/0x08, the start position) and 0x30 the creator (0x4000
+  when an event tile spawned it, event_spawn 0x408a30). So an object's
+  behaviour comes from its event id's template. Port: `object_create`,
+  a near miss (control flow of the free-record search).
+- CONFIRMED (code 0x409650, matched): once a tick the game recounts
+  `object_count` as the highest live index + 1, then for each live object
+  calls 0x4095a0(i) and, if the record is still live, its behaviour(i).
 - CONFIRMED (code 0x4097c0): freeing lowers `object_first_free` (0x4b00e8)
   to the freed index, so allocation starts its search there.
 - STRONGLY SUPPORTED (code 0x4055d0, 0x401ee0, 0x408da0): 0x0c x and 0x10 y

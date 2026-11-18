@@ -136,9 +136,9 @@
 0x408890 error_fixable                # CONFIRMED (byte match) for the code: "Please solve this problem and restart" advice; used for "Could not set video mode" (0x40edb0)
 0x4088d0 error_internal               # CONFIRMED (byte match) for the code: "This is an internal error" advice
 0x420d00 log_printf                   # CONFIRMED (runtime): printf-style, writes battery.log under a mutex; "InitEvents %i %i" from 0x408ad0 appears in captures/first-boot.log
-0x4096e0 object_create                # LIKELY: (x, y in 16.16 at the cell centre, event, 0x4000) from event_spawn
+0x4096e0 object_create                # STRONGLY SUPPORTED: (x, y, event, creator) copies event_info[event], sets position, returns the index (near miss in src)
 0x4c55e0 players                      # LIKELY: 0x1e0-byte records indexed by the player number (events_init, 0x4094b0 clears one)
-0x4d83a0 event_info                   # LIKELY: 0x80 bytes per event id; field 0 nonzero = the event spawns an object
+0x4d83a0 event_info                   # STRONGLY SUPPORTED: one 0x80-byte template Object per event id; object_create copies it whole (0x40977e)
 0x408a30 event_spawn                  # code by byte match (see src/check.sh); meaning LIKELY
 0x408ad0 events_init                  # code by byte match (see src/check.sh); logs "InitEvents w h"
 0x4b11dc objects                      # LIKELY: pointer to 0x80-byte object records (object_nearest_player)
@@ -284,3 +284,6 @@
 0x401da0 object_box_at                # code by byte match (src/check.sh)
 0x401ee0 obj_sound_near               # code by byte match (src/check.sh)
 0x404f50 obj_404f50                   # code by byte match (src/check.sh)
+0x4b00e4 object_max                   # STRONGLY SUPPORTED: bound of both free-record searches in object_create
+0x4095a0 object_pre_update            # SPECULATIVE: called for each live object before its behaviour (0x409650)
+0x409650 objects_update               # code by byte match (src/check.sh): recount, then call each behaviour

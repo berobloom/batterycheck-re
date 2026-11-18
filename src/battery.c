@@ -38,14 +38,15 @@ typedef struct Player {                 /* 0x1e0 bytes */
 
 typedef struct Object {                 /* 0x80 bytes */
     void (*behavior)(int n);            /* 0x00: called each tick; 0 = free slot */
-    char pad_04[0xc - 0x4];
+    int x0;                             /* 0x04: x where it was created */
+    int y0;                             /* 0x08 */
     int x;                              /* 0x0c: 16.16 pixels */
     int y;                              /* 0x10 */
     char pad_14[0x24 - 0x14];
     int counter;                        /* 0x24: ticks in this state */
     int frame;                          /* 0x28: sprite frame drawn */
     char pad_2c[0x30 - 0x2c];
-    int target;                         /* 0x30: an object index */
+    int creator;                        /* 0x30: the creating object's index; 0x4000 from an event */
     unsigned short anim;                /* 0x34: index into anims */
     char pad_36[0x3c - 0x36];
     char anim_frame;                    /* 0x3c: frame within the animation */
@@ -133,16 +134,10 @@ typedef struct Slot {                   /* 0x20 bytes, 512 of them at 0x4c1420 *
     char pad_15[0x20 - 0x15];
 } Slot;
 
-typedef struct EventInfo {              /* 0x80 bytes, one per event id */
-    int has_object;                     /* 0x00: nonzero: the event spawns an object */
-    char pad_04[0x7c];
-} EventInfo;
-
 /* ---- functions not written yet (addresses: analysis/battery_names.txt) */
 
 void error_dialog(const char *fmt, ...);        /* 0x41fa50 */
 void log_printf(const char *fmt, ...);          /* 0x420d00 */
-void object_create(int x, int y, int event, int flags);  /* 0x4096e0 */
 void window_update_title(HWND hwnd, void *state);       /* 0x42bbb0 */
 void *mem_alloc(int tag, unsigned int size);            /* 0x42a3c0 */
 void mem_free_tagged(int tag, void *p, int flag);       /* 0x42a4a0 */
@@ -174,6 +169,8 @@ void fn_40af90(int n);                                  /* 0x40af90 */
 void fn_409f00(int n);                                  /* 0x409f00 */
 void sound_play(int x, int y, int sample, int volume, int a); /* 0x418ea0 */
 void sprite_draw(int x, int y, int layer, int dir, int a, int b, int frame); /* 0x40e080 */
+int object_create(int x, int y, int event, int creator); /* 0x4096e0 */
+void object_pre_update(int n);                          /* 0x4095a0 */
 void obj_404c60(int n);                                 /* 0x404c60 */
 unsigned char sound_loop(int x, int y, int sample, int volume, int a, int channel); /* 0x418f90 */
 int fps_get(void);                                      /* 0x4271d0 */
@@ -195,8 +192,9 @@ extern int event_map_width;             /* 0x4d82ec */
 extern int event_map_height;            /* 0x4d82f0 */
 extern unsigned int **event_map_rows;   /* 0x470f74: one row pointer per y */
 extern Player players[];                /* 0x4c55e0 */
-extern EventInfo event_info[];          /* 0x4d83a0 */
+extern Object event_info[];             /* 0x4d83a0: one template object per event id */
 extern Object *objects;                 /* 0x4b11dc */
+extern int object_max;                  /* 0x4b00e4: records in objects */
 extern int object_count;                /* 0x4b00e0: objects in use go up to this index */
 extern int event_value_4dac4c;          /* 0x4dac4c */
 extern int event_value_4c5420;          /* 0x4c5420 */
@@ -393,7 +391,7 @@ void event_spawn(unsigned int x, unsigned int y)
                 object_create((x << 21) + 0xf0000, (y << 21) + 0xf0000, event, 0x4000);
                 event_set(x, y, word | 0x800);
             }
-        } else if (event >= 32 && !(word & 0x800) && event_info[event].has_object) {
+        } else if (event >= 32 && !(word & 0x800) && event_info[event].behavior) {
             object_create((x << 21) + 0xf0000, (y << 21) + 0xf0000, event, 0x4000);
             event_set(x, y, word | 0x800);
         }
@@ -1003,8 +1001,8 @@ void obj_4055d0(int n)
     o = &objects[n];
     if (o->state == 0) {
         o->state = 8;
-        o->xspeed = (objects[o->target].x - o->x + 0x500000) / 64;
-        o->yspeed = (objects[o->target].y - o->y) / 64;
+        o->xspeed = (objects[o->creator].x - o->x + 0x500000) / 64;
+        o->yspeed = (objects[o->creator].y - o->y) / 64;
     }
     if (o->state == 8) {
         o->counter++;
@@ -1155,4 +1153,69 @@ void obj_404f50(int n)
     event_value_4dac4c = event_param(tx, ty, 0, 8);
     event_value_4c5420 = event_param(tx, ty, 8, 8);
     object_free(n);
+}
+
+/* 0x4096e0: a new object from event's template at (x, y); its index, 0 when full.
+ * The search starts at object_first_free, then wraps to 1.
+ * differs: 28 rows, control flow of the first search - the game tests
+ * objects[n] once, then re-tests i < object_max and runs the loop from the
+ * same i; "n >= max" sets i = max (as slots_advance 0x4160b0 does). Forms
+ * tried: plain loop, fast path in if/else, && condition, goto, n++ - none
+ * closer. */
+int object_create(int x, int y, int event, int creator)
+{
+    int i;
+    int n;
+    Object *o;
+
+    n = object_first_free;
+    if (n < object_max) {
+        i = n;
+        if (!objects[n].behavior)
+            object_first_free = n + 1;
+        else
+            for (; i < object_max; i++)
+                if (!objects[i].behavior) {
+                    object_first_free = i + 1;
+                    break;
+                }
+    } else
+        i = object_max;
+    if (i >= object_max) {
+        for (i = 1; i < object_max; i++)
+            if (!objects[i].behavior) {
+                object_first_free = i + 1;
+                goto found;
+            }
+        return 0;
+    }
+found:
+    o = &objects[i];
+    *o = event_info[event];
+    o->x = x;
+    o->x0 = x;
+    o->y = y;
+    o->y0 = y;
+    o->creator = creator;
+    if (i >= object_count)
+        object_count = i + 1;
+    return i;
+}
+
+/* 0x409650: once a tick: recount, then run every object */
+void objects_update(void)
+{
+    int i;
+
+    object_count = 0;
+    for (i = 1; i < object_max; i++)
+        if (objects[i].behavior)
+            object_count = i;
+    object_count++;
+    for (i = 1; i < object_count; i++)
+        if (objects[i].behavior) {
+            object_pre_update(i);
+            if (objects[i].behavior)
+                objects[i].behavior(i);
+        }
 }
