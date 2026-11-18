@@ -95,6 +95,8 @@ it can be copied back into DREA.
   moved two other variables: 36 rows; written twice, VC5's CSE gave the
   game's code exactly (0x405aa0). When registers of unrelated variables
   differ, try removing a small local before reordering declarations.
+- `(a + K) << 7` was distributed by VC5 into `(a << 7) + (K << 7)`; the
+  game kept the sum: write `(a + K) * 128` (0x406890).
 - A value stored to a field in several branches and then used once
   (`frame = ...` in each branch, `o->frame = frame` after) gives other
   registers than storing `o->frame` in each branch: 69 rows to 6

@@ -229,6 +229,23 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   for 15 of every 32 ticks (a blinking light), raises player byte 0x3c to
   phase * 3 / 200 (up to 5) instead of phase / 100, and is a 50 x 120 px
   platform at (x - 22, y - 20).
+- LIKELY (code 0x406890, near miss of registers): event 33 is a charging
+  point. Parameters: id (6 bits, plus the difficulty), direction (1 bit).
+  It registers in id_objects[id] and sits 11 px below its tile. Its level
+  is flags_4b11e0[id] (0..255; 0 at creation), which drops by one every 4
+  ticks. At rest it draws a base (anim set 3, frame 0), a lamp 16 px
+  behind it and 31 px up (anim set 13 + 4 when empty, + 6 when not, + 0x3f
+  while object_4c1408 is set), and, while the level is above 0, an
+  animation (frames 18-23) that runs faster the higher the level and frame
+  24 as a bar cut to (256 - level) / 256 of its height (Frame.height,
+  0x481f82). State 0x10 is set from outside (not by this code): its
+  counter runs anim set 3 frames 0-16 (one per 2 ticks); at 34 ticks the
+  level becomes 255, trigger id is stepped and the state becomes 8, in
+  which a sprite (anim set 13 + 4, then + 3, then + 2 animated by
+  frame_count) flies from the lamp towards player 0 (1/54 of the distance
+  per tick, times the tick) on a sine arc, with sound 0x20 at tick 4; after
+  54 ticks it is back at rest. SPECULATIVE: the player charges here and the
+  energy flies to them. Gap: who sets state 0x10 and the level's effect.
 
 ## Traps
 

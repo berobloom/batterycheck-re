@@ -20,17 +20,17 @@ keep a session diary here.
   Named by byte match: 107 CRT functions, 17 zlib functions.
 - Decompilation: `src/*.c` (each file one translation unit, types in
   `src/battery.h`, per-file options by a `/* cflags: */` line), checked by
-  `src/check.sh`. **102 of 112 game functions match**, including the event
+  `src/check.sh`. **102 of 113 game functions match**, including the event
   template table `event_info_setup` 0x407170 (`/Od /Oi`), the object loop
   `objects_update`, and behaviours 0x4055d0, 0x401e10, 0x401ee0, 0x404f50,
   0x4059f0, 0x403090, 0x4061c0, 0x404fd0, 0x406530, 0x4056e0, 0x406d40, 0x405100, 0x403310, 0x403e40, 0x405aa0 (conveyor belt). Near misses: `event_param` 0x408950 (9 rows,
   registers), `object_create` 0x4096e0 (28 rows, search control flow),
   obj_403fd0 (third inlined rnd), obj_405310 (34 rows, registers),
   obj_water 0x404c60 (60 rows, one zero short: QUESTIONS 7), obj_405890 (6
-  rows, registers), obj_402db0 (7 rows, two registers swapped), obj_406f10 (103 rows, registers; pickups), obj_4029f0 (2 rows, operand order; a moving platform), obj_405db0 (5 rows, one register; the same platform, longer). placesweep.py on the older near misses (2026-11-18): no position
+  rows, registers), obj_402db0 (7 rows, two registers swapped), obj_406f10 (103 rows, registers; pickups), obj_4029f0 (2 rows, operand order; a moving platform), obj_405db0 (5 rows, one register; the same platform, longer), obj_406890 (22 rows, registers; a charger). placesweep.py on the older near misses (2026-11-18): no position
   changes event_param, object_create, obj_402db0, obj_403fd0, obj_405310 or
   obj_water (30 positions each); obj_405890 cannot move (its externs).
-  Next: the 4 unwritten behaviours named `obj_*` in analysis/battery_names.txt;
+  Next: the 3 unwritten behaviours named `obj_*` in analysis/battery_names.txt;
   `tools/vc5/todo.py -d ADDR` shows one.
 - Hybrid build: `tools/vc5/hybrid.py` puts every written function (100
   matched, 7 near misses) into a `.hybrid` section of the original exe and

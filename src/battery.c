@@ -125,7 +125,8 @@ typedef struct VideoMode {              /* 0x38 bytes */
 
 typedef struct Frame {                  /* 0x18 bytes, at 0x481f80 */
     unsigned short width;               /* 0x0: passed as a width by obj_404fd0 */
-    char pad_2[0x18 - 2];
+    unsigned short height;              /* 0x2 (obj_406890) */
+    char pad_4[0x18 - 4];
 } Frame;
 
 typedef struct Slot {                   /* 0x20 bytes, 512 of them at 0x4c1420 */
@@ -2552,3 +2553,118 @@ void obj_405aa0(int n)
 
 
 
+
+/* 0x406890: event 33, a charger. Parameters: id (6 bits, + the
+ * difficulty), direction (1 bit). It registers in id_objects[id]. Its
+ * level is flags_4b11e0[id], which drops by one every 4 ticks. In its rest
+ * state it draws its base (anim set 3), a lamp (anim set 13 + 4 when
+ * empty, else + 6, or + 0x3f while object_4c1408 is set), and while
+ * charged an animation running faster the higher the level and a bar of
+ * frame 24 cut to (256 - level) / 256 of its height. State 0x10 (set from
+ * outside) runs 34 ticks of an animation, then fills the level (0xff),
+ * steps trigger id and goes to state 8; in state 8 something (anim set 13
+ * + 4, 3 or 2) flies from it towards player 0 on a sine arc over 54 ticks,
+ * with sound 0x20 at tick 4, then it is back at rest.
+ * differs: 22 rows, registers in two draws: in the counter >= 0x22 branch
+ * the game loads o->x before the direction for the lamp's x (so both
+ * branches end in `push ecx` and share the call), and in the last draw it
+ * loads the frame before the other arguments. From 24: (sine + 0x3e00) *
+ * 128, not << 7 (VC5 distributes the shift). Not moved by: 7 spellings of
+ * the lamp's x, a ternary or a frame local there, i as int, a frame local
+ * in the last draw, the declaration count, 30 positions (placesweep). */
+void obj_406890(int n)
+{
+    extern unsigned int frame_count;    /* 0x4d58e8: one per frame drawn */
+    Object *o;
+    int tx;
+    int ty;
+    int v;
+    int a;
+    int f;
+    int t;
+    int x;
+    int y;
+    unsigned int i;
+
+    o = &objects[n];
+    if (o->state == 0) {
+        tx = o->x / (32*65536);
+        ty = o->y / (32*65536);
+        o->field_50 = event_difficulty(tx, ty) + event_param(tx, ty, 0, 6);
+        o->direction = event_param(tx, ty, 6, 1) * 2 - 1;
+        id_objects[o->field_50] = n;
+        flags_4b11e0[o->field_50] = 0;
+        o->y += 11*65536;
+        o->state = 0x1c;
+        o->field_3e = 0;
+    }
+    if (flags_4b11e0[o->field_50] > 0 && (game_ticks & 3) == 0)
+        flags_4b11e0[o->field_50]--;
+    v = flags_4b11e0[o->field_50];
+    if (o->state == 0x10 && o->counter >= 0x22) {
+        flags_4b11e0[o->field_50] = 0xff;
+        triggers_4d7dc0[o->field_50]++;
+        o->state = 8;
+    }
+    if (o->state != 8 && o->state != 0x10) {
+        o->anim = anim_sets[3];
+        o->frame = anims[o->anim].frames[0];
+        sprite_draw(o->x, o->y, 3, o->direction, 0, 0, o->frame);
+        if (v <= 0)
+            a = anim_sets[13] + 4;
+        else if (object_4c1408)
+            a = anim_sets[13] + 0x3f;
+        else
+            a = anim_sets[13] + 6;
+        sprite_draw(o->x - (o->direction << 20), o->y - 31*65536, 3, 0, 0, 0, anims[a].frames[0]);
+        if (v > 0 && flag_4d8388 == 0) {
+            sprite_draw(o->x, o->y, 3, o->direction, 0, 0,
+                        anims[o->anim].frames[(unsigned)(game_ticks << 9) / (0x1100 - v * 16) % 6 + 18]);
+            f = anims[o->anim].frames[24];
+            sprite_draw(o->x, o->y, 3, o->direction, 8, frames_481f80[f].height * (256 - v) / 256, f);
+        }
+        return;
+    }
+    if (o->counter < 0) {
+        o->anim = anim_sets[3];
+        o->frame = anims[o->anim].frames[0];
+        sprite_draw(o->x, o->y, 3, o->direction, 0, 0, o->frame);
+        sprite_draw(o->x - (o->direction << 20), o->y - 31*65536, 3, 0, 0, 0, anims[anim_sets[13] + 4].frames[0]);
+    } else {
+        if (o->counter < 0x22) {
+            o->anim = anim_sets[3];
+            o->frame = anims[o->anim].frames[o->counter / 2];
+            sprite_draw(o->x, o->y, 3, o->direction, 0, 0, o->frame);
+        } else {
+            o->anim = anim_sets[3];
+            o->frame = anims[o->anim].frames[0];
+            sprite_draw(o->x, o->y, 3, o->direction, 0, 0, o->frame);
+            if (object_4c1408)
+                a = anim_sets[13] + 0x3f;
+            else
+                a = anim_sets[13] + 6;
+            sprite_draw(o->x - (o->direction << 20), o->y - 31*65536, 3, 0, 0, 0, anims[a].frames[0]);
+        }
+        t = o->counter;
+        x = o->x - (o->direction << 20);
+        x += (players[0].x - x) * t / 54;
+        y = o->y - (sine[((t << 9) / 64) & 0x3ff] + 0x3e00) * 128;
+        if (t < 4) {
+            a = anim_sets[13] + 4;
+            i = 0;
+        } else if (t < 16) {
+            a = anim_sets[13] + 3;
+            i = frame_count % anims[a].count;
+        } else {
+            a = anim_sets[13] + 2;
+            i = (frame_count >> 2) % anims[a].count;
+        }
+        sprite_draw(x, y, 3, o->direction, 0, 0, anims[a].frames[i]);
+    }
+    if (++o->counter == 4)
+        sound_play(0, 0, 0x20, 0, 0);
+    if (o->counter >= 0x36) {
+        o->counter = 0;
+        o->state = 0x1c;
+    }
+}
