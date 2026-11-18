@@ -292,6 +292,17 @@ def main():
                                               sub_of.get(n, 'unsorted'), st))
     w('')
     open(out, 'w').write('\n'.join(L))
+    readme = os.path.join(ROOT, 'README.md')
+    r = open(readme).read()
+    m = re.search(r'(<!-- progress: written by tools/progress.py -->\n).*?(<!-- /progress -->)', r, re.S)
+    if m:
+        text = ("**%d of the game's %d functions compile to the original's exact bytes.**\n"
+                "%d more are near misses and %d are not written yet. By size that is %s of\n"
+                "the game's own code: the functions done so far are mostly the small ones.\n"
+                "The C runtime and zlib inside the program match their libraries and are\n"
+                "outside that count.\n") % (done, total, near, total - done - near,
+                                            '%.0f%%' % (100.0 * done_bytes / (GAME_END - GAME_START)))
+        open(readme, 'w').write(r[:m.start()] + m[1] + text + m[2] + r[m.end():])
     os.makedirs(os.path.join(ROOT, 'docs'), exist_ok=True)
     write_html(os.path.join(ROOT, 'docs', 'BATTERYPROGRESS.HTML'), allf, sub_of, order, al, head)
     write_svg(os.path.join(ROOT, 'docs', 'BATTERYPROGRESS.SVG'), done, total)
