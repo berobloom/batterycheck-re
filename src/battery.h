@@ -11,8 +11,8 @@ typedef struct Object {                 /* 0x80 bytes */
     int y;                              /* 0x10 */
     int vx;                             /* 0x14: velocity, 16.16 per tick */
     int vy;                             /* 0x18 */
-    int accel;                          /* 0x1c */
-    char pad_20[0x24 - 0x20];
+    int accel;                          /* 0x1c: x acceleration (obj_4061c0) */
+    int accel_y;                        /* 0x20: y acceleration (obj_406530) */
     int counter;                        /* 0x24: ticks in this state */
     int frame;                          /* 0x28: sprite frame drawn */
     char pad_2c[0x30 - 0x2c];

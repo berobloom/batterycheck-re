@@ -1711,3 +1711,97 @@ void obj_405890(int n)
     if ((i << 21) > y)
         particle_spawn(x, (rnd() & 0x7fd7) * 64 + y);
 }
+
+/* a declaration here keeps VC5's call order in event_difficulty() +
+ * event_param() as the game's (GOTCHAS: declaration count) */
+void obj_406530(int n);
+
+/* 0x406530 (event 38): the vertical twin of event 40, a lift. Same tile
+ * parameters; rides up or down once its trigger byte changes, looping sound
+ * 0xd at a rate of |speed|/32, turns at event 0x27 or 0x407990 80 pixels
+ * ahead, rests (bobbing on the sine table) after the set number of turns. */
+void obj_406530(int n)
+{
+    Object *o;
+    int tx;
+    int ty;
+    int x;
+    int y;
+    int s;
+
+    o = &objects[n];
+    if (o->state == 0) {
+        tx = o->x / 0x200000;
+        ty = o->y / 0x200000;
+        o->field_50 = event_difficulty(tx, ty) + event_param(tx, ty, 0, 6);
+        o->xspeed = event_param(tx, ty, 6, 3);
+        o->yspeed = event_param(tx, ty, 9, 1) * 2 - 1;
+        o->field_5c = event_param(tx, ty, 10, 4) << 16;
+        o->xspeed += event_param(tx, ty, 14, 3) * 8;
+        o->field_6c = o->y;
+        o->field_60 = triggers_4d7dc0[o->field_50];
+        o->vy = 0;
+        o->vx = 0;
+        o->field_70 = 0;
+        o->state = 0x1c;
+    }
+    if (triggers_4d7dc0[o->field_50] != o->field_60) {
+        o->state = 8;
+        o->field_60 = triggers_4d7dc0[o->field_50];
+        o->accel_y = o->yspeed << 11;
+        o->vy = 0;
+        o->field_64 = 0;
+    }
+    if (o->state == 8) {
+        s = sign(o->vy);
+        if (s != sign(o->accel_y))
+            o->vy += o->accel_y * 16;
+        else {
+            o->field_70 = 0;
+            o->vy += o->accel_y;
+        }
+        if (o->vy > o->field_5c)
+            o->vy = o->field_5c;
+        else if (o->vy < -o->field_5c)
+            o->vy = -o->field_5c;
+        o->field_6c += o->vy;
+        o->sound_channel = sound_loop(o->x, o->y, 0xd, 0x80, abs(o->vy) / 32, o->sound_channel);
+        if (o->field_70 == 0) {
+            x = o->x;
+            if (o->vy < 0)
+                y = o->y - 80*65536;
+            else
+                y = o->y + 80*65536;
+            if (event_get(x >> 21, y >> 21) == 0x27 || fn_407990(x, y)) {
+                if (o->vy > 0)
+                    o->accel_y = -abs(o->accel_y);
+                else
+                    o->accel_y = abs(o->accel_y);
+                o->field_70 = 1;
+                if (++o->field_64 >= o->xspeed) {
+                    o->state = 0x1c;
+                    o->field_64 = 0;
+                }
+            }
+        }
+        o->y = o->field_6c;
+    } else if (o->state == 0x1c) {
+        if (o->field_70 && (s = sign(o->vy)) != sign(o->accel_y))
+            o->vy += o->accel_y * 16;
+        else {
+            o->field_70 = 0;
+            o->vy = 0;
+        }
+        o->field_6c += o->vy;
+        o->y = o->field_6c + sine[(game_ticks * 8) & 0x3ff] * 4;
+    }
+    o->anim = anim_sets[0xc];
+    o->frame = anims[o->anim].frames[0];
+    sprite_draw(o->x, o->y, 3, 0, 0, 0, o->frame);
+    if ((unsigned)(game_ticks & 0x1f) < 0xf) {
+        o->frame = anims[o->anim].frames[1];
+        sprite_draw(o->x, o->y, 3, 0, 0, 0, o->frame);
+    }
+    sprite_draw(o->x, o->y, 3, 0, 9, 0, anims[o->anim].frames[2]);
+    fn_40b800(n, o->x - 20*65536, o->y, 0x28, 0x10, 2);
+}

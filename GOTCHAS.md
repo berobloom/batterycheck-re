@@ -68,7 +68,10 @@ it can be copied back into DREA.
   number of declarations before the function (fine with 0, 2-8, 10-12 extra
   `extern`s, wrong with 1 and 9; names do not matter). Declare new globals
   next to the function that first uses them, and run all of `src/check.sh`
-  after any declaration change. Sweep: `.work/q7/sweep.py FUNC ADDR` (no
+  after any declaration change. It repeats with period 8 (obj_4061c0 wrong
+  at +1 and +9, obj_406530 at +0 and +8). When a new function has the
+  calls in the wrong order, a prototype of the function itself right above
+  it (one more declaration) fixes it (obj_406530). Sweep: `.work/q7/sweep.py FUNC ADDR` (no
   other near miss moved, 2026-11-18). [generic VC5]
 - The inline rnd() needs the new index in its own variable
   (`j = (u8)(i + 4); ... rnd_index = j; table[j] ^= r`): re-reading

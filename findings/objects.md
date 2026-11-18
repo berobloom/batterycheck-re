@@ -114,6 +114,14 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   at a random height from there. 0x4165d0 takes a slot unless
   0x407990(x, y) is nonzero (so 0x407990 is probably "solid at"). Gap:
   what reads rain_rate; screen_width 0x4db25c is a guess.
+- LIKELY (code 0x406530, matched): event 38 is the vertical twin of
+  event 40, a lift: the same tile parameters and trigger byte, moving on
+  y (velocity 0x18, acceleration 0x20, rest position 0x6c), looping
+  sound 0xd at a rate of |speed|/32, turning where the tile 80 pixels
+  above or below is event 0x27 or 0x407990 is set. It bobs only while
+  resting (state 0x1c). Sprite: anim set 0xc, frame 1 drawn in 15 of
+  every 32 ticks (a blinking light?), frame 2 on layer 9;
+  0x40b800(n, x - 20 px, y, 0x28, 0x10, 2).
 - The developers' own messages are in Dutch (the water log above), so
   untranslated Dutch strings in the binary are the game's, not JJ2's.
 
