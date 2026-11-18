@@ -329,3 +329,6 @@
 0x4d7dc0 triggers_4d7dc0              # LIKELY: a byte per id; objects act when theirs changes (0x4061c0)
 0x407990 fn_407990                    # SPECULATIVE: (x, y) -> nonzero turns obj_4061c0 around (solid?)
 0x40b800 fn_40b800                    # SPECULATIVE: (object, x, y, 0x2c, 0x10, 2) every tick by obj_4061c0
+0x40dec0 object_draw                  # LIKELY: (n), called once per tick by obj_404fd0 after setting frame; early out on flag_4d8388
+0x40b6b0 object_platform              # SPECULATIVE: (n, width, 0x2c, 2) after drawing; reads player field 0x10c; standing surface?
+0x481f80 frames_481f80                # LIKELY: 0x18-byte entry per sprite frame; u16 at +0 used as a width (0x404fd0)

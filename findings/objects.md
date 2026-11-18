@@ -96,6 +96,14 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   0x2c, 0x10, 2) every tick (SPECULATIVE: makes it a surface the player
   stands on; check under the harness). Gap: the platform reading needs a
   level that has one.
+- LIKELY (code 0x404fd0, matched): event 35 is a raft. Its tile parameter
+  (6 bits) is a water id; through `water_ids` it sits 8 pixels above that
+  water's surface, and while player field 0x160 (`standing_on`) is this
+  object it sinks, speeding up by 0x4000 a tick to at most 4 pixels a
+  tick, never lower than 16 pixels above the water's field 0x64. It calls
+  0x40dec0(n) (draw, LIKELY) and 0x40b6b0(n, frame width, 0x2c, 2), the
+  width from the 0x18-byte frame table 0x481f80; 0x40b6b0 is probably what
+  makes the player stand on it and sets field 0x160 (SPECULATIVE).
 - The developers' own messages are in Dutch (the water log above), so
   untranslated Dutch strings in the binary are the game's, not JJ2's.
 

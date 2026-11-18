@@ -43,7 +43,9 @@ typedef struct Player {                 /* 0x1e0 bytes */
     char pad_148[0x154 - 0x148];
     int field_154;                      /* 0x154 */
     int station;                        /* 0x158: the obj_403fd0 last used */
-    char pad_15c[0x174 - 0x15c];
+    char pad_15c[0x160 - 0x15c];
+    int standing_on;                    /* 0x160: object the player stands on (obj_404fd0) */
+    char pad_164[0x174 - 0x164];
     int field_174;                      /* 0x174 */
     int field_178;                      /* 0x178 */
     char pad_17c[0x1a0 - 0x17c];
@@ -111,6 +113,11 @@ typedef struct VideoMode {              /* 0x38 bytes */
     char pad_1d[0x38 - 0x1d];
 } VideoMode;
 
+typedef struct Frame {                  /* 0x18 bytes, at 0x481f80 */
+    unsigned short width;               /* 0x0: passed as a width by obj_404fd0 */
+    char pad_2[0x18 - 2];
+} Frame;
+
 typedef struct Slot {                   /* 0x20 bytes, 512 of them at 0x4c1420 */
     char pad_00[0x14];
     char used;                          /* 0x14 */
@@ -161,6 +168,8 @@ void fn_40e210(int x, int y, int a, int b, int n, int c); /* 0x40e210 */
 void water_bubble(int x, int y, int id);                /* 0x416780 */
 int fn_407990(int x, int y);                            /* 0x407990 */
 void fn_40b800(int n, int x, int y, int w, int h, int a); /* 0x40b800 */
+void object_draw(int n);                                /* 0x40dec0 */
+void object_platform(int n, int w, int h, int a);       /* 0x40b6b0 */
 void object_pre_update(int n);                          /* 0x4095a0 */
 void obj_water(int n);                                 /* 0x404c60 */
 unsigned char sound_loop(int x, int y, int sample, int volume, int freq, int channel); /* 0x418f90 */
@@ -193,6 +202,7 @@ extern int anim_sets[];                 /* 0x4a7740: first anim index of each se
 extern int game_ticks;                  /* 0x4b11c0 */
 extern int sine[1024];                  /* 0x448030 */
 extern int flag_4d8388;                 /* 0x4d8388 */
+extern Frame frames_481f80[];           /* 0x481f80 */
 extern short water_ids[];               /* 0x4d7d20: object index per water id */
 extern unsigned char triggers_4d7dc0[];  /* 0x4d7dc0 */
 extern int object_max;                  /* 0x4b00e4: records in objects */
@@ -1615,4 +1625,44 @@ void obj_4061c0(int n)
     sprite_draw(o->x, o->y, 3, 0, 0, 0, o->frame);
     sprite_draw(o->x, o->y, 3, 0, 9, 0, anims[o->anim].frames[o->field_68 / 4]);
     fn_40b800(n, o->x - 24*65536, o->y, 0x2c, 0x10, 2);
+}
+
+/* 0x404fd0 (event 35): a raft on the water whose id is its tile parameter;
+ * it sits 8 pixels above that water's surface and sinks (up to 4 pixels a
+ * tick) while the player stands on it, no lower than 16 pixels above the
+ * water's rest level (field_64). */
+void obj_404fd0(int n)
+{
+    Object *o;
+    Object *w;
+
+    o = &objects[n];
+    if (o->state == 0) {
+        o->field_50 = event_param(o->x / 0x200000, o->y / 0x200000, 0, 6);
+        o->field_5c = 0;
+        o->state = 0x1c;
+    }
+    o->anim = anim_sets[7];
+    w = &objects[(unsigned short)water_ids[o->field_50]];
+    o->y = w->y - 8*65536;
+    if (o->y > w->field_64 - 16*65536) {
+        o->field_5c = 0;
+        o->y = w->field_64 - 16*65536;
+    } else {
+        if (players[0].standing_on == n) {
+            if (o->field_5c < 0x40000)
+                o->field_5c += 0x4000;
+            else
+                o->field_5c = 0x40000;
+        } else {
+            if (o->field_5c > 0x4000)
+                o->field_5c -= 0x4000;
+            else
+                o->field_5c = 0;
+        }
+        o->y += o->field_5c;
+    }
+    o->frame = anims[o->anim].frames[0];
+    object_draw(n);
+    object_platform(n, frames_481f80[o->frame].width, 0x2c, 2);
 }
