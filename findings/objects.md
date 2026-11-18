@@ -186,6 +186,20 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   (the HUD has FULL top-left, EMPTY top-right, a head "x 5" bottom-left
   and a battery "x 0" bottom-right: docs/media/binnen.png). Gap: which
   pickup is which; event 69 is not counted in 0x40bd00's switch.
+- CONFIRMED (code 0x405aa0, matched): event 47 is a conveyor belt.
+  Parameters: trigger id (bits 0-5, plus the difficulty), speed (bits
+  6-10, signed), length in middle pieces (bits 11-14), run time in units
+  of 70 ticks (bits 15-19). It sits 7 px above its event tile. When its
+  trigger byte changes it runs for the run time: over the first and the
+  last 128 ticks the speed and the sound's pitch ramp linearly (full speed
+  = the parameter, pitch 22050). The speed turns the belt's animation
+  counter (modulo 6300, a frame per 7 ticks of it, 3 frames); sample 8
+  loops, at the listener (volume 0x40) while player 0 stands on it, else
+  positioned (0x80). Drawn as anim set 2 + 0 (left end, 15 px left of x),
+  + 1 per middle piece (63 px each) and + 2 (right end); it is a platform
+  (fn_40b800) (length + 2) * 64 - 16 px wide and 14 high. While it runs,
+  player 0 standing on it gets speed << 16 in player field 0x174
+  (LIKELY: the push the belt gives; the player code is not read yet).
 
 ## Traps
 

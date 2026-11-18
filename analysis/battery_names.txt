@@ -303,7 +303,7 @@
 0x4056e0 obj_4056e0            # CONFIRMED: behaviour of event 53 (event_info_setup 0x407170)
 0x405890 obj_405890            # CONFIRMED: behaviour of event 54 (event_info_setup 0x407170)
 0x4059f0 obj_4059f0            # CONFIRMED: behaviour of event 50 (event_info_setup 0x407170)
-0x405aa0 obj_405aa0            # CONFIRMED: behaviour of event 47 (event_info_setup 0x407170)
+0x405aa0 obj_405aa0            # CONFIRMED: behaviour of event 47 (event_info_setup 0x407170); a conveyor belt (findings/objects.md)
 0x405db0 obj_405db0            # CONFIRMED: behaviour of event 43 (event_info_setup 0x407170)
 0x4061c0 obj_4061c0            # CONFIRMED: behaviour of event 40 (event_info_setup 0x407170)
 0x406530 obj_406530            # CONFIRMED: behaviour of event 38 (event_info_setup 0x407170)

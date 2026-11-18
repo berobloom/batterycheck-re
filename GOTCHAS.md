@@ -88,6 +88,13 @@ it can be copied back into DREA.
   keeps its register for the whole function and pushes other variables to
   other registers. A register that holds the value and nothing else later
   points to a local (0x405310, 0x406d40).
+- The other way round: an expression used twice that the game computes
+  once, into a scratch register, right after reusing a load it already had
+  (`mov ecx, [5c]; ... sub ecx, edi`), was written twice in the source.
+  A local for it (`k = o->field_5c - t`) took a register of its own and
+  moved two other variables: 36 rows; written twice, VC5's CSE gave the
+  game's code exactly (0x405aa0). When registers of unrelated variables
+  differ, try removing a small local before reordering declarations.
 - `xor ebx, ebx` (or ebp) at the top and that register used for every 0: VC5 does this
   past a count of zero uses. If ours stays below it, the original had more zeros
   (QUESTIONS.md 7, open); every other difference in such a function is downstream.

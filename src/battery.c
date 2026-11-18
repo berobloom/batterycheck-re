@@ -49,7 +49,7 @@ typedef struct Player {                 /* 0x1e0 bytes */
     char pad_15c[0x160 - 0x15c];
     int standing_on;                    /* 0x160: object the player stands on (obj_404fd0) */
     char pad_164[0x174 - 0x164];
-    int field_174;                      /* 0x174 */
+    int field_174;                      /* 0x174: a conveyor belt sets its speed << 16 here (obj_405aa0) */
     int field_178;                      /* 0x178 */
     char pad_17c[0x188 - 0x17c];
     int view_x;                         /* 0x188: camera, 16.16 (obj_405890) */
@@ -2239,4 +2239,87 @@ void obj_406f10(int n)
         o->field_50 = 0;
         break;
     }
+}
+
+/* 0x405aa0: event 47, a conveyor belt. Parameters: trigger id (+ the
+ * difficulty), speed (signed 5 bits), length in middle pieces (4 bits),
+ * run time in units of 70 ticks (5 bits). When its trigger byte changes it
+ * runs for that time, speeding up over the first 128 ticks and slowing
+ * down over the last 128; the speed turns its animation counter and sets
+ * the sound's pitch (22050 at full speed, at the listener when player 0
+ * stands on it), and player 0 standing on it gets speed << 16 in
+ * field_174. It is drawn as an end, the middle pieces and the other end
+ * (anim set 2 + 0, 1, 2) and is a platform (fn_40b800) as wide as that.
+ * Matching: field_5c - t written twice, not kept in a local (36 rows with
+ * one: the local takes a register of its own and moves t and speed). */
+void obj_405aa0(int n)
+{
+    Object *o;
+    int tx;
+    int ty;
+    int t;
+    int speed;
+    int freq;
+    int x;
+    int y;
+    int i;
+
+    o = &objects[n];
+    if (o->state == 0) {
+        tx = o->x / (32*65536);
+        ty = o->y / (32*65536);
+        o->field_50 = event_difficulty(tx, ty) + event_param(tx, ty, 0, 6);
+        o->vx = event_param(tx, ty, 6, -5);
+        o->xspeed = event_param(tx, ty, 11, 4);
+        o->field_5c = event_param(tx, ty, 15, 5) * 70;
+        o->state = 0x1c;
+        o->field_60 = (o->xspeed + 2) * 64;
+        o->y -= 7*65536;
+        o->field_64 = triggers_4d7dc0[o->field_50];
+    }
+    if (o->field_64 != triggers_4d7dc0[o->field_50]) {
+        o->field_64 = triggers_4d7dc0[o->field_50];
+        o->field_68 = o->field_5c;
+    }
+    if (o->field_68 > 0) {
+        t = --o->field_68;
+        if (t < 128) {
+            speed = o->vx * t / 128;
+            freq = t * 22050 / 128;
+        } else if (t > o->field_5c - 128) {
+            speed = o->vx * (o->field_5c - t) / 128;
+            freq = (o->field_5c - t) * 22050 / 128;
+        } else {
+            speed = o->vx;
+            freq = 22050;
+        }
+        if (players[0].standing_on == n)
+            o->sound_channel = sound_loop(0, 0, 8, 0x40, freq, o->sound_channel);
+        else
+            o->sound_channel = sound_loop(o->x, o->y, 8, 0x80, freq, o->sound_channel);
+        if (speed != 0) {
+            o->counter -= speed;
+            if (o->counter < 0)
+                o->counter += 6300;
+        }
+    }
+    o->anim_frame = o->counter / 7 % 3;
+    x = o->x - 15*65536;
+    y = o->y - 8*65536;
+    o->anim = anim_sets[2];
+    o->frame = anims[o->anim].frames[o->anim_frame];
+    sprite_draw(x, y, 3, 0, 0, 0, o->frame);
+    x += 62*65536;
+    for (i = 0; i < o->xspeed; i++) {
+        o->anim = anim_sets[2] + 1;
+        o->frame = anims[o->anim].frames[o->anim_frame];
+        sprite_draw(x, y, 3, 0, 0, 0, o->frame);
+        x += 63*65536;
+    }
+    o->anim = anim_sets[2] + 2;
+    o->frame = anims[o->anim].frames[o->anim_frame];
+    sprite_draw(x, y, 3, 0, 0, 0, o->frame);
+    fn_40b800(n, o->x, o->y, o->field_60 - 16, 14, 1);
+    if (players[0].standing_on == n && o->field_68 > 0)
+        players[0].field_174 = speed << 16;
 }
