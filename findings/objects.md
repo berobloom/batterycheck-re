@@ -56,6 +56,24 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   screen of player 0 (640 x 480 pixels each way); `object_nearest_player`
   compares squared pixel distance and leaves it in `nearest_dist` 0x4b00ec.
 
+- CONFIRMED (code 0x4059f0, 0x403090 matched): behaviours are state
+  machines on `state` 0x41 (unsigned; a `switch` in 0x403090). The states
+  seen so far: 0 = first tick (read the event tile's parameters, adjust the
+  position), 0x1c = idle/waiting, 0x10 = playing an animation once, 0x1d and
+  0x1f = further phases. Parameters come from `event_param(tx, ty, pos,
+  bits)` on the object's own tile, `event_difficulty` added in 0x405310.
+- STRONGLY SUPPORTED (code 0x403090, 0x405310): four bytes at 0x4b11e0
+  (`flags_4b11e0`) link objects: event 66 waits for any of them, event 48
+  takes its index from its tile parameters (`event_difficulty` + 6 bits)
+  and runs while its byte is nonzero, its looping sound's rate ramping up
+  from 0 and down after 0xdf (22050 at full).
+- LIKELY (code 0x403fd0, near miss): event 42 refills player field 0x60
+  (7000 at reset, refilled when below 6650) once per object while the
+  player stands at it; 7000 is a maximum. Gap: what 0x60 is (energy?);
+  test by watching it under the harness.
+- LIKELY (code 0x4059f0): event 50 calls 0x4166b0(x, y) every
+  `param0 * 70` ticks (at least 70), phase `param1 * 7`.
+
 ## Traps
 
 - Matching object code: whether the game indexes `objects[n].f` or takes

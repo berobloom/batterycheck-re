@@ -20,11 +20,12 @@ keep a session diary here.
   Named by byte match: 107 CRT functions, 17 zlib functions.
 - Decompilation: `src/*.c` (each file one translation unit, types in
   `src/battery.h`, per-file options by a `/* cflags: */` line), checked by
-  `src/check.sh`. **91 of 93 game functions match**, including the event
+  `src/check.sh`. **93 of 97 game functions match**, including the event
   template table `event_info_setup` 0x407170 (`/Od /Oi`), the object loop
-  `objects_update`, and behaviours 0x4055d0, 0x401e10, 0x401ee0, 0x404f50.
-  Near misses: `event_param` 0x408950 (9 rows, registers),
-  `object_create` 0x4096e0 (28 rows, search control flow). Next: the 24
+  `objects_update`, and behaviours 0x4055d0, 0x401e10, 0x401ee0, 0x404f50,
+  0x4059f0, 0x403090. Near misses: `event_param` 0x408950 (9 rows,
+  registers), `object_create` 0x4096e0 (28 rows, search control flow),
+  obj_403fd0 (third inlined rnd), obj_405310 (54 rows, registers). Next: the 20
   unwritten behaviours named `obj_*` in analysis/battery_names.txt;
   `tools/vc5/todo.py -d ADDR` shows one.
 - File boundaries: compare_byte_0d 0x411090 matches only first in its file
