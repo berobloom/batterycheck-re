@@ -83,6 +83,19 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   by `game_ticks` 0x4b11c0; player fields 0x138/0x13c hold the water
   object the player is in / at (sound 0x16 on entering). Port: obj_water,
   a near miss (QUESTIONS.md 7).
+- LIKELY (code 0x4061c0, matched): event 40 is a platform that rides
+  sideways. Tile parameters: an index into the byte table 0x4d7dc0
+  (`event_difficulty` + 6 bits), the number of turns before it stops
+  (3 bits, + 8 per unit of a further 3 bits), its start direction (1 bit),
+  and a speed cap (4 bits, pixels per tick). It sets off when its byte in
+  0x4d7dc0 changes (state 0x1c -> 8), accelerates to the cap, plays looping
+  sound 0x38 with a rate of 8000 + |speed|/64, turns where the tile 80
+  pixels ahead is event 0x27 or 0x407990(x, y) is nonzero, and stops after
+  the set number of turns. It bobs on the sine table, tilts its sprite by
+  speed (frames 9..17 of anim set 0x11) and calls 0x40b800(n, x - 24 px, y,
+  0x2c, 0x10, 2) every tick (SPECULATIVE: makes it a surface the player
+  stands on; check under the harness). Gap: the platform reading needs a
+  level that has one.
 - The developers' own messages are in Dutch (the water log above), so
   untranslated Dutch strings in the binary are the game's, not JJ2's.
 

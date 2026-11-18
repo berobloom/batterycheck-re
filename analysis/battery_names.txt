@@ -326,3 +326,6 @@
 0x4d7d20 water_ids                    # STRONGLY SUPPORTED: short per water id -> object index ("bestaat al" check)
 0x40e210 fn_40e210                    # SPECULATIVE: (x, y, 4, 4, object, 0) each tick by visible water (draws it?)
 0x416780 water_bubble                 # SPECULATIVE: (x, y, water id) at a random x on the surface every 8 ticks
+0x4d7dc0 triggers_4d7dc0              # LIKELY: a byte per id; objects act when theirs changes (0x4061c0)
+0x407990 fn_407990                    # SPECULATIVE: (x, y) -> nonzero turns obj_4061c0 around (solid?)
+0x40b800 fn_40b800                    # SPECULATIVE: (object, x, y, 0x2c, 0x10, 2) every tick by obj_4061c0

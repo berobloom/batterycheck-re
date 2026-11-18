@@ -63,6 +63,12 @@ it can be copied back into DREA.
   `do ... while (--k > 0)`, not `for` (obj_401e10 0x401e10).
 - An inlined helper (the game's `rnd()`): `__inline` function that copies the global
   into a local first; a macro or direct global arithmetic schedules differently.
+- A value kept across a call (`d = event_difficulty(..); o->f = d + event_param(..)`)
+  goes to a callee-saved register if it is a local, to a stack slot if it is a
+  temporary of one expression. Which one the game did shows in the code: ebx
+  holding it = a local (0x405310); `push ecx` and [esp+N] = the inline
+  expression (0x4061c0). A local there can also push the zero register from
+  ebx to ebp.
 - `xor ebx, ebx` (or ebp) at the top and that register used for every 0: VC5 does this
   past a count of zero uses. If ours stays below it, the original had more zeros
   (QUESTIONS.md 7, open); every other difference in such a function is downstream.

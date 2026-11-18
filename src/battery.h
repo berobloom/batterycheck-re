@@ -9,7 +9,10 @@ typedef struct Object {                 /* 0x80 bytes */
     int y0;                             /* 0x08 */
     int x;                              /* 0x0c: 16.16 pixels */
     int y;                              /* 0x10 */
-    char pad_14[0x24 - 0x14];
+    int vx;                             /* 0x14: velocity, 16.16 per tick */
+    int vy;                             /* 0x18 */
+    int accel;                          /* 0x1c */
+    char pad_20[0x24 - 0x20];
     int counter;                        /* 0x24: ticks in this state */
     int frame;                          /* 0x28: sprite frame drawn */
     char pad_2c[0x30 - 0x2c];
@@ -32,9 +35,10 @@ typedef struct Object {                 /* 0x80 bytes */
     int field_5c;                       /* 0x5c */
     int field_60;                       /* 0x60 */
     int field_64;                       /* 0x64: water: the surface y at rest */
-    int field_68;                       /* 0x68: height in pixels for obj_404c60 */
+    int field_68;                       /* 0x68: water: depth in pixels */
     int field_6c;                       /* 0x6c */
-    char pad_70[0x78 - 0x70];
+    int field_70;                       /* 0x70 */
+    char pad_74[0x78 - 0x74];
     unsigned char sound_channel;        /* 0x78 */
     char pad_79[0x80 - 0x79];
 } Object;

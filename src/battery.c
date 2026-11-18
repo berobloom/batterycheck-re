@@ -10,6 +10,7 @@
 #include <mmsystem.h>
 #include <stdarg.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 /* ---- records (only the fields used so far; offsets in hex) */
 
@@ -158,6 +159,8 @@ unsigned int fn_41fcd0(void);                           /* 0x41fcd0 */
 void fn_409880(Player *p, int a, int b);                /* 0x409880 */
 void fn_40e210(int x, int y, int a, int b, int n, int c); /* 0x40e210 */
 void water_bubble(int x, int y, int id);                /* 0x416780 */
+int fn_407990(int x, int y);                            /* 0x407990 */
+void fn_40b800(int n, int x, int y, int w, int h, int a); /* 0x40b800 */
 void object_pre_update(int n);                          /* 0x4095a0 */
 void obj_water(int n);                                 /* 0x404c60 */
 unsigned char sound_loop(int x, int y, int sample, int volume, int freq, int channel); /* 0x418f90 */
@@ -191,6 +194,7 @@ extern int game_ticks;                  /* 0x4b11c0 */
 extern int sine[1024];                  /* 0x448030 */
 extern int flag_4d8388;                 /* 0x4d8388 */
 extern short water_ids[];               /* 0x4d7d20: object index per water id */
+extern unsigned char triggers_4d7dc0[];  /* 0x4d7dc0 */
 extern int object_max;                  /* 0x4b00e4: records in objects */
 extern int object_count;                /* 0x4b00e0: objects in use go up to this index */
 extern int event_value_4dac4c;          /* 0x4dac4c */
@@ -1384,10 +1388,10 @@ void obj_403fd0(int n)
 /* 0x405310 (event 48): a column keyed to flags_4b11e0[field_50]; while the
  * flag is set, looping sound 0x42 whose rate ramps with the flag value; player
  * 0 inside the column: 0x409880(p, 0x3b, 0), the player held, sound 0x1b.
- * differs: 54 rows, register allocation - the game keeps the difficulty sum
- * in ebx and 0 in ebp, spills players[0].y into n's argument slot (a dead
- * store), and does not merge the two "* 22050 / 32" tails; ours spills to a
- * new stack slot. The control flow (state 0 out of line) matches. */
+ * differs: 38 rows. The difficulty in a local d (ebx, as the game) took it
+ * from 54. Left: the game has 0 in ebp, not ebx, loads the flag byte into
+ * bl in the long condition, spills players[0].y into n's argument slot (a
+ * dead store), and does not merge the two "* 22050 / 32" tails. */
 void obj_405310(int n)
 {
     Object *o;
@@ -1395,6 +1399,7 @@ void obj_405310(int n)
     int ty;
     int v;
     int freq;
+    int d;
 
     o = &objects[n];
     if (o->state) {
@@ -1415,7 +1420,8 @@ void obj_405310(int n)
         o->x -= 15*65536;
         ty = o->y / 0x200000;
         o->y += 15*65536;
-        o->field_50 = event_difficulty(tx, ty) + event_param(tx, ty, 0, 6);
+        d = event_difficulty(tx, ty);
+        o->field_50 = d + event_param(tx, ty, 0, 6);
         o->xspeed = (event_param(tx, ty, 6, 4) + 2) * 32;
         o->yspeed = event_param(tx, ty, 10, 4) * 70;
         o->field_5c = event_param(tx, ty, 14, 4) + 4;
@@ -1512,4 +1518,101 @@ void obj_water(int n)
             players[0].near_water = n;
         }
     }
+}
+
+/* 0x4061c0 (event 40): rides sideways once its trigger byte changes; the
+ * speed cap, direction, trips and set from its tile; looping sound 0x38 at
+ * a rate rising with speed; turns at event 0x27 or where 0x407990 says so;
+ * bobs on the sine table; 0x40b800 every tick (a surface to stand on?).
+ * event_difficulty inline, not in a local: a local kept across the call
+ * takes ebx and the zero register moves to ebp (GOTCHAS). */
+void obj_4061c0(int n)
+{
+    Object *o;
+    int tx;
+    int ty;
+    int x;
+    int y0;
+    int s;
+
+    o = &objects[n];
+    if (o->state == 0) {
+        tx = o->x / 0x200000;
+        ty = o->y / 0x200000;
+        o->field_50 = event_difficulty(tx, ty) + event_param(tx, ty, 0, 6);
+        o->xspeed = event_param(tx, ty, 6, 3);
+        o->yspeed = event_param(tx, ty, 9, 1) * 2 - 1;
+        o->field_5c = event_param(tx, ty, 10, 4) << 16;
+        o->xspeed += event_param(tx, ty, 14, 3) * 8;
+        o->field_6c = o->y;
+        o->field_60 = triggers_4d7dc0[o->field_50];
+        o->vy = 0;
+        o->vx = 0;
+        o->field_68 = 0x24;
+        o->state = 0x1c;
+        o->field_6c = o->y;
+        o->field_70 = 0;
+    }
+    if (triggers_4d7dc0[o->field_50] != o->field_60) {
+        o->state = 8;
+        o->field_60 = triggers_4d7dc0[o->field_50];
+        o->accel = o->yspeed << 11;
+        o->vx = 0;
+        o->field_64 = 0;
+    }
+    if (o->state == 8) {
+        s = sign(o->vx);
+        if (s != sign(o->accel))
+            o->vx += o->accel * 8;
+        else {
+            o->field_70 = 0;
+            o->vx += o->accel;
+        }
+        if (o->vx > o->field_5c)
+            o->vx = o->field_5c;
+        else if (o->vx < -o->field_5c)
+            o->vx = -o->field_5c;
+        o->x += o->vx;
+        o->sound_channel = sound_loop(o->x, o->y, 0x38, 0x80, abs(o->vx) / 64 + 8000,
+                                      o->sound_channel);
+        if (o->field_70 == 0) {
+            if (o->vx < 0)
+                x = o->x - 80*65536;
+            else
+                x = o->x + 80*65536;
+            y0 = o->y0;
+            if (event_get(x >> 21, y0 >> 21) == 0x27 || fn_407990(x, y0)) {
+                if (o->vx > 0)
+                    o->accel = -abs(o->accel);
+                else
+                    o->accel = abs(o->accel);
+                o->field_70 = 1;
+                if (++o->field_64 >= o->xspeed) {
+                    o->state = 0x1c;
+                    o->field_64 = 0;
+                }
+            }
+        }
+    } else {
+        if (o->field_70 && (s = sign(o->vx)) != sign(o->accel))
+            o->vx += o->accel * 16;
+        else {
+            o->field_70 = 0;
+            o->vx = 0;
+        }
+        o->x += o->vx;
+    }
+    o->y = o->field_6c + sine[(game_ticks * 8) & 0x3ff] * 4;
+    if (o->vx > 0x1000) {
+        if (o->field_68 > 0x24)
+            o->field_68--;
+    } else if (o->vx < -0x1000) {
+        if (o->field_68 < 0x44)
+            o->field_68++;
+    }
+    o->anim = anim_sets[0x11];
+    o->frame = anims[o->anim].frames[o->field_68 / 4 - 9];
+    sprite_draw(o->x, o->y, 3, 0, 0, 0, o->frame);
+    sprite_draw(o->x, o->y, 3, 0, 9, 0, anims[o->anim].frames[o->field_68 / 4]);
+    fn_40b800(n, o->x - 24*65536, o->y, 0x2c, 0x10, 2);
 }
