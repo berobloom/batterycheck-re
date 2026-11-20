@@ -77,6 +77,11 @@ it can be copied back into DREA.
   (`j = (u8)(i + 4); ... rnd_index = j; table[j] ^= r`): re-reading
   rnd_index matched four functions but put the index in esi instead of ecx
   in 0x405890.
+- A `switch`'s case bodies come out in source order while the jump table's
+  slots are in value order; with sparse values VC5 adds a byte table mapping
+  value to slot. Read that table to get the original case order (obj_401f50
+  0x401f50: 1386 -> 324 rows once its cases were written 0, 0x24, 0x13, 5, 6,
+  0x1d, 0x20, 0x1c, 0x14, 3). [generic VC5]
 - A `switch` whose default sits right after the compare chain while ours
   lands at the end: a case ending in the same store as the default was
   tail-merged with it; the order of that case's last two stores decides

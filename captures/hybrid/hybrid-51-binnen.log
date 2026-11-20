@@ -1,0 +1,24 @@
+LOG: GRADE (Build 98-98W), Executable: C:\Games\Battery\Hybrid.exe
+LOG: Battery Check version 1.00  
+
+WIN: Running Microsoft Windows NT version 6.2, Build 9200
+CPU: Intel Pentium II processor found
+CPU: Processor Vendor ID 'GenuineIntel', Family 6, Model 14, Stepping 9
+CPU: Processor Features BFEBFBFF (FPU, MMX)
+VID: Checking for available video modes
+VID:     DirectDraw v5.3.1.904 found
+VID:     Video memory 4194303Kb (1Kb Free), AGP memory 4191231Kb (4191231Kb Free)
+VID:     Direct3D found
+NET: WinSock v2.2 "WinSock 2.0", Status: Running, Host: pop-os
+SND: GALAXY Music System v4.MMX! Copyright (C) 1993-97 Carlo Vogelsang
+SND: Detected DirectSound driver
+---- Starting execution: invoke MainProg()
+
+Reading animation library
+MakePaletteTables
+LoadLevelMusic "binnen.xm"
+Total objects in level 459
+found (207,14)
+InitEvents 354 122
+***gameloop started***
+VID: Closing display (DIBSection)

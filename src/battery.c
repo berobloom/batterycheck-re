@@ -22,7 +22,8 @@ typedef struct Player {                 /* 0x1e0 bytes */
     int y;                              /* 0x010 */
     int xspeed;                         /* 0x014 */
     int yspeed;                         /* 0x018 */
-    char pad_01c[0x3c - 0x1c];
+    int field_01c;                      /* 0x01c */
+    char pad_020[0x3c - 0x20];
     char field_03c;                     /* 0x03c: obj_4029f0 raises it towards counter / 100 */
     char pad_03d;
     char field_03e;                     /* 0x03e: 5 at reset */
@@ -32,7 +33,9 @@ typedef struct Player {                 /* 0x1e0 bytes */
     char field_045;                     /* 0x045: 1 at reset */
     char pad_046[0x60 - 0x46];
     int field_060;                      /* 0x060: 7000 at reset; obj_403fd0 refills it */
-    char pad_064[0xc0 - 0x64];
+    char pad_064[0xa0 - 0x64];
+    int field_0a0;                      /* 0x0a0 */
+    char pad_0a4[0xc0 - 0xa4];
     int field_0c0;                      /* 0x0c0: 0 after events_init */
     int field_0c4;                      /* 0x0c4 */
     char pad_0c8[0x10c - 0xc8];
@@ -126,7 +129,11 @@ typedef struct VideoMode {              /* 0x38 bytes */
 typedef struct Frame {                  /* 0x18 bytes, at 0x481f80 */
     unsigned short width;               /* 0x0: passed as a width by obj_404fd0 */
     unsigned short height;              /* 0x2 (obj_406890) */
-    char pad_4[0x18 - 4];
+    short pad_04;
+    short field_06;                     /* 0x6 */
+    short pad_08;
+    short field_0a;                     /* 0xa */
+    char pad_0c[0x18 - 0xc];
 } Frame;
 
 typedef struct Slot {                   /* 0x20 bytes, 512 of them at 0x4c1420 */
@@ -1161,6 +1168,304 @@ void obj_sound_near(int n)
     if (players[0].x > o->x - 128*65536 && players[0].x < o->x + 128*65536
         && players[0].y > o->y - 128*65536 && players[0].y < o->y + 128*65536)
         o->sound_channel = sound_loop(o->x, o->y, 0x38, 16, 0, o->sound_channel);
+}
+
+void fn_416850(int n, int a);                           /* 0x416850 */
+void fn_4083b0(int n);                                  /* 0x4083b0 */
+extern int anim_next_4a7798;            /* 0x4a7798 */
+
+/* 0x401f50 (event 51): walks (state 5) while its tile bit (event_param 0,1)
+ * is set, chases the player when players[0].field_0a0 > 0 (64 pixels apart in
+ * y, the player within 160 pixels ahead: state 6, a jump with vx set from the
+ * distance), turns at the probes fn_407990, falls into water (state 3, dragged
+ * to the water's y) and grabs the player (state 0x1d: players[0].field_154 = n,
+ * its speed, then fn_409880(players, 0x17, 0) and it frees itself in state 0x24
+ * through fn_416850 + object_free). States 0x13/0x20 wait for field_50.
+ * The first probe of a walk tick lives in a register in the game (field_70 is
+ * not written here); frames_481f80[o->frame].field_06/field_0a give the
+ * second probe's y.
+ * differs: 324 rows. Same 811 instructions as the game, and the case bodies are
+ * in the game's source order (the jump table's byte index table gives it: 0,
+ * 0x24, 0x13, 5, 6, 0x1d, 0x20, 0x1c, 0x14, 3); what is left is the schedule of
+ * stores and loads and the game's fourth callee-saved register (it pushes ebp,
+ * we do not: more of its temporaries live across the calls). Tried: locals for
+ * vy (`vy = o->vy + 0x4000; o->vy = vy; o->y += vy;`, 417 rows), the probe in
+ * field_70 instead of a local (349), the case order (fixed 1386), and placing
+ * this function next to its original neighbours (no change). */
+void obj_401f50(int n)
+{
+    Object *o;
+    int ahead;
+
+    o = &objects[n];
+    switch (o->state) {
+    case 0:                                         /* 0x401f82 */
+        if (event_param(o->x / 0x200000, o->y / 0x200000, 0, 1) != 0) {
+            o->state = 0x24;
+            o->counter = 0;
+            o->anim = (unsigned short)(anim_next_4a7798 + 1);
+            o->y += 8*65536;
+            return;
+        }
+        o->anim_frame = 0;
+        o->anim = (unsigned short)(anim_next_4a7798 + 6);
+        o->frame = anims[o->anim].frames[0];
+        fn_4083b0(n);
+        o->state = 5;
+        o->vy = 0;
+        o->direction = 1;
+        return;
+    case 0x24:                                      /* 0x402011: waiting, before waking up */
+        o->counter++;
+        if (o->counter > 7) {
+            o->counter = 0;
+            o->anim_frame++;
+            if (o->anim_frame >= anims[o->anim].count)
+                o->anim_frame = 0;
+        }
+        o->frame = anims[o->anim].frames[o->anim_frame];
+        object_draw(n);
+        if (players[0].field_0a0 <= 0)
+            return;
+        if (object_nearest_player(n, 0x10000) != 0)
+            return;
+        o->state = 0x13;
+        o->field_50 = 0;
+        o->counter = 0;
+        o->anim = (unsigned short)(anim_next_4a7798 + 2);
+        return;
+
+    case 0x13:                                      /* 0x4020aa */
+        o->counter++;
+        if (o->field_50 == 0) {
+            if (o->counter > 4) {
+                o->counter = 0;
+                o->anim_frame++;
+                if (o->anim_frame >= anims[o->anim].count) {
+                    o->anim_frame = 0;
+                    o->anim = (unsigned short)anim_next_4a7798;
+                    o->field_50 = 1;
+                    o->vy = 0;
+                }
+            }
+        } else {
+            o->vy += 0x4000;
+            o->y += o->vy;
+            if (o->vy > 0x60000)
+                o->vy = 0x60000;
+            if (fn_407990(o->x, o->y + 0x140000) != 0) {
+                o->anim = (unsigned short)(anim_next_4a7798 + 6);
+                fn_4083b0(n);
+                o->state = 5;
+                o->vy = 0;
+                o->anim_frame = 0;
+                o->vx = 0x100000;
+                if (players[0].x < o->x)
+                    o->direction = -1;
+                else
+                    o->direction = 1;
+            }
+        }
+        o->frame = anims[o->anim].frames[o->anim_frame];
+        object_draw(n);
+        return;
+    case 5:                                         /* 0x4021ab: walking */
+        o->sound_channel = (unsigned char)sound_loop(o->x, o->y, 0x3f, 0x40, 0, o->sound_channel);
+        o->counter++;
+        o->anim = (unsigned short)(anim_next_4a7798 + 6);
+        o->vx = 0x100000;
+        if (o->counter > 6) {
+            o->counter = 0;
+            o->anim_frame++;
+            o->x += o->direction << 20;
+            o->field_6c = object_box_at(o->x, o->y);
+            if (o->field_6c != 0) {
+                o->state = 3;
+                o->anim = (unsigned short)(anim_next_4a7798 + 5);
+                o->anim_frame = 0;
+                o->counter = 0;
+                o->frame = anims[o->anim].frames[0];
+            }
+        }
+        ahead = fn_407990(o->x + (o->direction * 3 << 20), o->y);
+        if (fn_407990(o->x + (o->direction << 21),
+                      o->y + ((frames_481f80[o->frame].field_0a
+                                - frames_481f80[o->frame].field_06) << 16)) == 0
+            || ahead != 0)
+            o->direction = (char)-o->direction;
+        if (players[0].field_0a0 <= 0) {
+            o->state = 5;
+            break;
+        }
+        if (players[0].y > o->y - 64*65536 && players[0].y < o->y + 64*65536) {
+            o->state = 5;
+            if (players[0].field_10c == 0 && players[0].field_154 == 0
+                && ((o->direction > 0 && players[0].x > o->x
+                     && players[0].x < o->x + 160*65536)
+                    || (o->direction < 0 && players[0].x < o->x
+                        && players[0].x > o->x - 160*65536))) {
+                o->state = 6;
+                o->vy = -0x60000;
+                o->anim_frame = 0;
+                o->anim = (unsigned short)(anim_next_4a7798 + 6);
+                o->vx = (players[0].x - o->x) / ((int)anims[o->anim].count << 2);
+                if (o->vx > 0x60000)
+                    o->vx = 0x60000;
+                if (o->vx < -0x60000)
+                    o->vx = -0x60000;
+            }
+        }
+        if (o->anim_frame >= anims[o->anim].count)
+            o->anim_frame = 0;
+        break;
+    case 6:                                         /* 0x4023b3: lunging */
+        o->sound_channel = (unsigned char)sound_loop(o->x, o->y, 0x3f, 0x40, 0, o->sound_channel);
+        o->counter++;
+        if (o->counter > 4) {
+            o->counter = 0;
+            o->anim_frame++;
+        }
+        if (fn_407990(o->x + (o->direction << 20), o->y) != 0)
+            o->vx = 0;
+        o->x += o->vx;
+        o->y += o->vy;
+        o->vy += 0x4000;
+        o->field_6c = object_box_at(o->x, o->y);
+        if (o->field_6c != 0) {
+            o->state = 3;
+            o->anim = (unsigned short)(anim_next_4a7798 + 5);
+            o->anim_frame = 0;
+            o->counter = 0;
+            o->frame = anims[o->anim].frames[0];
+        } else if (o->anim_frame == (int)anims[o->anim].count - 2) {
+            if (object_nearest_player(n, 0x1000) < 0 || players[0].field_154 != 0
+                || players[0].field_10c != 0)
+                o->state = 0x14;
+        }
+        if (o->anim_frame < anims[o->anim].count)
+            break;
+        o->anim_frame = 0;
+        o->state = 0x1d;
+        players[0].field_0a0 -= 700;
+        players[0].field_154 = n;
+        players[0].xspeed = 0;
+        players[0].field_01c = 0;
+        players[0].yspeed = 0;
+        players[0].field_10c = 0;
+        fn_409880(&players[0], 0x17, 0);
+        o->frame = 0;
+        return;
+    case 0x1d:                                      /* 0x40251a: holding the player */
+        if (players[0].field_154 != 0)
+            return;
+        o->vy = 0;
+        o->vx = 0;
+        o->state = 0x20;
+        o->anim = (unsigned short)anim_next_4a7798;
+        o->anim_frame = 0;
+        o->counter = 0;
+        o->field_50 = 0;
+        o->frame = anims[o->anim].frames[0];
+        return;
+    case 0x20:                                      /* 0x40255f: carrying the player down */
+        o->counter++;
+        if (o->field_50 == 0) {
+            if (o->counter > 4) {
+                o->counter = 0;
+                o->anim_frame++;
+                if (o->anim_frame >= anims[o->anim].count) {
+                    o->anim_frame = 0;
+                    o->anim = (unsigned short)anim_next_4a7798;
+                    o->field_50 = 1;
+                    o->vy = 0;
+                }
+            }
+        } else {
+            o->vy += 0x4000;
+            o->y += o->vy;
+            if (o->vy > 0x60000)
+                o->vy = 0x60000;
+            if (fn_407990(o->x, o->y + 0x140000) != 0) {
+                o->anim = (unsigned short)(anim_next_4a7798 + 5);
+                fn_4083b0(n);
+                o->state = 0x1c;
+                o->vy = 0;
+                o->anim_frame = 0;
+            }
+        }
+        o->frame = anims[o->anim].frames[o->anim_frame];
+        object_draw(n);
+        return;
+    case 0x1c:                                      /* 0x40263e */
+        o->counter++;
+        if (o->counter > 4) {
+            o->counter = 0;
+            o->anim_frame++;
+            if (o->anim_frame == 1)
+                sound_play(o->x, o->y, 0x40, 0x40, 0);
+            else if (o->anim_frame == 0xa)
+                sound_play(o->x, o->y, 0x41, 0x40, 0);
+        }
+        if (o->anim_frame < anims[o->anim].count)
+            break;
+        o->field_50++;
+        if (o->field_50 <= 0x23) {
+            o->anim_frame = (char)((unsigned char)anims[o->anim].count - 1);
+            break;
+        }
+        o->anim_frame = 0;
+        o->state = 5;
+        o->counter = 0;
+        o->anim = (unsigned short)(anim_next_4a7798 + 6);
+        break;
+    case 0x14:                                      /* 0x4026e2: falling to the player */
+        if (fn_407990(o->x + (o->direction * 3 << 20), o->y) != 0)
+            o->vx = 0;
+        o->y += o->vy;
+        o->x += o->vx;
+        o->vy += 0x4000;
+        if (o->vy > 0x60000)
+            o->vy = 0x60000;
+        o->field_6c = object_box_at(o->x, o->y);
+        if (o->field_6c != 0) {
+            o->state = 3;
+            o->anim = (unsigned short)(anim_next_4a7798 + 5);
+            o->anim_frame = 0;
+            o->counter = 0;
+            o->frame = anims[o->anim].frames[0];
+        } else if (fn_407990(o->x + 0x140000, o->y + (o->direction * 5 << 18)) != 0) {
+            o->anim = (unsigned short)(anim_next_4a7798 + 6);
+            fn_4083b0(n);
+            o->state = 5;
+            o->vy = 0;
+            o->anim_frame = 0;
+            o->vx = 0x100000;
+            if (players[0].x >= o->x)
+                o->direction = 1;
+            else
+                o->direction = -1;
+        }
+        break;
+    case 3:                                         /* 0x402814: in water */
+        o->y = objects[o->field_6c].y;
+        o->counter++;
+        if (o->counter > 4) {
+            o->counter = 0;
+            if (++o->anim_frame == 8)
+                sound_play(o->x, o->y, 0x16, 0x20, 0);
+        }
+        if (o->anim_frame < anims[o->anim].count)
+            break;
+        o->anim_frame = (char)((unsigned char)anims[o->anim].count - 1);
+        o->frame = anims[o->anim].frames[o->anim_frame];
+        fn_416850(n, 2);
+        object_free(n);
+        return;    default:                                        /* 0x4028d9 */
+        return;
+    }
+    /* 0x4027d9 (cases 0x14, 0x1c) and 0x4028b4 (cases 3, 5, 6) */
+    o->frame = anims[o->anim].frames[o->anim_frame];
+    sprite_draw(o->x, o->y, 3, -o->direction, 0, 0, o->frame);
 }
 
 /* 0x404f50: reads two 8-bit parameters of its event tile into globals, then goes */
@@ -2902,3 +3207,4 @@ void obj_403580(int n)
         break;
     }
 }
+

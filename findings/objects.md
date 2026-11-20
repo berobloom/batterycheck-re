@@ -266,9 +266,63 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   end banner?). Its switch is a jump table with a byte index table; case
   0x10 falls through into 14, and an inner switch on field 0x58 has its own
   table. Gap: what the anims show; the end banner.
+- LIKELY (code 0x401f50, near miss in `src/battery.c`: 811 instructions like
+  the game's, 324 rows of schedule and registers): event 51 is a walking
+  creature that wakes, chases and grabs the player. State 0: its event tile's
+  bit 0 (`event_param(tx, ty, 0, 1)`) decides - set means dormant (state 0x24,
+  8 px down, anim anim_next + 1), clear means awake (anim anim_next + 6,
+  `fn_4083b0(n)`, state 5, direction 1).
+  Dormant (0x24, 0x402011): one anim frame per 7 ticks drawn by `object_draw`;
+  when `players[0].field_0a0 > 0` and `object_nearest_player(n, 0x10000) == 0`
+  it wakes (state 0x13, anim anim_next + 2). State 0x13 (0x4020aa) waits while
+  field_50 is 0 (one frame per 4 ticks; on wrap anim = anim_next and
+  field_50 = 1), then falls: vy += 0x4000 up to 0x60000, y += vy; when
+  `fn_407990(x, y + 20 px)` says solid it stands up (state 5, anim anim_next +
+  6, vx = 1 px/tick, direction towards player 0).
+  Walking (5, 0x4021ab): sound_loop 0x3f at volume 0x40 every tick, vx = 1 px
+  per tick, and every 6 ticks one anim frame plus a 16 px step in the facing
+  direction (that step is stored into x); `object_box_at` on the new position
+  puts it in water (state 3, anim anim_next + 5). It turns when the two
+  `fn_407990` probes disagree: 48 px ahead of the front foot, and 2 px ahead
+  at the y given by `frames_481f80[frame].field_0a - field_06` (a per-frame
+  foot offset, CONFIRMED as offsets, LIKELY as "foot").
+  When `players[0].field_0a0 > 0`, player 0 is within 64 px in y, both
+  `field_10c` and `field_154` are 0 and player 0 is 0-160 px ahead in the
+  facing direction it lunges (state 6): vy = -4 px/tick and vx = the distance
+  to player 0 divided by 4 * the animation's frame count, clamped to +-6 px.
+  Lunge (6, 0x4023b3) moves by vx/vy with vy += 0x4000 (no clamp) and stops in
+  water; at the next-to-last frame it checks `object_nearest_player(n, 0x1000)`
+  < 0 or `field_154`/`field_10c` set, and if so goes to state 0x14 (0x4026e2,
+  a fall towards the player with the same probes as 0x13).
+  When the animation ends without that, it grabs: state 0x1d, `players[0].
+  field_0a0 -= 700`, `players[0].field_154 = n`, player 0's speeds and fields
+  0x1c, 0x10c cleared, `fn_409880(&players[0], 0x17, 0)` and its frame to 0.
+  Holding (0x1d, 0x40251a) ends when `field_154` is cleared by someone else;
+  carrying (0x20, 0x40255f) then falls like 0x13 and drops into state 0x1c
+  (0x40263e), which plays anim frames with sounds 0x40 (frame 1) and 0x41
+  (frame 0xa) and after 0x23 more field_50 rounds returns to walking (5).
+  In water (3, 0x402814) its y follows `objects[field_6c].y` every tick, one
+  frame per 4 ticks with sound 0x16 at frame 8, and when the animation ends
+  `fn_416850(n, 2)` then `object_free(n)` remove it. STRONGLY SUPPORTED: it is
+  Freddy, the creature the CD's readme says carries Batteryman away (gap: the
+  readme's wording against this code, `findings/gameplay.md` not started).
+- CONFIRMED (code 0x401f50): the anim ids an object plays come from the global
+  at 0x4a7798 (port: `anim_next_4a7798`), which behaviours assign as
+  `anim_next + 1..6`; it only ever moves up in the code seen so far, so what
+  releases an id is open (fn_416850 and fn_4083b0 are the two candidates).
+- CONFIRMED (code 0x401f50): player 0 has fields at 0x1c and 0xa0 (port:
+  `Player.field_01c`, `field_0a0`); 0xa0 is read as "> 0" twice and lowered by
+  700 when event 51 grabs, and `Frame` (0x481f80, 0x18 bytes) has shorts at
+  0x06 and 0x0a whose difference is a pixel offset in y (the y of a foot).
 
 ## Traps
 
 - Matching object code: whether the game indexes `objects[n].f` or takes
   `Object *o = &objects[n]` changes the registers; both forms occur
   (GOTCHAS.md, "VC5 matching levers").
+- A VC5 `switch` lays its case bodies out in source order while the jump
+  table's slots are in value order, with a byte table mapping value to slot
+  when the values are sparse. Read the byte table to get the original case
+  order and write the cases in that order: obj_401f50 0x401f50 went 1386 ->
+  324 rows that way (the game's order was 0, 0x24, 0x13, 5, 6, 0x1d, 0x20,
+  0x1c, 0x14, 3). [generic VC5]

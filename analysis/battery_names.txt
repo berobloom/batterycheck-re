@@ -144,6 +144,7 @@
 0x4b11dc objects                      # LIKELY: pointer to 0x80-byte object records (object_nearest_player)
 0x4b00ec nearest_dist                 # LIKELY: squared distance written by object_nearest_player
 0x408360 near_player                  # code by byte match (src/check.sh): within 640 x 480 px of player 0
+0x4083b0 fn_4083b0                    # SPECULATIVE: (object index), called when obj_401f50 switches to its walking animation (0x401f50, 0x402153)
 0x408da0 object_nearest_player        # code by byte match (src/check.sh)
 0x4b00e8 object_first_free            # LIKELY: lowered by object_free 0x4097c0
 0x4c1420 slots                        # SPECULATIVE: 512 records of 0x20 bytes, byte 0x14 = in use (0x416090..0x416100)
@@ -256,6 +257,7 @@
 0x418ea0 sound_play                   # LIKELY: (x, y, sample, volume, ?) called by object code at an object's position
 0x40e080 sprite_draw                  # LIKELY: (x, y, layer, direction, ?, ?, frame) called each tick by object code
 0x4a77c0 anims                        # LIKELY: {u16 count; u16; u16 *frames} per animation
+0x4a7798 anim_next_4a7798              # LIKELY: the anim id base behaviours add 1..6 to (0x401f50); what frees an id is open
 0x4a7754 anim_set_4a7754              # SPECULATIVE: base anim index of one set
 0x4055d0 obj_4055d0                   # code by byte match (src/check.sh): flies at its target 64 ticks; which object is open
 0x4271d0 fps_get                      # LIKELY: result capped at 70 and printed "%2u" by fps_draw
@@ -288,7 +290,7 @@
 0x4095a0 object_pre_update            # SPECULATIVE: called for each live object before its behaviour (0x409650)
 0x409650 objects_update               # code by byte match (src/check.sh): recount, then call each behaviour
 0x401e10 obj_401e10             # CONFIRMED: behaviour of event 70 (event_info_setup 0x407170); random bursts near player 0
-0x401f50 obj_401f50            # CONFIRMED: behaviour of event 51 (event_info_setup 0x407170)
+0x401f50 obj_401f50            # CONFIRMED: behaviour of event 51 (event_info_setup 0x407170); walks, chases, grabs player 0 (findings/objects.md; near miss in src, 324 rows)
 0x402940 fn_402940                    # SPECULATIVE: (n), called by obj_4029f0 every tick of the downward half of its phase above 200
 0x4029f0 obj_4029f0            # CONFIRMED: behaviour of event 44 (event_info_setup 0x407170); a platform on a triangle-wave path that throws the player up at the top (findings/objects.md)
 0x402db0 obj_402db0            # CONFIRMED: behaviour of event 58 (event_info_setup 0x407170)
@@ -327,6 +329,7 @@
 0x4d7d20 water_ids                    # STRONGLY SUPPORTED: short per water id -> object index ("bestaat al" check)
 0x40e210 fn_40e210                    # SPECULATIVE: (x, y, 4, 4, object, 0) each tick by visible water (draws it?)
 0x416780 water_bubble                 # SPECULATIVE: (x, y, water id) at a random x on the surface every 8 ticks
+0x416850 fn_416850                    # SPECULATIVE: (object index, 2), called just before object_free by obj_401f50 state 3 (its animation ending)
 0x4d7dc0 triggers_4d7dc0              # LIKELY: a byte per id; objects act when theirs changes (0x4061c0)
 0x407990 fn_407990                    # SPECULATIVE: (x, y) -> nonzero turns obj_4061c0 around (solid?)
 0x40b800 fn_40b800                    # SPECULATIVE: (object, x, y, 0x2c, 0x10, 2) every tick by obj_4061c0

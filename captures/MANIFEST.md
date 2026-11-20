@@ -13,6 +13,7 @@ Record for each: what it is, how and when it was made, and what reads it.
 |---|---|---|---|
 | `hybrid/orig-binnen.log`, `hybrid/hybrid-binnen.log` | `battery.log` of the original and of the first hybrid (107 functions ours) after Enter in the menu: the same | 2026-11-18, `winrun.py start [--exe .work/hybrid/Battery.exe]`, Enter, walk | `STATUS.md` |
 | `hybrid/orig-binnen-walk.png`, `hybrid/hybrid-binnen-walk.png` | after Enter, Right 2 s, jump, Right 3 s: both play; positions differ between any two runs (wall-clock key holds) | same | `STATUS.md` |
+| `hybrid/hybrid-51-walk.png`, `hybrid/hybrid-51-binnen.log` | the hybrid with obj_401f50 (event 51) in it: after Enter, Right 2 s, jump, Right 2 s the level loads and plays, no new line in `battery.log` | 2026-11-19, `winrun.py start --exe .work/hybrid/Battery.exe` | `STATUS.md`, `findings/objects.md` |
 | `first-boot.log` | the game's `battery.log` of a first start (defaults) and a new game in Binnen | 2026-11-17, Wine 9.0, `winrun.py start`, Enter | `findings/formats.md`, `harness/README.md` |
 
 ## Dumps
