@@ -272,15 +272,15 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   bit 0 (`event_param(tx, ty, 0, 1)`) decides - set means dormant (state 0x24,
   8 px down, anim anim_next + 1), clear means awake (anim anim_next + 6,
   `fn_4083b0(n)`, state 5, direction 1).
-  Dormant (0x24, 0x402011): one anim frame per 7 ticks drawn by `object_draw`;
+  Dormant (0x24, 0x402011): one anim frame per 8 ticks (`counter > 7`) drawn by `object_draw`;
   when `players[0].field_0a0 > 0` and `object_nearest_player(n, 0x10000) == 0`
   it wakes (state 0x13, anim anim_next + 2). State 0x13 (0x4020aa) waits while
-  field_50 is 0 (one frame per 4 ticks; on wrap anim = anim_next and
+  field_50 is 0 (one frame per 5 ticks; on wrap anim = anim_next and
   field_50 = 1), then falls: vy += 0x4000 up to 0x60000, y += vy; when
   `fn_407990(x, y + 20 px)` says solid it stands up (state 5, anim anim_next +
   6, vx = 1 px/tick, direction towards player 0).
   Walking (5, 0x4021ab): sound_loop 0x3f at volume 0x40 every tick, vx = 1 px
-  per tick, and every 6 ticks one anim frame plus a 16 px step in the facing
+  per tick, and every 7 ticks (`counter > 6`) one anim frame plus a 16 px step in the facing
   direction (that step is stored into x); `object_box_at` on the new position
   puts it in water (state 3, anim anim_next + 5). It turns when the two
   `fn_407990` probes disagree: 48 px ahead of the front foot, and 2 px ahead
@@ -302,14 +302,36 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   (0x40263e), which plays anim frames with sounds 0x40 (frame 1) and 0x41
   (frame 0xa) and after 0x23 more field_50 rounds returns to walking (5).
   In water (3, 0x402814) its y follows `objects[field_6c].y` every tick, one
-  frame per 4 ticks with sound 0x16 at frame 8, and when the animation ends
+  frame per 5 ticks with sound 0x16 at frame 8, and when the animation ends
   `fn_416850(n, 2)` then `object_free(n)` remove it. STRONGLY SUPPORTED: it is
   Freddy, the creature the CD's readme says carries Batteryman away (gap: the
   readme's wording against this code, `findings/gameplay.md` not started).
-- CONFIRMED (code 0x401f50): the anim ids an object plays come from the global
-  at 0x4a7798 (port: `anim_next_4a7798`), which behaviours assign as
-  `anim_next + 1..6`; it only ever moves up in the code seen so far, so what
-  releases an id is open (fn_416850 and fn_4083b0 are the two candidates).
+- CONFIRMED (code 0x40fd09, 0x401f50, 0x404250): the anim ids a behaviour
+  plays are `anim_sets[set] + k`. The Anims.j2a loader, given a set number
+  (ebx, which also indexes the file header's set offsets at
+  `[eax + ebx*4 + 0x1c]`), stores the running anim total 0x4a77ac into
+  `[ebx*4 + 0x4a7740]` and adds the set's anim count, with "Out of
+  Tanimations" past 0x200. Event 51 uses set 22 (0x4a7798, port:
+  `anim_next_4a7798`), event 52 set 4 (0x4a7750, port: `anim_base_4a7750`).
+  WRONG, corrected: an earlier note here read 0x4a7798 as an id counter that
+  only moves up; it is a per-set base, fixed after loading.
+- STRONGLY SUPPORTED (code 0x404250, near miss in `src/battery.c`): event 52
+  is event 51's creature with its own art (anim set 4) and a second walk. The
+  ten case bodies are in the same source order as event 51's (byte index
+  table 0x404c38, jump table 0x404c08), and states 0, 0x24, 0x13, 0x1d, 0x20,
+  0x14 and 3 are event 51's code with the anim offsets changed (+7 walking,
+  +3 lunging, +5 in water, +1/+2/+0 as event 51). Differences:
+  walking shares its code with a new state 0x1b (0x4044b0, `cmp cl, 5`):
+  state 5 walks at vx 1 px with a step every 7 ticks (anim +7), state 0x1b
+  at vx 0xe0000 (0.875 px) with a step every 4 ticks (anim +6) and
+  `sound_loop` sample 9 at volume 0x80; the step is `x += direction * vx`
+  and there is no water test while walking. With player 0 within 64 px in y
+  it picks 0x1b when player 0 is 0-400 px ahead, else 5, then lunges under
+  event 51's 160 px rule (anim +3). The lunge (6) probes 48 px ahead (event
+  51: 16), plays sample 9, and the grab takes 1400 off
+  `players[0].field_0a0` (event 51: 700) and calls `fn_409880(&players[0],
+  0x18, 0)` (event 51: 0x17). State 0x1c plays samples 0xa and 0xb (event 51:
+  0x40, 0x41). Gap: which creature it is on screen (not run).
 - CONFIRMED (code 0x401f50): player 0 has fields at 0x1c and 0xa0 (port:
   `Player.field_01c`, `field_0a0`); 0xa0 is read as "> 0" twice and lowered by
   700 when event 51 grabs, and `Frame` (0x481f80, 0x18 bytes) has shorts at

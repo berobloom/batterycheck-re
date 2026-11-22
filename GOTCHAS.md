@@ -130,6 +130,26 @@ it can be copied back into DREA.
 - `xor ebx, ebx` (or ebp) at the top and that register used for every 0: VC5 does this
   past a count of zero uses. If ours stays below it, the original had more zeros
   (QUESTIONS.md 7, open); every other difference in such a function is downstream.
+- The schedule follows the source order of independent stores: four stores
+  at the end of a case matched only with `o->anim = ...` first (1 of 24
+  orders, obj_404250). Search it: `tools/vc5/ordersweep.py FUNC 0xADDR
+  [--apply]` tries the dependency-keeping orders of every run of one-line
+  stores, greedily (obj_404250 219 -> 201 rows). [generic VC5]
+- Two copies of a switch's common tail in the game (count the tail's calls on
+  both sides first): the copy after case A, reached by A and one more case,
+  is a `goto` label on a copy written at the end of case A; the rest
+  `break` to the end (obj_404250 284 -> 225, obj_401f50 324 -> 284). And a
+  case ending `if (done) { ...; return; } break;` instead of
+  `if (!done) break; ...` puts the block before the tail as the game does.
+- Adding a `goto` label to one function moved two later functions'
+  declaration-count tie-breaks in opposite directions: obj_406530 needed one
+  declaration fewer (its own prototype removed), obj_4029f0, further down,
+  one more (its own prototype added). It is not "a label counts as one".
+  After any change, run the whole check and `declsweep.py` each function
+  that moved. [generic VC5]
+- `cmp; setge al; dec eax; and al, 0xfe; inc eax` for a +-1 direction is
+  `if (a < b) d = -1; else d = 1;`; with the `>=` branch written first, or as
+  any ternary, VC5 gives `setl; dec; and eax, 2; dec` (obj_404250, obj_401f50).
 - Signed compares against a global with unsigned parameters elsewhere: the global is `int`,
   the parameters are `unsigned` (event map accessors and events_init).
 
