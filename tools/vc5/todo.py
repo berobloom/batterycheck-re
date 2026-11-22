@@ -51,8 +51,16 @@ def show(exe, va, st, known):
     cs = Cs(CS_ARCH_X86, CS_MODE_32)
     rev = {v: k for k, v in known.items()}
     end = st[st.index(va) + 1] if va in st else va + 64
+    # starts inside the function (switch case targets) are not its end:
+    # take the first later start with padding (or a named start) before it
+    for nxt in (x for x in st if x > va):
+        if nxt in rev or exe.read(nxt - 1, 1) in (b"\x90", b"\xcc"):
+            end = nxt
+            break
     # extend over false starts: keep going while the previous byte is not padding
-    data = exe.read(va, 0x400)
+    # read to the next start (plus slack for false starts), not a fixed
+    # window: a fixed 0x400 cut 0x404250 (2.5 KB) off with no warning
+    data = exe.read(va, max(end - va, 0) + 0x400)
     print(f"== {va:#x} {rev.get(va, '')}")
     for ins in cs.disasm(data, va):
         if ins.address >= end and exe.read(ins.address - 1, 1) in (b"\x90", b"\xcc"):

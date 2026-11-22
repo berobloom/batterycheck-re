@@ -118,7 +118,20 @@ def main(argv):
             if s["cls"] == 2 and s["sec"] > 0 and (oi, s["sec"] - 1) in place:
                 glob[s["name"]] = place[oi, s["sec"] - 1] + s["value"]
 
+    # functions we wrote but do not redirect (--skip/--only): every reference
+    # from our code (calls, and pointers such as the behaviour table that our
+    # event_info_setup fills) goes to the original's copy, or a skipped
+    # behaviour would still run from .hybrid through that table
+    def excluded(name):
+        if name not in funcs:
+            return False
+        if name in skip or plain(name) in skip:
+            return True
+        return only is not None and name not in only and plain(name) not in only
+
     def resolve(oi, sym):
+        if excluded(sym["name"]):
+            return funcs[sym["name"]][0]
         if sym["sec"] > 0:
             k = (oi, sym["sec"] - 1)
             return place[k] + sym["value"] if k in place else None
