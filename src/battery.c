@@ -2011,7 +2011,7 @@ void obj_404fd0(int n)
  * end it needed 6 more new declarations (105 rows without, 9 with); here
  * the call order and field_6c's sum come out as the game's. fn_402940 is
  * declared inside it so that the functions after it keep their count.
- * differs: 5 rows, counter + field_5c goes through ebp (the game: eax).
+ * differs: 105 rows now (5 before commit c37b596 moved it, see QUESTIONS 8), counter + field_5c goes through ebp (the game: eax).
  * Not moved by both operand orders, long/unsigned casts, += and &= as
  * statements (23), or 20 other positions in the file. */
 void obj_405db0(int n)
@@ -2614,7 +2614,7 @@ void obj_4029f0(int n);
  * through field_64) and a fixed part at (x0, y0 - 10 px).
  * Placed here, after obj_403e40, not at the end of the file: there it gave
  * 6 rows, here 2 (tools/vc5/placesweep.py; GOTCHAS, position in the file).
- * differs: 2 rows, the operand order of two lea: the game's is
+ * differs: 6 rows now (2 before commit c37b596 moved it, see QUESTIONS 8), the operand order of two lea: the game's is
  * [c * 10000 + y0 - 80 px], ours [y0 + c * 10000 ...]. Five spellings of
  * the sum tried again here, none moves it.
  * From 95: two calls, not a ternary, for fn_409880's argument (80);

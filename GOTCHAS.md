@@ -152,6 +152,18 @@ it can be copied back into DREA.
   any ternary, VC5 gives `setl; dec; and eax, 2; dec` (obj_404250, obj_401f50).
 - Signed compares against a global with unsigned parameters elsewhere: the global is `int`,
   the parameters are `unsigned` (event map accessors and events_init).
+- **`(unsigned)`, not `(unsigned char)`, for the game's `jae`:** the game loads the dword,
+  masks and compares unsigned; an `unsigned char` cast makes VC5 load a byte.
+  `(unsigned)(game_ticks & 0x1f) < 0xf` matched obj_406530 0x406530. CONFIRMED (2026-11-18)
+- **A local kept across a call can take the zero register's ebx** (and push it to ebp): in
+  obj_4061c0 a local `d` holding the difficulty did; writing the value inline gave the
+  game's `xor ebx, ebx`, 54 -> 4 rows. Before concluding "one zero short" (QUESTIONS 7),
+  check whether one of our locals holds the game's zero register. CONFIRMED (2026-11-18)
+- **A variable left unset on some path gets the parameter `n` loaded into it** by VC5 /O2,
+  which moves register homes (obj_406f10: tx/ty unset for other events). STRONGLY
+  SUPPORTED (one function, 2026-11-18)
+- **Negative results:** a `switch` over sparse states was worse than the game's if/else chain
+  (obj_406f10); separate locals per case did not move registers (obj_403580). LIKELY
 
 ## This project's traps
 
@@ -176,3 +188,38 @@ it can be copied back into DREA.
   the declarations, not the function, changed. [battery] [generic]
 - **Ghidra refuses project paths with a dot-directory**: do not set TMPDIR
   under `.work/`. [generic] (DREA)
+- **`todo.py`'s size column is the distance to the next start, and switch case targets
+  count as starts,** so large switch behaviours list as tiny (obj_403580 showed ~80 bytes,
+  is ~2.2 KB; 0x401f50 and 0x404250 too). The 2026-11-22 fix changed only `-d`; `size_of()`
+  (`tools/vc5/todo.py:43`, `st[i+1] - va`) is unchanged: check the end with `-d`. [battery]
+- **A struct-layout mistake shows up as REFS WRONG and lost matches, not a compile error:**
+  replacing the 8-byte `pad_14c` by one int shifted every later Player field (two matches
+  broke, three REFS WRONG); `anim_sets` holds 4-byte entries, so 0x4a775c is
+  `anim_sets[7]`, not `[0xe]`. After touching `Player`/`Object`, run the whole check and
+  read the REFS count. [battery]
+- **Parallel compiles in one Wine prefix: a worry, not an observed failure.** 2026-11-18
+  serialised them for fear of collisions; 2026-11-22's `ordersweep.py -j N` reported none.
+  SPECULATIVE: settle by running ordersweep with `-j 1` and `-j N` on one function. [battery]
+
+## Working with agents
+
+Lessons from the chat history (2026-11-17..22) and the memory notes.
+
+- **No `rm -rf` on a variable, and none in a loop, even under `.work/`:** the user stopped
+  one and chose a version without deletes. Write each run to a fresh folder
+  (`.work/<tool>/run<N>/`); if a delete is really needed, use a literal path and say so
+  first. CONFIRMED (2026-11-17)
+- **Writes into `../DREA` need the user's explicit OK; an ambiguous reply is not one.** On
+  2026-11-18 a "sure go" sent in reply to a status report was taken as approval. Ask a
+  yes/no question that names DREA; never push DREA unasked. CONFIRMED
+- **Other sessions commit and push to DREA too:** before each DREA commit run
+  `git -C ../DREA status --short`, commit only your own lines of `harness/TRAPS.md`, and
+  leave files you did not write alone. CONFIRMED (2026-11-18, 2026-11-22)
+- **Mirror the sibling projects' whole layout from day one** (PROGRESS.md,
+  `docs/<GAME>PROGRESS.*`, `tools/progress.py`, MATCHING.md, `src/nearmiss.txt`, a README
+  with cover, GIF and badge): the user asked for it after the fact. CONFIRMED (2026-11-18)
+- **Give progress against the whole program:** "100 of 107 match" was ~6% of the game's
+  code by bytes. LIKELY (2026-11-18)
+- **A hybrid "runs fine" counts only after the same steps on the original and a screenshot
+  that was opened and looked at** (the 2026-11-19/20 claim was wrong: obj_401f50 crashed
+  Binnen). CONFIRMED (2026-11-22)

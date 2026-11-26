@@ -266,8 +266,9 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   end banner?). Its switch is a jump table with a byte index table; case
   0x10 falls through into 14, and an inner switch on field 0x58 has its own
   table. Gap: what the anims show; the end banner.
-- LIKELY (code 0x401f50, near miss in `src/battery.c`: 811 instructions like
-  the game's, 324 rows of schedule and registers): event 51 is a walking
+- LIKELY (code 0x401f50, near miss in `src/battery.c`, 250 rows; the earlier "811 instructions like
+  the game's, 324 rows" was wrong: the game has two copies of the draw tail, ours had one,
+  corrected 2026-11-22): event 51 is a walking
   creature that wakes, chases and grabs the player. State 0: its event tile's
   bit 0 (`event_param(tx, ty, 0, 1)`) decides - set means dormant (state 0x24,
   8 px down, anim anim_next + 1), clear means awake (anim anim_next + 6,

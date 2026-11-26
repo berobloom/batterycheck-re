@@ -129,6 +129,23 @@ VC5's code for a function depends on what came before it in the same file
    and its `src/nearmiss.txt` line the count and the status. A
    new lever goes into GOTCHAS, and into `../DREA/harness/TRAPS.md` when it
    is about VC5 rather than this game. Commit after each function.
+7. **Read `git diff src/nearmiss.txt` after every change.** check.sh guards only the MATCH
+   count: commit c37b596 made three near misses worse (2 -> 6, 5 -> 105, 22 -> 28) and
+   nearmiss.py wrote the new numbers without a warning. A count that went up is a
+   regression of the change, like a lost MATCH.
+
+Traps of a VARIANTS.py (2026-11-17/18):
+- Assert that each `src.replace` target occurs exactly once: a missed anchor silently
+  yields the control, a non-unique one edits an earlier function (`int d;` hit another
+  function: C2065; a definition anchor hit the prototype; a wrong `../` depth to cl.sh
+  compiled nothing; "every variant gives exactly 6"). When all variants score the same,
+  read the variants and the build logs first.
+- variants.py reuses `.work/variants/<file>/<name>/` and does not check cl's exit status,
+  so a variant that fails to compile could be scored from an earlier run's object (LIKELY,
+  from the code). Name each run's variants file uniquely.
+- A near miss can hide a real C bug: obj_405890 had 16 px where the game has 32 (0x200000),
+  and the diff showed it; obj_401f50 left case 5 early, which only the hybrid showed. Read
+  the diff for wrong constants before blaming registers.
 
 ## 6. A near miss is not a proof: the hybrid
 
@@ -138,7 +155,12 @@ section of the original exe and jumps there from each original start, so the
 game runs with our code (`tools/winrun.py start --exe .work/hybrid/Battery.exe`).
 Before writing, it checks that every relocated field of each matched function
 resolves to what the original has there. That catches wrong names-file
-entries. A behaviour comparison against the original needs input replayed per
+entries. Layout (STRONGLY SUPPORTED, 2026-11-18 build output "107 functions redirected ...
+15232 bytes in .hybrid at 0x4e4000"): a `.hybrid` section at 0x4e4000, flags 0xE0000060;
+symbols resolve from our objects, then the names file, then `fn_XXXXXX` placeholders
+parsed from the hex, then the IAT for `__imp__`; functions under 5 bytes are not
+redirected (no room for `E9 rel32`); the self-check translates jump tables and function
+pointers to our copies back to the original addresses. A behaviour comparison against the original needs input replayed per
 game frame: two runs of the original with wall-clock key holds already differ.
 
 ## 7. Names, after the match, with their evidence

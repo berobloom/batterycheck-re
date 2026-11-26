@@ -35,8 +35,15 @@ pointer to the finding, and leave it here so the number stays valid.
 7. Why do some behaviours keep 0 in a callee-saved register (`xor ebx, ebx`
    at the top, then `push ebx`, `cmp ..., ebx`, `mov [..], ebx` for every
    0) when our source gets `push 0` / `test`? Seen in obj_water 0x404c60
-   (ebx), obj_405310 0x405310 (ebp), and the large 0x401f50, 0x404250; our
+   (ebx), obj_405310 0x405310 (ebp), and the large 0x401f50; our
    output leaves that register unused, so it is not register pressure.
+   (0x404250 left this list on 2026-11-22: our build now makes its `xor ebx, ebx` too;
+   obj_401f50's note now blames a fourth callee-saved register, `push ebp`.)
+   New data point (2026-11-18): in obj_403580 the game keeps the constant 3 in ebx
+   too, for a `push 3` and a compare, so the rule may be "a constant used repeatedly
+   across calls", not zero as such (LIKELY the same mechanism; test with a repeated 3).
+   The experiments cited below lived in `.work/src/zr2`, `zr4`, `.work/q7/` (scratch,
+   not committed; their variants files are gone).
    Ruled out (same or worse): `/O1`, `/Ox /Os`, `/Ogisyb1 /Gs`, `/G5`,
    `/GB`, `/Oy-`, `/Oa`, `/Ow`, `/Ob0`, `/Ob2`, `/Op`, the pre-SP3 compiler,
    a local `zero` variable (constant-propagated away), locals initialised
@@ -58,6 +65,14 @@ pointer to the finding, and leave it here so the number stays valid.
    `!= 0` spelled out, merged else/then stores, a ternary. Still open:
    which construct adds a counted use and no code. Next: compare with a
    matched function whose zero count is near the threshold.
+
+8. **Where are obj_4029f0's 2-row form and obj_405db0's 5-row form?** Commit c37b596
+   (2026-11-20, the obj_401f50 port) moved three near misses without anyone noticing:
+   obj_4029f0 2 -> 6, obj_405db0 5 -> 105, obj_406890 22 -> 28 (`git show c37b596 --
+   src/nearmiss.txt`; obj_406890 was back at 22 on 2026-11-22). The 2- and 5-row sources
+   are in `git show 6b6a515:src/battery.c`. Settle: find which declaration or position
+   change in c37b596 moved them, then declsweep and placesweep both at HEAD. CONFIRMED
+   that the old forms exist in git.
 
 ## Hypotheses
 

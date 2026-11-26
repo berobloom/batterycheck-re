@@ -85,11 +85,12 @@ runtime experiments over manuals, box text, or other people's notes.
   An empty caller list is expected, not a tool bug.
 - **Loop extremes**: tie-breaks (`>` vs `>=` when picking a maximum), the
   initial value of the accumulator, and what happens when nothing qualifies.
-- **Watcom 32-bit**: args in EAX, EDX, EBX, ECX, then the stack; the callee
-  keeps the other registers. Ghidra loses register arguments: read the call
-  site.
-- **Delays and timers**: see `harness/TRAPS.md` "Timing". Port BIOS-tick waits in whole
-  ticks.
+- **VC5 calling conventions**: cdecl by default; `__fastcall` (`@name@N`, args in
+  ECX, EDX) and `__stdcall` (`_name@N`) also occur (objmatch had to learn both,
+  2026-11-17). (The DREA template's Watcom and BIOS-tick lines do not apply here.)
+- **Counters**: `if (++c > K) c = 0` has period K+1, not K: write the period in
+  findings (event 51's "per 7 ticks" was per 8, corrected 2026-11-22).
+- **Delays and timers**: see `harness/TRAPS.md` "Timing".
 
 ## 6. Writing a check that can fail
 
@@ -108,8 +109,9 @@ runtime experiments over manuals, box text, or other people's notes.
 - Pixel compare against a screen-buffer dump from the original, taken at a
   known point (a breakpoint or a stable screen), not against a screenshot of
   a moving scene.
-- Use a fixed seed or the original's own RNG code under an emulator
-  (`tools/le/emu.py`, Unicorn) to compare generators case by case.
+- Use a fixed seed or the original's own RNG code under an emulator to compare
+  generators case by case (DREA's DOS projects have `tools/le/emu.py`; this repo has
+  no emulator for the PE yet).
 - For a run under a fault (divide by zero, page fault), start a fresh
   emulator for the next case: a half-run machine poisons the rest.
 
@@ -123,6 +125,10 @@ runtime experiments over manuals, box text, or other people's notes.
 - Re-fixing an item nobody closed: use QUEUE.md (READY FOR REVIEW, then the
   human ticks it).
 - Reading whole big files: `grep -n`, then read a range.
+- Writing up "nothing moves it" when every probe gave the same row count: ten
+  different spellings with one identical number usually means the probe never
+  reached the compiler (wrong path, missed anchor) or the cause is outside what
+  is varied (position, declaration count). Check the probe first (2026-11-17/18).
 - Repeating a failing tool call unchanged. Two identical failures: change the
   approach, or mark the item BLOCKED and do offline work.
 

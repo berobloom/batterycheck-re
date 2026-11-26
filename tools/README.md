@@ -30,7 +30,9 @@ DREA's DOS tools (MZ/LE loaders, real-mode disassembler, Watcom and Turbo
 Pascal matching, `dosrun.py`) are not copied: they do not apply to a PE. The
 Watcom matching tools of `../wacky-re/tools/wc/` are the model for the VC5
 ones this project will need (compile one function, compare it with the game
-at its address, list the differences).
+at its address, list the differences); those VC5 tools exist now in `tools/vc5/`.
+`tools/vc5/ordersweep.py` sweeps a function's declaration orders in parallel
+(`-j N`) and ranks them (see GOTCHAS).
 
 Name per-session one-off probes `tools/probes/<topic>.py`; promote a probe to
 `tools/` when a check or a second session uses it.

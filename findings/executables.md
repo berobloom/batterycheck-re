@@ -15,7 +15,7 @@ sha256 `67772fe8…5912`. Everything below from `tools/pe.py` unless noted.
 | Build stamp | `GRADE (Win32, Build 98-98) Apr  9 1998 13:28:33` (string; `__DATE__`/`__TIME__` of one source file) | CONFIRMED (string) |
 | Linker | 5.10, Rich header `Cvtomf510` build 7303: Visual C++ 5.0 with a service pack | STRONGLY SUPPORTED |
 | Compiler | Visual C++ 5.0 **with Visual Studio 97 Service Pack 3** (SP3's C1/C2 behind `cl` 11.00.7022). zlib's `inflate` (1064 bytes, 0x42b0f0) is byte-identical when compiled with SP3's compiler and differs with the CD's original one | CONFIRMED (byte match, 2026-11-17) |
-| Options | `/O2`, `/Ox` and `/Ogityb1 /Gs` give the same zlib bytes; the exact set is not pinned yet. Game code: `/O2` matches 90 functions; the event template file (0x407170) was built with `/Od /Oi` (CONFIRMED: 1272-byte match, `src/f407170.c`), so options differed per source file | OPEN |
+| Options | `/O2`, `/Ox` and `/Ogityb1 /Gs` give the same zlib bytes; the exact set is not pinned yet. Game code: `/O2` matches 102 functions (`/O2` and `/Ox` give identical game bytes, `/O1`, `/Ot`, `/Os` do not, so only /O2 vs /Ox is undecidable from the bytes); the event template file (0x407170) was built with `/Od /Oi` (CONFIRMED: 1272-byte match, `src/f407170.c`), so options differed per source file | OPEN |
 | Assembler objects | 2 OMF objects through cvtomf: MASM 6.x modules (the blitters?) | CONFIRMED that 2 exist; what they are is open |
 | Image | base 0x400000, entry 0x440d50, **no relocations** (always loads at 0x400000) | CONFIRMED |
 | Sections | `.text` 0x401000 (0x44c2c), `.rdata` 0x446000, `.data` 0x448000 (0x9473c in memory, 0xa200 on disk: ~0x8a000 of BSS), `.rsrc` 0x4dd000 | CONFIRMED |
@@ -71,6 +71,17 @@ Not part of the decompilation.
 | `cd/setup/Setup.exe` | installer wizard | 12 MB overlay at file offset 0x18a00, magic `DiDi`, then `0xDEADBABE`; holds the game files and a DirectX 5 redistributable (`Redist\DirectX\…` names). Compressed, format not decoded: `original/game` came from running it under Wine (`original/README.md`) |
 | `cd/AutoRun.exe` | CD autorun menu | 2237-byte overlay, magic `DEADBABE`, `-AR-` |
 | `game/UnInst.exe` | uninstaller | reads `UnInst.j2` (magic `DDUnInst`), the install log the installer writes |
+
+## Toolchain install notes (2026-11-17)
+
+- The VC5 CD keeps the compiler uncompressed (no setup needed) and carries the CRT source
+  (`VC\CRT`). SP3's `VC\BIN` holds only `CVTRES.EXE`; its C1/C2/LINK sit elsewhere on the
+  disc (`harness/vc5-install.sh` encodes this).
+- The Rich header has no compiler entries (VC5's `cl` did not stamp them), so the compiler
+  had to be pinned by byte match.
+- `WinMainCRTStartup` 0x440d50 (416 bytes) is byte-identical to the CD's pre-SP3 CRT
+  (masked compare), so it cannot tell the CRT versions apart; `_output` and the other 11
+  SP3-only functions can. CONFIRMED
 
 ## Traps
 
