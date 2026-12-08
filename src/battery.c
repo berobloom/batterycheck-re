@@ -1731,10 +1731,12 @@ void obj_403fd0(int n)
 /* 0x405310 (event 48): a column keyed to flags_4b11e0[field_50]; while the
  * flag is set, looping sound 0x42 whose rate ramps with the flag value; player
  * 0 inside the column: 0x409880(p, 0x3b, 0), the player held, sound 0x1b.
- * differs: 34 rows. The difficulty in a local d (ebx, as the game) took it
- * from 54. Left: the game has 0 in ebp, not ebx, loads the flag byte into
- * bl in the long condition, spills players[0].y into n's argument slot (a
- * dead store), and does not merge the two "* 22050 / 32" tails. */
+ * differs: 29 rows. The difficulty in a local d (ebx, as the game) took it
+ * from 54; tx and ty loaded before the x/y adjustments (the game keeps o->y
+ * in ebx across them) took it from 34. Left: the game has 0 in ebp, not
+ * ebx, loads the flag byte into bl in the long condition, spills into the
+ * sound_loop argument slots, and adds field_50 the other way; an add-swap,
+ * an assignment in the condition and ordersweep do not move them. */
 void obj_405310(int n)
 {
     Object *o;
@@ -1760,8 +1762,8 @@ void obj_405310(int n)
         }
     } else {
         tx = o->x / 0x200000;
-        o->x -= 15*65536;
         ty = o->y / 0x200000;
+        o->x -= 15*65536;
         o->y += 15*65536;
         d = event_difficulty(tx, ty);
         o->field_50 = d + event_param(tx, ty, 0, 6);
