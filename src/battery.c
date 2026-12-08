@@ -1801,7 +1801,12 @@ void obj_405310(int n)
  * every 8 ticks near player 0 a bubble at a random x; the player inside
  * sets in_water (sound 0x16 on entry) and near_water.
  * differs: 60 rows, nearly all one cause - the game keeps 0 in ebx for every
- * zero (QUESTIONS.md 7); the logic and layout otherwise line up. */
+ * zero (QUESTIONS.md 7); the logic and layout otherwise line up.
+ * 2026-12-08: `o->field_6c = 0;` before the `if (o->field_5c)` flips our
+ * build to `xor ebx, ebx` but pays a store the game does not have (61);
+ * ordersweep finds no run to reorder. The game also compares field_68
+ * against the zero register before both wave stores, and reads the stack a
+ * slot higher (its extra `push ebx`). */
 void obj_water(int n)
 {
     Object *o;

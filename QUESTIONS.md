@@ -65,6 +65,15 @@ pointer to the finding, and leave it here so the number stays valid.
    `!= 0` spelled out, merged else/then stores, a ternary. Still open:
    which construct adds a counted use and no code. Next: compare with a
    matched function whose zero count is near the threshold.
+   Control group (2026-12-08): matched obj_4061c0 and obj_406530 both carry
+   a hoisted `xor ebx, ebx`; matched obj_401e10 carries none. obj_water's
+   `o->field_6c = 0;` moved ahead of the `if (o->field_5c)` does flip our
+   build to `xor ebx, ebx` (61 rows: the extra store is the only new one),
+   so a real store crosses the threshold. But every zero store in the game's
+   machine code lines up with one in our source, so the extra counted use
+   left no instruction at all; ordersweep finds no store run in obj_water
+   to revisit. Look next at what obj_406530's source does with its zeros
+   that obj_water's does not.
 
 8. **Where are obj_4029f0's 2-row form and obj_405db0's 5-row form?** Commit c37b596
    (2026-11-20, the obj_401f50 port) moved three near misses without anyone noticing:
