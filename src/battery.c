@@ -2122,7 +2122,10 @@ extern int rain_rate;                    /* 0x449830 */
  * differs: 6 rows, registers - the game's imul leaves r * (width + 256) in
  * eax, ours in edx; it loads view_y into eax and subtracts with lea, ours
  * mov + add. rnd() needed the new index in its own variable j: with
- * rnd_index re-read, ours kept it in esi instead of ecx (52 rows). */
+ * rnd_index re-read, ours kept it in esi instead of ecx (52 rows).
+ * SKIP 2026-12-08: the multiply's operand order, product-first grouping
+ * and the rnd result in a local do not move imul's dst; placesweep cannot
+ * move it either (its externs). */
 void obj_405890(int n)
 {
     Object *o;

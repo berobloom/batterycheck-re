@@ -12,7 +12,7 @@
 
 0    0x406530 obj_406530             MATCH
 6    0x4029f0 obj_4029f0             SKIP: operand order of two lea only; placed after obj_403e40 (6 -> 2, placesweep); 5 spellings there, 13 at the end, casts, a local, a ternary, the declaration count tried
-6    0x405890 obj_405890
+6    0x405890 obj_405890             SKIP: registers only (imul's dst and the view_x/view_y load homes swapped); placesweep cannot move it (externs); operand order of the multiply, product-first and the rnd result in a local tried (2026-12-08), none moves imul's dst
 7    0x402db0 obj_402db0             SKIP: x/y0 home registers swapped (edi/ebp); declaration order, reusing tx/ty, a ternary, split assignment, the declaration count (declsweep) tried
 9    0x408950 event_param            SKIP: registers only (m and m >> 1 homes swapped, bits negated in place); declaration order, types, three shift spellings and six more tried
 21   0x403580 obj_403580             SKIP: registers in state 0x1d (field_74/a swapped, frame load order) and --field_6c; 15 spellings, locals, the declaration count, 30 positions tried

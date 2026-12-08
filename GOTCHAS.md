@@ -164,6 +164,11 @@ it can be copied back into DREA.
   SUPPORTED (one function, 2026-11-18)
 - **Negative results:** a `switch` over sparse states was worse than the game's if/else chain
   (obj_406f10); separate locals per case did not move registers (obj_403580). LIKELY
+- **A register-only near miss VC5 will not move by spelling** (obj_405890, 6 rows):
+  `imul`'s destination register ignores the source's operand order, product-first
+  grouping and holding the multiplicand in a local; with placesweep also out (externs)
+  it is terminal. When two spellings give the identical row count, suspect the
+  scheduler, not the expression (2026-12-08)
 
 ## This project's traps
 
