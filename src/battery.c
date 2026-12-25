@@ -3639,3 +3639,19 @@ void fn_425420(void)
     galaxy_438d52((unsigned char)(byte_44b89c * byte_44b8a8), 0x2f);
     galaxy_438da1((unsigned char)(byte_44b898 * byte_44b8a4), 0x2f);
 }
+
+void galaxy_435240(void *r, void *s, void *t, void *w); /* 0x435240 */
+int galaxy_434ee0(void *a, int flags);                  /* 0x434ee0 */
+
+/* 0x425d30: install music file callbacks and call GALAXY loader 0x434ee0 */
+int fn_425d30(void *a, int mode)
+{
+    unsigned char flags[2];
+
+    flags[0] = 4;
+    flags[1] = 2;
+    if (!music_on)
+        return 0;
+    galaxy_435240(music_fread, music_fseek, music_ftell, music_fwrite);
+    return galaxy_434ee0(a, flags[mode]);
+}

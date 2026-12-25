@@ -363,3 +363,6 @@
 0x44b8a4 byte_44b8a4                  # LIKELY: SFX volume factor (0x425420)
 0x44b898 byte_44b898                  # LIKELY: SFX volume scale (0x425420)
 0x425420 fn_425420                    # CONFIRMED: sets GALAXY music and SFX volume via galaxy_438d52/galaxy_438da1 (byte-matched in src/battery.c)
+0x435240 galaxy_435240                # STRONGLY SUPPORTED: GALAXY set file-I/O callbacks (fread, fseek, ftell, fwrite) (0x425d30)
+0x434ee0 galaxy_434ee0                # LIKELY: GALAXY load song/sample (0x425d30)
+0x425d30 fn_425d30                    # CONFIRMED: installs music file callbacks via galaxy_435240 and calls galaxy_434ee0 (byte-matched in src/battery.c)
