@@ -604,3 +604,64 @@
 0x449adc app_ver_449adc               # CONFIRMED: version string for Software\%s\%s\%s\%s (fn_4248a0)
 0x4248a0 fn_4248a0                    # CONFIRMED: opens/creates cached registry subkey via RegCreateKeyExA (byte-matched in src/battery.c)
 0x427cd0 fn_427cd0                    # CONFIRMED: unlocks, releases, unlinks, zeroes, and frees a SurfaceWrap (byte-matched in src/battery.c)
+0x42d050 fn_42d050                    # LIKELY: network/socket poll called in fn_420bc0
+0x420bc0 fn_420bc0                    # CONFIRMED: pumps messages, music fade, and periodic timer callback until matching msg (byte-matched in src/battery.c)
+0x4561c4 heap_dumping_4561c4          # CONFIRMED: re-entrancy guard for fn_42a0c0
+0x4561b0 heap_mutex_4561b0            # CONFIRMED: mutex protecting heap operations
+0x45495c heap_end_45495c              # CONFIRMED: end pointer of main memory pool
+0x42a0c0 fn_42a0c0                    # CONFIRMED: dumps memory pools and heap block list to battery.log (byte-matched in src/battery.c)
+0x453bc4 win_mode_453bc4              # CONFIRMED: window mode (1=windowed, 2=fullscreen) (fn_41dab0)
+0x4db280 saved_x_4db280               # CONFIRMED: saved windowed-mode X coordinate (fn_41dab0)
+0x4db284 saved_y_4db284               # CONFIRMED: saved windowed-mode Y coordinate (fn_41dab0)
+0x4db288 saved_w_4db288               # CONFIRMED: saved windowed-mode width (fn_41dab0)
+0x4db28c saved_h_4db28c               # CONFIRMED: saved windowed-mode height (fn_41dab0)
+0x4db2a8 saved_rect_ok_4db2a8         # CONFIRMED: nonzero when saved windowed rect is valid (fn_41dab0)
+0x41dc90 fn_41dc90                    # LIKELY: restores window menu/chrome in windowed mode (fn_41dab0)
+0x41dab0 fn_41dab0                    # CONFIRMED: switches main_window between fullscreen and windowed mode (byte-matched in src/battery.c)
+0x45ae40 net_pending_45ae40           # CONFIRMED: pending network callback flag polled by fn_42d050
+0x45ae44 net_mutex_45ae44             # CONFIRMED: mutex protecting net_list_44df14 (fn_42d050)
+0x44df14 net_list_44df14              # CONFIRMED: linked list of NetNode records dispatched by fn_42d050
+0x42b520 crc32_42b520                 # LIKELY: zlib crc32 called by fn_410170
+0x410170 fn_410170                    # CONFIRMED: computes CRC32 over len bytes of File* in 32KB chunks (byte-matched in src/battery.c)
+0x4218b0 fn_4218b0                    # LIKELY: crash dialog DialogProc passed to DialogBoxParamA(0x93) by fn_41d8e0
+0x41d8e0 fn_41d8e0                    # CONFIRMED: SEH exception filter showing crash dialog 0x93 (byte-matched in src/battery.c)
+0x417810 fn_417810                    # CONFIRMED: draws 1x1/2x1/2x2/3x3+wings solid particle on locked surface (byte-matched in src/battery.c)
+0x40e800 fn_40e800                    # CONFIRMED: draws sprite frame with viewport culling and flip/mode dispatch (byte-matched in src/battery.c)
+0x4104c0 fn_4104c0                    # LIKELY: parses .j2t tileset stream (called by fn_410410)
+0x410410 fn_410410                    # CONFIRMED: opens and loads .j2t tileset file (byte-matched in src/battery.c)
+0x452848 shot_num_452848              # CONFIRMED: screenshot counter formatted as Batt%04u (fn_418d00)
+0x4c1404 dword_4c1404                 # LIKELY: screenshot-requested flag cleared by fn_418d00
+0x418a00 fn_418a00                    # LIKELY: writes 8bpp PCX screenshot (called by fn_418d00)
+0x418ba0 fn_418ba0                    # LIKELY: writes 16bpp TGA screenshot (called by fn_418d00)
+0x418d00 fn_418d00                    # CONFIRMED: captures screenshot to Batt%04u.pcx or .tga (byte-matched in src/battery.c)
+0x44b860 fnptr_44b860                 # LIKELY: fast memcpy function pointer called by fn_429fc0
+0x429fc0 fn_429fc0                    # CONFIRMED: software surface-to-surface blit (byte-matched in src/battery.c)
+0x446408 anims_info_446408            # CONFIRMED: Anims.j2a filename, expected size, and CRC (fn_40ff60)
+0x4522b8 anims_file_4522b8            # CONFIRMED: open File* for Anims.j2a (fn_40ff60)
+0x4522b4 anims_hdr_4522b4             # CONFIRMED: loaded Anims.j2a header buffer (fn_40ff60)
+0x40ff60 fn_40ff60                    # CONFIRMED: opens and validates Anims.j2a header and CRC (byte-matched in src/battery.c)
+0x4afce0 pal_save_4afce0              # CONFIRMED: saved 256-entry palette during loading screen (fn_41b010)
+0x4d8340 level_name_4d8340            # CONFIRMED: current level name inspected for BINNEN/RAIN loading screen (fn_41b010)
+0x452c54 pic_452c54                   # CONFIRMED: loaded level loading screen picture buffer (fn_41b010)
+0x40e8f0 fn_40e8f0                    # LIKELY: updates hardware palette from pal_4d7900 (called by fn_41b010)
+0x41b010 fn_41b010                    # CONFIRMED: loads and displays level loading screen picture (byte-matched in src/battery.c)
+0x408b50 fn_408b50                    # CONFIRMED: scans event map for start positions (0x1d) and places player (byte-matched in src/battery.c)
+0x408c60 fn_408c60                    # CONFIRMED: finds nearest active object matching event and optional state (byte-matched in src/battery.c)
+0x4a93e4 tile_gfx_4a93e4              # CONFIRMED: array of 32x32 tile pixel pointers (fn_415f80)
+0x4527d0 tile_rect_4527d0             # CONFIRMED: RECT returned by tile cache fn_415f80
+0x452808 tile_cache_452808            # CONFIRMED: 8-slot tile ID cache for surface_4527e4 (fn_415f80)
+0x45283c tile_cache_idx_45283c        # CONFIRMED: next eviction slot index for tile_cache_452808 (fn_415f80)
+0x427e30 fn_427e30                    # LIKELY: surface color-key setter called by fn_415f80
+0x415f80 fn_415f80                    # CONFIRMED: looks up or uploads 32x32 tile into 8-slot surface_4527e4 cache (byte-matched in src/battery.c)
+0x4dabc0 joy_ok_4dabc0                # CONFIRMED: 4-slot 0x20-byte joystick state array initialized via joystick_present (fn_408460)
+0x408460 fn_408460                    # CONFIRMED: initializes default config, joystick presence, audio, and keybinds (byte-matched in src/battery.c)
+0x449ac8 version_449ac8               # CONFIRMED: pointer to version string whose +2 dword is BATTERY.CFG header (fn_4085c0, fn_408700)
+0x4b11d0 cfg_4b11d0                   # CONFIRMED: 12-byte config block persisted in BATTERY.CFG (fn_4085c0, fn_408700)
+0x44c61c dword_44c61c                 # CONFIRMED: audio channels/quality setting persisted in BATTERY.CFG (fn_4085c0, fn_408700)
+0x44ae94 flag_44ae94                  # CONFIRMED: "Textured Background" preference (fn_4085c0, fn_408700)
+0x44ae90 flag_44ae90                  # CONFIRMED: "Ambient Lighting" preference (fn_4085c0, fn_408700)
+0x4085c0 fn_4085c0                    # CONFIRMED: loads BATTERY.CFG and registry graphics preferences (byte-matched in src/battery.c)
+0x408700 fn_408700                    # CONFIRMED: saves BATTERY.CFG and registry graphics preferences (byte-matched in src/battery.c)
+0x44aadc plib_name_44aadc             # CONFIRMED: pointer to PLIB archive filename (fn_40faf0)
+0x452288 plib_hdr_452288              # CONFIRMED: 0x1c-byte PLIB archive header (fn_40faf0)
+0x40faf0 fn_40faf0                    # CONFIRMED: opens and validates PLIB archive and loads entry directory (byte-matched in src/battery.c)
