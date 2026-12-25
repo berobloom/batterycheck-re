@@ -4185,3 +4185,26 @@ unsigned char fn_40efe0(int unused)
     }
     return fn_427a80(0);
 }
+
+typedef struct Pool454970 {             /* 0x184 bytes */
+    int count;                          /* 0x000 */
+    int free_size[32];                  /* 0x004 */
+    int total_size[32];                 /* 0x084 */
+    void *ptr[32];                      /* 0x104 */
+} Pool454970;
+
+extern Pool454970 pool_454970[];        /* 0x454970 */
+extern int fn_42a530(void *, int, int); /* 0x42a530 */
+
+/* 0x42aab0: shrink all blocks in pool_454970[idx] to used size and reset count */
+void fn_42aab0(unsigned char idx)
+{
+    int i;
+    Pool454970 *p = &pool_454970[idx];
+
+    for (i = 0; i < p->count; i++) {
+        int used = p->total_size[i] - p->free_size[i];
+        fn_42a530(p->ptr[i], used, used);
+    }
+    p->count = 0;
+}
