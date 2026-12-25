@@ -347,3 +347,4 @@
 
 0x4d58e8 frame_count                  # LIKELY: incremented once per frame drawn in the main loop (Ghidra 0x401650 caller), reset to 0 at start; obj_406890 animates by it
 0x4161b0 fn_4161b0                    # CONFIRMED: (x, y) spawns a type-3 particle in slots via slots_advance with 3 inlined rnd() calls (byte-matched in src/battery.c)
+0x427b60 fn_427b60                    # CONFIRMED: cdecl wrapper tail-calling __fastcall fn_427b80(p, video_system == 5) (byte-matched in src/battery.c)

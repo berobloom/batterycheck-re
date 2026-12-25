@@ -3542,3 +3542,11 @@ void fn_4161b0(int x, int y)
         s->field_17 = 0x47;
     }
 }
+
+int __fastcall fn_427b80(void *p, int flag);            /* 0x427b80 */
+
+/* 0x427b60: calls fn_427b80(p, video_system == 5) */
+int fn_427b60(void *p)
+{
+    return fn_427b80(p, video_system == 5);
+}
