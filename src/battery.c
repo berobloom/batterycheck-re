@@ -3776,3 +3776,34 @@ unsigned char fn_428e20(void)
         return 0;
     return ((unsigned char (__stdcall **)(void *))(*(void ***)s))[0x18](s);
 }
+
+typedef struct DdBltFx {                /* 0x64 bytes (DDBLTFX) */
+    int dwSize;
+    char pad_04[0x64 - 4];
+} DdBltFx;
+
+extern DdBltFx ddbltfx_454100[6];       /* 0x454100 */
+extern int val_4db240;                  /* 0x4db240 */
+extern void *fn_ptr_4db244;             /* 0x4db244 */
+extern void *fn_ptr_4db248;             /* 0x4db248 */
+extern void *fn_ptr_4db24c;             /* 0x4db24c */
+extern int val_4db254;                  /* 0x4db254 */
+void fn_429930(void);                   /* 0x429930 */
+void fn_4299c0(void);                   /* 0x4299c0 */
+void fn_429a50(void);                   /* 0x429a50 */
+
+/* 0x4298e0: init 6 DDBLTFX structs and DirectDraw blitter callback pointers */
+void fn_4298e0(void)
+{
+    unsigned int i;
+
+    for (i = 0; i < 6; i++) {
+        memset(&ddbltfx_454100[i], 0, sizeof(DdBltFx));
+        ddbltfx_454100[i].dwSize = sizeof(DdBltFx);
+    }
+    val_4db240 = 0;
+    fn_ptr_4db244 = fn_429930;
+    fn_ptr_4db248 = fn_4299c0;
+    fn_ptr_4db24c = fn_429a50;
+    val_4db254 = 0;
+}
