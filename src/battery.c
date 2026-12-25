@@ -3710,3 +3710,19 @@ int fn_40fa90(const char *name)
         return -1;
     return i;
 }
+
+void fn_42ded0(void);                   /* 0x42ded0 */
+
+/* 0x41fd80: format message, log it, call fn_42ded0, show Information MessageBox */
+void info_dialog(const char *fmt, ...)
+{
+    char buf[512];
+    va_list ap;
+
+    va_start(ap, fmt);
+    vsprintf(buf, fmt, ap);
+    va_end(ap);
+    log_printf("WIN: Application notified message: %s", buf);
+    fn_42ded0();
+    MessageBoxA(main_window, buf, "Information", MB_SETFOREGROUND | MB_ICONINFORMATION);
+}

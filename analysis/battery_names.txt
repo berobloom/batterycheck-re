@@ -371,3 +371,4 @@
 0x4522a4 count_4522a4                 # LIKELY: number of 0x34-byte entries in entries_4522b0 (0x40fa90)
 0x4522b0 entries_4522b0               # LIKELY: array of 0x34-byte named entries searched by _stricmp (0x40fa90)
 0x40fa90 fn_40fa90                    # CONFIRMED: case-insensitive lookup in entries_4522b0 via _stricmp, lazy-inits via fn_40faf0 (byte-matched in src/battery.c)
+0x41fd80 info_dialog                  # CONFIRMED: vsprintf + log_printf("WIN: Application notified message: %s") + fn_42ded0 + MessageBoxA("Information") (byte-matched in src/battery.c)
