@@ -3807,3 +3807,26 @@ void fn_4298e0(void)
     fn_ptr_4db24c = fn_429a50;
     val_4db254 = 0;
 }
+
+extern char flag_452828;                /* 0x452828 */
+extern int count_4527f0;                /* 0x4527f0 */
+extern void **surfaces_4527ec;          /* 0x4527ec */
+extern void *surface_4527e4;            /* 0x4527e4 */
+void fn_427cd0(void *s);                /* 0x427cd0 */
+void fn_42a970(int pool);               /* 0x42a970 */
+
+/* 0x415c50: free loaded surfaces in surfaces_4527ec and surface_4527e4, release pool 3 */
+void fn_415c50(void)
+{
+    int i;
+
+    if (!flag_452828)
+        return;
+    for (i = 0; i < count_4527f0; i++)
+        if (surfaces_4527ec[i])
+            fn_427cd0(surfaces_4527ec[i]);
+    if (surface_4527e4)
+        fn_427cd0(surface_4527e4);
+    fn_42a970(3);
+    flag_452828 = 0;
+}
