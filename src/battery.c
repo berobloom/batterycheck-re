@@ -38,11 +38,16 @@ typedef struct Player {                 /* 0x1e0 bytes */
     char pad_0a4[0xc0 - 0xa4];
     int field_0c0;                      /* 0x0c0: 0 after events_init */
     int field_0c4;                      /* 0x0c4 */
-    char pad_0c8[0x10c - 0xc8];
+    char pad_0c8[0xd4 - 0xc8];
+    int field_0d4;                      /* 0x0d4 */
+    char pad_0d8[0x10c - 0xd8];
     int field_10c;                      /* 0x10c */
     char pad_110[0x118 - 0x110];
     int field_118;                      /* 0x118: 5 at reset */
-    char pad_11c[0x138 - 0x11c];
+    int field_11c;                      /* 0x11c */
+    int field_120;                      /* 0x120 */
+    int field_124;                      /* 0x124 */
+    char pad_128[0x138 - 0x128];
     int in_water;                       /* 0x138: the water object the player is in */
     int near_water;                     /* 0x13c: the water object the player is at */
     int field_140;                      /* 0x140: 15 at reset */
@@ -54,7 +59,8 @@ typedef struct Player {                 /* 0x1e0 bytes */
     int station;                        /* 0x158: the obj_403fd0 last used */
     char pad_15c[0x160 - 0x15c];
     int standing_on;                    /* 0x160: object the player stands on (obj_404fd0) */
-    char pad_164[0x174 - 0x164];
+    int field_164;                      /* 0x164 */
+    char pad_168[0x174 - 0x168];
     int field_174;                      /* 0x174: a conveyor belt sets its speed << 16 here (obj_405aa0) */
     int field_178;                      /* 0x178 */
     char pad_17c[0x188 - 0x17c];
@@ -62,7 +68,12 @@ typedef struct Player {                 /* 0x1e0 bytes */
     int view_y;                         /* 0x18c */
     char pad_190[0x1a0 - 0x190];
     int field_1a0;                      /* 0x1a0: 1 at reset */
-    char pad_1a4[0x1d0 - 0x1a4];
+    char pad_1a4[0x1a8 - 0x1a4];
+    int field_1a8;                      /* 0x1a8 */
+    char pad_1ac[0x1c4 - 0x1ac];
+    int field_1c4;                      /* 0x1c4 */
+    int field_1c8;                      /* 0x1c8 */
+    int field_1cc;                      /* 0x1cc */
     unsigned char field_1d0;            /* 0x1d0: low nibble picks sound 0x2b or 0x49 (obj_4029f0) */
     unsigned char field_1d1;            /* 0x1d1: bit 1 tested by obj_403090 */
     char pad_1d2[0x1e0 - 0x1d2];
@@ -79,10 +90,11 @@ typedef struct MemBlock {               /* header before each block of the heap 
 } MemBlock;
 
 typedef struct File {                   /* 0x110 bytes */
-    char pad_000[5];
-    char flag_05;                       /* 0x005 */
-    char flag_06;                       /* 0x006 */
-    char pad_007[0x10c - 7];
+    int magic;                          /* 0x000: 'FHND' */
+    unsigned char mode;                 /* 0x004: 0 = read, 1 = write */
+    char flag_05;                       /* 0x005: suppress fatal error */
+    char flag_06;                       /* 0x006: error occurred */
+    char path[0x105];                   /* 0x007..0x10b */
     HANDLE handle;                      /* 0x10c */
 } File;
 
@@ -133,13 +145,17 @@ typedef struct Frame {                  /* 0x18 bytes, at 0x481f80 */
     short field_06;                     /* 0x6 */
     short pad_08;
     short field_0a;                     /* 0xa */
-    char pad_0c[0x18 - 0xc];
+    int pad_0c;
+    void *data;                         /* 0x10 */
+    int pad_14;
 } Frame;
 
 typedef struct Slot {                   /* 0x20 bytes, 512 of them at 0x4c1420 */
     int x;                              /* 0x00 */
     int y;                              /* 0x04 */
-    char pad_08[0x14 - 0x08];
+    int vx;                             /* 0x08 */
+    int vy;                             /* 0x0c */
+    int pad_10;
     char used;                          /* 0x14 */
     char field_15;                      /* 0x15 */
     char field_16;                      /* 0x16 */
@@ -155,8 +171,8 @@ void window_update_title(HWND hwnd, void *state);       /* 0x42bbb0 */
 void *mem_alloc(int tag, unsigned int size);            /* 0x42a3c0 */
 void mem_free_tagged(int tag, void *p, int flag);       /* 0x42a4a0 */
 void *mem_realloc(void *p, unsigned int size);          /* 0x42a620 */
-int file_read(File *f, void *buf, unsigned int n);      /* 0x42ad10 */
-int file_write(File *f, const void *buf, unsigned int n); /* 0x42ac40 */
+unsigned char file_read(File *f, void *buf, unsigned int n);      /* 0x42ad10 */
+unsigned char file_write(File *f, const void *buf, unsigned int n); /* 0x42ac40 */
 /* GALAXY music system entry points (library code, names open) */
 int galaxy_435050(int a);                               /* 0x435050 */
 void galaxy_435100(void);                               /* 0x435100 */
@@ -3667,7 +3683,7 @@ typedef struct VideoCfg {               /* 0x20 bytes */
     void *fn_1c;
 } VideoCfg;
 
-void fn_40ec40(void);                   /* 0x40ec40 */
+int fn_40ec40(void *m);                 /* 0x40ec40 */
 void fn_426ce0(VideoCfg *cfg);          /* 0x426ce0 */
 void fn_4265b0(void);                   /* 0x4265b0 */
 
@@ -3688,7 +3704,11 @@ void fn_40ed10(void)
 }
 
 typedef struct Entry34 {                /* 0x34 bytes */
-    char name[0x34];
+    char name[0x24];                    /* 0x00 */
+    int offset;                         /* 0x24 */
+    int field_28;                       /* 0x28 */
+    int comp_size;                      /* 0x2c */
+    int uncomp_size;                    /* 0x30 */
 } Entry34;
 
 extern char flag_4522ac;                /* 0x4522ac */
@@ -3753,7 +3773,7 @@ unsigned int timer_get(void)
 typedef struct SurfaceWrap {
     char pad_00[0x1c];
     void *pixels;                       /* 0x1c: locked surface pointer */
-    char pad_20[4];
+    int pitch;                          /* 0x20: locked surface pitch */
     void *ddsurf;                       /* 0x24: IDirectDrawSurface * */
     char pad_28[0x2c - 0x28];
     int kind;                           /* 0x2c: 5 = DirectDraw */
@@ -3793,11 +3813,13 @@ extern void *fn_ptr_4db244;             /* 0x4db244 */
 extern void *fn_ptr_4db248;             /* 0x4db248 */
 extern void *fn_ptr_4db24c;             /* 0x4db24c */
 extern int val_4db254;                  /* 0x4db254 */
-typedef struct BltArgs {
+typedef struct BltArgs {                /* 0x18 bytes */
     SurfaceWrap *dst;                   /* 0x00 */
     RECT *dst_rect;                     /* 0x04 */
     SurfaceWrap *src;                   /* 0x08 */
     RECT *src_rect;                     /* 0x0c */
+    int field_10;                       /* 0x10 */
+    int field_14;                       /* 0x14 */
 } BltArgs;
 
 unsigned char __fastcall fn_429930(BltArgs *b); /* 0x429930 */
@@ -4246,4 +4268,564 @@ void *fn_42a830(unsigned char idx, int size)
         p->count--;
     }
     return ret;
+}
+
+/* 0x42a970: free all tagged blocks for pool idx and reset pool_454970[idx].count */
+void fn_42a970(int idx)
+{
+    MemBlock *b = mem_blocks;
+    unsigned char tag = (unsigned char)(idx | 0x80);
+
+    while (b) {
+        if ((unsigned char)b->tag == tag)
+            mem_free_tagged(tag, (char *)b + 0x10, 1);
+        b = b->next;
+    }
+    pool_454970[idx & 0xff].count = 0;
+}
+
+extern void *fnptr_46ed80;              /* 0x46ed80 */
+extern void *fnptr_46ed84;              /* 0x46ed84 */
+extern void *fnptr_46ed88;              /* 0x46ed88 */
+extern void *fnptr_46ed8c;              /* 0x46ed8c */
+extern void *fnptr_46ed90;              /* 0x46ed90 */
+extern void *fnptr_46ed94;              /* 0x46ed94 */
+extern void *fnptr_46ed98;              /* 0x46ed98 */
+extern void *fnptr_46ed9c;              /* 0x46ed9c */
+extern void *fnptr_46eda0;              /* 0x46eda0 */
+extern void *fnptr_46eda4;              /* 0x46eda4 */
+extern void fn_419640(void);            /* 0x419640 */
+extern void fn_419820(void);            /* 0x419820 */
+extern void fn_419a50(void);            /* 0x419a50 */
+extern void fn_419c40(void);            /* 0x419c40 */
+extern void fn_419e30(void);            /* 0x419e30 */
+extern void fn_41a030(void);            /* 0x41a030 */
+extern void fn_41a230(void);            /* 0x41a230 */
+extern void fn_41a430(void);            /* 0x41a430 */
+extern void fn_41a650(void);            /* 0x41a650 */
+extern void fn_41a850(void);            /* 0x41a850 */
+
+/* 0x4195d0: install blitter/renderer function pointers */
+void fn_4195d0(int bpp)
+{
+    fnptr_46ed90 = (void *)fn_419640;
+    fnptr_46ed84 = (void *)fn_419820;
+    fnptr_46ed80 = (void *)fn_419a50;
+    fnptr_46eda0 = (void *)fn_419c40;
+    fnptr_46ed9c = (void *)fn_419e30;
+    fnptr_46ed8c = (void *)fn_41a030;
+    fnptr_46ed98 = (void *)fn_41a230;
+    fnptr_46eda4 = (void *)fn_41a430;
+    fnptr_46ed88 = (void *)fn_41a650;
+    fnptr_46ed94 = (void *)fn_41a850;
+}
+
+typedef struct SoundChanFull {          /* 0x20 bytes, 32 of them at 0x452850 */
+    int field_00;                       /* 0x00 */
+    int field_04;                       /* 0x04 */
+    int sample;                         /* 0x08 */
+    int field_0c;                       /* 0x0c */
+    int field_10;                       /* 0x10 */
+    int volume;                         /* 0x14 */
+    int field_18;                       /* 0x18 */
+    int active;                         /* 0x1c */
+} SoundChanFull;
+
+extern SoundChanFull sound_channels_base[32]; /* 0x452850 */
+
+/* 0x4194f0: audio shutdown (reap, stop music, stop channels, free samples) */
+void fn_4194f0(void)
+{
+    int i;
+
+    sound_reap();
+    if (music_playing) {
+        music_4252b0(6);
+        music_425e80();
+        music_playing = 0;
+    }
+    for (i = 0; i < 32; i++) {
+        if (sound_channels[i].active && sound_channels[i].sample)
+            sound_425e60(sound_channels[i].sample);
+    }
+    memset(sound_channels_base, 0, sizeof(sound_channels_base));
+    sounds_free_all();
+    sound_425d90();
+    music_425e90();
+}
+
+extern File *file_4522a8;               /* 0x4522a8 */
+extern void fn_410200(File *, void *, int, int); /* 0x410200 */
+
+/* 0x40fa00: load named entry from entries_4522b0 into pool */
+int fn_40fa00(int name, int pool)
+{
+    int idx = fn_40fa90((const char *)name);
+    void *buf = fn_42a830((unsigned char)pool, entries_4522b0[idx].uncomp_size);
+
+    file_seek(file_4522a8, entries_4522b0[idx].offset);
+    fn_410200(file_4522a8, buf, entries_4522b0[idx].uncomp_size, entries_4522b0[idx].comp_size);
+    return (int)buf;
+}
+
+extern void *mem_alloc_zero(unsigned int); /* 0x41ce20 */
+extern int file_magic_44dd04;           /* 0x44dd04: 'FHND' */
+extern char file_err_buf_456508[512];   /* 0x456508 */
+
+/* 0x42ab10: open file for reading */
+File *fn_42ab10(const char *path)
+{
+    HANDLE h = CreateFileA(path, GENERIC_READ, FILE_SHARE_READ, 0,
+                           OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, 0);
+    File *f;
+
+    if (h == INVALID_HANDLE_VALUE)
+        return 0;
+    f = (File *)mem_alloc_zero(sizeof(File));
+    f->mode = 0;
+    f->handle = h;
+    strcpy(f->path, path);
+    f->magic = file_magic_44dd04;
+    return f;
+}
+
+/* 0x42ab90: open file for writing */
+File *fn_42ab90(const char *path)
+{
+    HANDLE h = CreateFileA(path, GENERIC_WRITE, FILE_SHARE_READ, 0,
+                           CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, 0);
+    File *f;
+
+    if (h == INVALID_HANDLE_VALUE)
+        return 0;
+    f = (File *)mem_alloc_zero(sizeof(File));
+    f->mode = 1;
+    f->handle = h;
+    strcpy(f->path, path);
+    f->magic = file_magic_44dd04;
+    return f;
+}
+
+/* 0x42ac40: write bytes to File, reporting fatal error unless flag_05 is set */
+unsigned char file_write(File *f, const void *buf, unsigned int n)
+{
+    DWORD written;
+
+    if (!f || f->mode != 1 || f->flag_06)
+        return 0;
+    if (n == 0)
+        return 1;
+    if (WriteFile(f->handle, buf, n, &written, 0) && written == n)
+        return 1;
+    if (f->flag_05) {
+        f->flag_06 = 1;
+        return 0;
+    }
+    if (GetLastError() == 0 && written != n) {
+        error_dialog("Fatal Error in %s on file \"%s\", error: %s",
+                     "fileWrite", f->path, "Unable to write all bytes");
+        return 0;
+    }
+    FormatMessageA(FORMAT_MESSAGE_FROM_SYSTEM, 0, GetLastError(), 0x400,
+                   file_err_buf_456508, 0x1fe, 0);
+    error_dialog("Fatal Error in %s on file \"%s\", error: %s",
+                 "fileWrite", f->path, file_err_buf_456508);
+    return 0;
+}
+
+/* 0x42ad10: read bytes from File, reporting fatal error unless flag_05 is set */
+unsigned char file_read(File *f, void *buf, unsigned int n)
+{
+    DWORD got;
+
+    if (!f || f->mode != 0 || f->flag_06)
+        return 0;
+    if (n == 0)
+        return 1;
+    if (ReadFile(f->handle, buf, n, &got, 0) && got == n)
+        return 1;
+    if (f->flag_05) {
+        f->flag_06 = 1;
+        return 0;
+    }
+    if (GetLastError() == 0 && got != n) {
+        error_dialog("Fatal Error in %s on file \"%s\", error: %s",
+                     "fileRead", f->path, "Input past end of file");
+        return 0;
+    }
+    FormatMessageA(FORMAT_MESSAGE_FROM_SYSTEM, 0, GetLastError(), 0x400,
+                   file_err_buf_456508, 0x1fe, 0);
+    error_dialog("Fatal Error in %s on file \"%s\", error: %s",
+                 "fileRead", f->path, file_err_buf_456508);
+    return 0;
+}
+
+typedef struct VideoMode38 {            /* 0x38 bytes */
+    int field_00;                       /* 0x00 */
+    int width;                          /* 0x04 */
+    int height;                         /* 0x08 */
+    unsigned char bpp;                  /* 0x0c */
+    char pad_0d[0x1c - 0x0d];
+    unsigned char kind;                 /* 0x1c */
+    unsigned char flag_1d;              /* 0x1d */
+    unsigned char flag_1e;              /* 0x1e */
+    unsigned char flag_1f;              /* 0x1f */
+    char pad_20[0x38 - 0x20];
+} VideoMode38;
+
+typedef struct DdSurfaceDesc {          /* 0x6c bytes (DDSURFACEDESC) */
+    unsigned int dwSize;                /* 0x00 */
+    unsigned int dwFlags;               /* 0x04 */
+    unsigned int dwHeight;              /* 0x08 */
+    unsigned int dwWidth;               /* 0x0c */
+    unsigned int lPitch;                /* 0x10 */
+    unsigned int dwBackBufferCount;     /* 0x14 */
+    char pad_18[0x4c - 0x18];
+    unsigned int pf_dwFlags;            /* 0x4c */
+    unsigned int pf_dwFourCC;           /* 0x50 */
+    unsigned int pf_dwRGBBitCount;      /* 0x54 */
+    char pad_58[0x6c - 0x58];
+} DdSurfaceDesc;
+
+extern int mode_count_454928;           /* 0x454928 */
+extern VideoMode38 *modes_45492c;       /* 0x45492c */
+
+/* 0x429760: DirectDraw EnumDisplayModes callback */
+int __stdcall fn_429760(DdSurfaceDesc *desc, void *ctx)
+{
+    VideoMode38 *m;
+
+    if (!(desc->pf_dwFlags & 0x40))
+        return 1;
+    if (desc->pf_dwRGBBitCount != 8 && desc->pf_dwRGBBitCount != 16 && desc->pf_dwRGBBitCount != 32)
+        return 1;
+    mode_count_454928++;
+    modes_45492c = (VideoMode38 *)mem_resize(modes_45492c, mode_count_454928 * sizeof(VideoMode38));
+    m = &modes_45492c[mode_count_454928 - 1];
+    m->kind = 5;
+    m->flag_1d = 1;
+    m->flag_1e = 1;
+    m->flag_1f = 0;
+    m->width = desc->dwWidth;
+    m->height = desc->dwHeight;
+    m->bpp = (unsigned char)desc->pf_dwRGBBitCount;
+    return 1;
+}
+
+extern unsigned char byte_44c90c;       /* 0x44c90c */
+
+/* 0x429800: query DirectDraw display mode and available video memory */
+unsigned char fn_429800(unsigned int *out)
+{
+    DdSurfaceDesc ddsd;
+    unsigned int caps;
+
+    if (!ddraw_454934)
+        return 0;
+    if (!byte_44c90c)
+        return 0;
+    memset(out, 0, 16);
+    caps = 0x10004000;
+    memset(&ddsd, 0, sizeof(ddsd));
+    ddsd.dwSize = sizeof(ddsd);
+    if (((int (__stdcall **)(void *, DdSurfaceDesc *))(*(void ***)ddraw_454934))[0xc](ddraw_454934, &ddsd) < 0)
+        return 0;
+    if (((int (__stdcall **)(void *, unsigned int *, unsigned int *, unsigned int *))(*(void ***)ddraw_454934))[0x17](
+            ddraw_454934, &caps, &out[0], &out[1]) < 0)
+        return 0;
+    out[0] += ((ddsd.dwBackBufferCount + 1) * ddsd.dwWidth * ddsd.dwHeight * ddsd.pf_dwRGBBitCount) >> 3;
+    caps = 0x20000000;
+    ((int (__stdcall **)(void *, unsigned int *, unsigned int *, unsigned int *))(*(void ***)ddraw_454934))[0x17](
+        ddraw_454934, &caps, &out[2], &out[3]);
+    return 1;
+}
+
+extern int dword_4d8304;                /* 0x4d8304 */
+extern int dword_4d8308;                /* 0x4d8308 */
+
+/* 0x409510: reset per-player state fields */
+void fn_409510(int n)
+{
+    Player *p = &players[n];
+
+    p->field_03e = 5;
+    p->field_060 = 7000;
+    p->field_1cc = 0;
+    p->field_1c8 = 0;
+    p->field_11c = 0;
+    p->field_120 = -210;
+    p->field_124 = -210;
+    p->standing_on = 0;
+    p->field_164 = 0;
+    p->field_0d4 = 0;
+    p->field_1a0 = 1;
+    dword_4d8304 = 0;
+    dword_4d8308 = 0;
+    p->field_1a8 = 0;
+    p->field_174 = 0;
+    p->field_178 = 0;
+    p->field_1c4 = 0;
+}
+
+extern int dword_4af544;                /* 0x4af544 */
+extern int dword_4af548;                /* 0x4af548 */
+extern int dword_4af54c;                /* 0x4af54c */
+extern char byte_452278;                /* 0x452278 */
+extern int dword_4db224;                /* 0x4db224 */
+
+/* 0x40ec40: video mode filter callback */
+int fn_40ec40(void *arg)
+{
+    VideoMode38 *m = (VideoMode38 *)arg;
+    extern int screen_height;           /* 0x4db258 */
+
+    if (flag_452210) {
+        if (m->width == dword_4af548 && m->height == dword_4af54c && m->bpp == dword_4af544)
+            return 1;
+        return 0;
+    }
+    if (byte_452278) {
+        if (m->width == screen_width && m->height == screen_height && m->bpp == dword_4db224)
+            return 1;
+        return 0;
+    }
+    if (m->width == 640 && m->bpp == 8)
+        return 1;
+    return 0;
+}
+
+extern unsigned int timer_freq_452e74;  /* 0x452e74 */
+extern unsigned int timer_base_4539d0;  /* 0x4539d0 */
+extern unsigned int timer_last_453010;  /* 0x453010 */
+extern int timer_cb_453b98;             /* 0x453b98 */
+extern int timer_period_453b9c;         /* 0x453b9c */
+extern unsigned char timer_flag_453ba0; /* 0x453ba0 */
+
+/* 0x420580: configure periodic timer callback */
+void fn_420580(int period, int cb, int flag)
+{
+    LARGE_INTEGER cnt;
+    unsigned int now;
+
+    if (!period || !cb) {
+        timer_cb_453b98 = 0;
+        timer_period_453b9c = 0;
+        timer_flag_453ba0 = 0;
+        return;
+    }
+    if (timer_qpc_ok) {
+        QueryPerformanceCounter(&cnt);
+        __asm {
+            mov edx, cnt.HighPart
+            mov eax, cnt.LowPart
+            div timer_freq_452e74
+            mov cnt.LowPart, eax
+        }
+        now = cnt.LowPart;
+    } else {
+        now = timeGetTime();
+    }
+    timer_cb_453b98 = cb;
+    timer_last_453010 = now - timer_base_4539d0;
+    timer_period_453b9c = period;
+    timer_flag_453ba0 = (unsigned char)flag;
+}
+
+extern char byte_453bcc;                /* 0x453bcc */
+extern int dword_4d58e4;                /* 0x4d58e4 */
+extern int dword_4dac48;                /* 0x4dac48 */
+extern int dword_4daba0;                /* 0x4daba0 */
+extern void fn_40f570(int);             /* 0x40f570 */
+extern void fn_4097f0(int);             /* 0x4097f0 */
+extern void fn_414e50(void);            /* 0x414e50 */
+extern void fn_416fa0(void);            /* 0x416fa0 */
+extern void fn_419100(void);            /* 0x419100 */
+
+/* 0x4015b0: per-tick game update */
+void fn_4015b0(void)
+{
+    if (!flag_4d8388) {
+        sound_reap();
+        table_452218_clear();
+    }
+    if (!byte_453bcc && !dword_4d58e4 && !dword_4dac48 && !dword_4daba0)
+        fn_40f570(0);
+    fn_401570(0);
+    if (dword_4d8308 == 1 && music_on)
+        music_425e80();
+    if (dword_4d8308)
+        dword_4d8308++;
+    objects_update();
+    if (!flag_4d8388)
+        fn_4097f0(0);
+    fn_414e50();
+    fn_416fa0();
+    fn_419100();
+}
+
+extern void fn_427810(void);            /* 0x427810 */
+extern void fn_428ca0(BltArgs *);       /* 0x428ca0 */
+
+/* 0x40f060: present/flip backbuffer */
+void fn_40f060(int unused)
+{
+    BltArgs blt;
+
+    if (byte_45488d == 1) {
+        if (dword_452238 == 2) {
+            SurfaceWrap *src = (SurfaceWrap *)fn_4278e0(3, 0);
+            SurfaceWrap *dst = (SurfaceWrap *)fn_4278e0(1, 1);
+            blt.dst = dst;
+            blt.dst_rect = 0;
+            blt.src = src;
+            blt.src_rect = 0;
+            blt.field_10 = 1;
+            blt.field_14 = 0;
+            if (video_system == 5)
+                ((void (__fastcall *)(BltArgs *))fn_ptr_4db244)(&blt);
+            else
+                fn_428ca0(&blt);
+        }
+        fn_427810();
+    } else {
+        fn_428ca0(0);
+    }
+}
+
+extern char byte_45274c;                /* 0x45274c */
+extern char byte_452748;                /* 0x452748 */
+extern int dword_4b00fc;                /* 0x4b00fc */
+extern unsigned char fn_427940(void *); /* 0x427940 */
+
+/* 0x40ef40: lock backbuffer surface and store pixels/pitch */
+char fn_40ef40(int unused)
+{
+    if (byte_45488d == 1) {
+        SurfaceWrap *surf;
+        if (byte_45274c && byte_452748 && !dword_4b00fc) {
+            dword_452238 = 1;
+            surf = (SurfaceWrap *)fn_4278e0(1, 1);
+        } else {
+            dword_452238 = 2;
+            surf = (SurfaceWrap *)fn_4278e0(3, 0);
+        }
+        if (fn_427940(surf)) {
+            dword_4db264 = (int)surf->pixels;
+            dword_4db260 = surf->pitch;
+            return 1;
+        }
+        return 0;
+    }
+    if (byte_45488d == 0) {
+        dword_452238 = 3;
+        return (char)fn_427940(0);
+    }
+    dword_452238 = 0;
+    return 0;
+}
+
+/* 0x416120: spawn particle slot of kind 2, 3, or 4 */
+void fn_416120(int x, int y, int kind)
+{
+    int idx = slots_advance();
+    Slot *s;
+
+    if (idx >= 512)
+        return;
+    s = &slots[idx];
+    s->x = x;
+    s->y = y;
+    s->field_16 = 1;
+    s->used = (char)kind;
+    if (kind == 2)
+        return;
+    if (kind == 3) {
+        s->field_17 = 0x47;
+        return;
+    }
+    if (kind == 4) {
+        int r;
+        s->field_17 = 0x20;
+        r = rnd();
+        s->vy = -(r & 0x7fff);
+    }
+}
+
+/* 0x419070: duplicate sound channel into a free slot with attenuated volume */
+void fn_419070(int src, int divisor)
+{
+    int i;
+
+    for (i = 0; i < 32; i++)
+        if (!sound_channels_base[i].active)
+            break;
+    if (i < 32 && i != src) {
+        int vol;
+        sound_channels_base[i] = sound_channels_base[src];
+        vol = sound_channels_base[i].volume;
+        if (vol > 63)
+            vol = 63;
+        sound_channels_base[i].volume = vol / divisor;
+        if (divisor == 2 || divisor == 4)
+            sound_channels_base[i].active = 5;
+        else
+            sound_channels_base[i].active = 1;
+    }
+}
+
+extern int dword_44c628;                /* 0x44c628 */
+extern int dword_44c62c;                /* 0x44c62c */
+extern int dword_44c630;                /* 0x44c630 */
+extern int dword_44c634;                /* 0x44c634 */
+extern int dword_44c63c;                /* 0x44c63c */
+extern unsigned int dword_453c88;       /* 0x453c88 */
+extern unsigned int dword_453c8c;       /* 0x453c8c */
+extern unsigned char byte_45ce0b;       /* 0x45ce0b */
+extern unsigned char byte_45ce06;       /* 0x45ce06 */
+extern int dword_45cea0;                /* 0x45cea0 */
+
+/* 0x425350: step music fade interpolation */
+void fn_425350(void)
+{
+    if (dword_44c628 != -1) {
+        if (dword_44c63c != byte_45ce0b) {
+            if (dword_453c8c + dword_453c88 <= 100) {
+                byte_45ce06 = (unsigned char)((dword_44c628 * (100 - (int)dword_453c8c) + dword_44c630 * (int)dword_453c8c) / 100);
+                dword_44c63c = byte_45ce0b;
+                dword_45cea0 = (dword_44c62c * (100 - (int)dword_453c8c) + dword_44c634 * (int)dword_453c8c) / 100;
+                dword_453c8c += dword_453c88;
+            }
+        }
+    }
+}
+
+extern int dword_4a77ac;                /* 0x4a77ac */
+extern int dword_4af3e4;                /* 0x4af3e4 */
+extern const char *title_449ac4;        /* 0x449ac4 */
+
+/* 0x4100c0: reset frames, anim sets, pools, objects, slots, and window title */
+void fn_4100c0(void)
+{
+    int i;
+    short *p;
+
+    fn_415c50();
+    for (i = 0; i < 5000; i++)
+        frames_481f80[i].data = 0;
+    memset(anim_sets, 0, 27 * sizeof(int));
+    fn_42a970(0);
+    fn_42a970(1);
+    fn_42a970(3);
+    objects = 0;
+    anims[0].count = 1;
+    *(unsigned char *)&anims[0].pad_2 = 1;
+    p = (short *)fn_42a830(0, 2);
+    anims[0].frames = (unsigned short *)p;
+    *p = 0;
+    frames_481f80[0].data = 0;
+    dword_4a77ac = 1;
+    dword_4af3e4 = 1;
+    slots_clear();
+    fn_41c040(0, 0);
+    window_set_title(title_449ac4);
 }
