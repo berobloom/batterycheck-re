@@ -412,3 +412,5 @@
 0x429930 fn_429930                    # CONFIRMED: __fastcall DirectDraw Blt (DDBLT_WAIT, ddbltfx_454100[1]) with inlined ddraw_check (byte-matched in src/battery.c)
 0x4299c0 fn_4299c0                    # CONFIRMED: __fastcall DirectDraw Blt (DDBLT_WAIT | DDBLT_KEYSRC, ddbltfx_454100[2]) with inlined ddraw_check (byte-matched in src/battery.c)
 0x429a50 fn_429a50                    # CONFIRMED: __fastcall DirectDraw Blt (DDBLT_WAIT | DDBLT_ALPHA, ddbltfx_454100[3]) with inlined ddraw_check (byte-matched in src/battery.c)
+0x42b970 uncompress                   # CONFIRMED: zlib 1.0.4 uncompress(dest, destLen, source, sourceLen)
+0x41b1e0 fn_41b1e0                    # CONFIRMED: reads 4-byte length + compressed block from File and calls zlib uncompress (byte-matched in src/battery.c)
