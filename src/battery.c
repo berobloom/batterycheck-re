@@ -3655,3 +3655,34 @@ int fn_425d30(void *a, int mode)
     galaxy_435240(music_fread, music_fseek, music_ftell, music_fwrite);
     return galaxy_434ee0(a, flags[mode]);
 }
+
+typedef struct VideoCfg {               /* 0x20 bytes */
+    int field_00;
+    int field_04;
+    int field_08;
+    int field_0c;
+    int field_10;
+    void *fn_14;
+    void *fn_18;
+    void *fn_1c;
+} VideoCfg;
+
+void fn_40ec40(void);                   /* 0x40ec40 */
+void fn_426ce0(VideoCfg *cfg);          /* 0x426ce0 */
+void fn_4265b0(void);                   /* 0x4265b0 */
+
+/* 0x40ed10: register video callbacks and initialize video subsystem */
+void fn_40ed10(void)
+{
+    VideoCfg cfg;
+
+    memset(&cfg, 0, sizeof(cfg));
+    cfg.field_08 = 0;
+    cfg.field_0c = 1;
+    cfg.fn_18 = fn_40ec40;
+    cfg.fn_1c = video_set_mode;
+    cfg.field_10 = 3;
+    cfg.fn_14 = video_set_default_mode;
+    fn_426ce0(&cfg);
+    fn_4265b0();
+}
