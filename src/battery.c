@@ -4208,3 +4208,23 @@ void fn_42aab0(unsigned char idx)
     }
     p->count = 0;
 }
+
+extern void *fn_42a8a0(int, int);       /* 0x42a8a0 */
+extern int dword_454958;                /* 0x454958 */
+extern int dword_454960;                /* 0x454960 */
+extern int pool_slot_4db1e0[];          /* 0x4db1e0 */
+extern int pool_off_4db1a0[];           /* 0x4db1a0 */
+
+/* 0x42a9e0: begin pool allocation in pool_454970[idx], saving slot and offset */
+void *fn_42a9e0(unsigned char idx, int size)
+{
+    Pool454970 *p = &pool_454970[idx];
+    void *ret = fn_42a8a0(idx, size);
+    int slot = dword_454958;
+    int off = dword_454960;
+
+    pool_slot_4db1e0[idx] = slot;
+    pool_off_4db1a0[idx] = off;
+    p->free_size[slot] = p->total_size[slot] - off;
+    return ret;
+}
