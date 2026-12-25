@@ -128,11 +128,11 @@ def align(addr, sym, objs, exe):
 
 
 def logo_png():
-    """The Battery Check logo cut from the main-menu capture (docs/media/menu.png), as PNG."""
+    """Batteryman icon (docs/media/battery-man.png), resized as a transparent PNG."""
     from PIL import Image
     buf = io.BytesIO()
-    Image.open(os.path.join(ROOT, 'docs', 'media', 'menu.png')).convert('RGB').crop((10, 0, 445, 160)) \
-        .resize((290, 107)).save(buf, 'PNG')
+    Image.open(os.path.join(ROOT, 'docs', 'media', 'battery-man.png')).convert('RGBA') \
+        .resize((160, 161), Image.LANCZOS).save(buf, 'PNG', optimize=True)
     return base64.b64encode(buf.getvalue()).decode()
 
 
@@ -159,7 +159,7 @@ def write_svg(path, done, total):
         '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
         'width="320" height="200" viewBox="0 0 320 200">\n'
         '<rect width="320" height="200" rx="8" fill="#0f2f2a"/>\n'
-        '<image x="15" y="8" width="290" height="107" '
+        '<image x="105" y="6" width="110" height="111" '
         'xlink:href="data:image/png;base64,%s"/>\n'
         '<text x="160" y="142" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="22" '
         'fill="#ffd21f">Battery.exe</text>\n'

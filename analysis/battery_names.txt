@@ -263,7 +263,7 @@
 0x4055d0 obj_4055d0                   # code by byte match (src/check.sh): flies at its target 64 ticks; which object is open
 0x4271d0 fps_get                      # LIKELY: result capped at 70 and printed "%2u" by fps_draw
 0x40db00 text_draw_40db00             # LIKELY: (x, y, string)
-0x426fb0 video_driver_name            # LIKELY: (driver byte) -> string for "with %s"
+0x426fb0 video_driver_name            # CONFIRMED: (mode-choice byte) -> string for the "with %s" of "Could not set video mode %ux%ux%u with %s" (caller 0x40edb0, format 0x44a768); 0/1/2/4/5 -> mode names, else 0
 0x425490 music_start                  # STRONGLY SUPPORTED: "Could not start music - %s"
 0x4af400 sounds_loaded                # LIKELY: 67 sample handles freed by 0x4194b0
 0x4d8380 music_playing                # SPECULATIVE
