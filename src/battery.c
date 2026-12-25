@@ -3686,3 +3686,27 @@ void fn_40ed10(void)
     fn_426ce0(&cfg);
     fn_4265b0();
 }
+
+typedef struct Entry34 {                /* 0x34 bytes */
+    char name[0x34];
+} Entry34;
+
+extern char flag_4522ac;                /* 0x4522ac */
+extern int count_4522a4;                /* 0x4522a4 */
+extern Entry34 *entries_4522b0;         /* 0x4522b0 */
+void fn_40faf0(void);                   /* 0x40faf0 */
+
+/* 0x40fa90: find entry by name (case-insensitive) in entries_4522b0; -1 if not found */
+int fn_40fa90(const char *name)
+{
+    int i;
+
+    if (!flag_4522ac)
+        fn_40faf0();
+    for (i = 0; i < count_4522a4; i++)
+        if (_stricmp(entries_4522b0[i].name, name) == 0)
+            break;
+    if (i == count_4522a4)
+        return -1;
+    return i;
+}
