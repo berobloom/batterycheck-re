@@ -99,7 +99,7 @@ typedef struct Player {                 /* 0x1e0 bytes */
 
 typedef struct MemBlock {               /* header before each block of the heap */
     struct MemBlock *next;              /* 0x00 */
-    int field_04;
+    struct MemBlock *prev;              /* 0x04 */
     unsigned int size;                  /* 0x08 */
     char tag;                           /* 0x0c: 0 = free */
     char pad_0d[3];
@@ -230,7 +230,7 @@ void particle_spawn(int x, int y);                      /* 0x4165d0 */
 void object_platform(int n, int w, int h, int a);       /* 0x40b6b0 */
 void object_pre_update(int n);                          /* 0x4095a0 */
 void obj_water(int n);                                 /* 0x404c60 */
-unsigned char sound_loop(int x, int y, int sample, int volume, int freq, int channel); /* 0x418f90 */
+int sound_loop(int x, int y, int sample, int volume, int freq, int channel); /* 0x418f90 */
 int fps_get(void);                                      /* 0x4271d0 */
 void text_draw_40db00(int x, int y, const char *s);     /* 0x40db00 */
 char fn_40ef40(int a);                                  /* 0x40ef40 */
@@ -4386,7 +4386,7 @@ void fn_4194f0(void)
 }
 
 extern File *file_4522a8;               /* 0x4522a8 */
-extern void fn_410200(File *, void *, int, int); /* 0x410200 */
+extern int fn_410200(File *, void *, int, int); /* 0x410200 */
 
 /* 0x40fa00: load named entry from entries_4522b0 into pool */
 int fn_40fa00(int name, int pool)
@@ -4705,7 +4705,7 @@ void fn_4015b0(void)
     fn_419100();
 }
 
-extern void fn_427810(void);            /* 0x427810 */
+extern int fn_427810(void);             /* 0x427810 */
 extern void fn_428ca0(BltArgs *);       /* 0x428ca0 */
 
 /* 0x40f060: present/flip backbuffer */
@@ -5646,8 +5646,8 @@ void fn_42a0c0(void)
     log_printf("");
     while (b) {
         log_printf("MEM: Block %08X Size %8u Flags %02X Previous %08X Next %08X",
-                   b, b->size, (unsigned char)b->tag, b->field_04, b->next);
-        if ((MemBlock *)b->field_04 != prev
+                   b, b->size, (unsigned char)b->tag, b->prev, b->next);
+        if (b->prev != prev
             || (char *)b + b->size > (char *)heap_end_45495c
             || ((unsigned int)b->next & 7)
             || (b->next && (char *)b + b->size > (char *)b->next)) {
@@ -6168,7 +6168,7 @@ extern unsigned char *tile_gfx_4a93e4[];      /* 0x4a93e4 */
 extern RECT tile_rect_4527d0;           /* 0x4527d0 */
 extern int tile_cache_452808[8];        /* 0x452808 */
 extern int tile_cache_idx_45283c;       /* 0x45283c */
-extern void fn_427e30(void *, int);     /* 0x427e30 */
+extern unsigned char fn_427e30(void *, int);     /* 0x427e30 */
 
 /* 0x415f80: look up or upload 32x32 tile into 8-slot surface_4527e4 cache */
 RECT * __fastcall fn_415f80(int tile_id)
@@ -8183,7 +8183,7 @@ void fn_4294d0(void)
     }
 }
 
-extern void __fastcall fn_429b50(BltArgs *); /* 0x429b50 */
+extern unsigned char __fastcall fn_429b50(BltArgs *); /* 0x429b50 */
 
 /* 0x427ed0: WM_PAINT handler for main window (GDI present or black fill) */
 void __fastcall fn_427ed0(HWND hwnd)
@@ -8444,7 +8444,7 @@ void fn_408eb0(int n, int attacker, int bullet)
 
     if (bullet > 0) {
         b = &objects[bullet];
-        dmg = *(int *)&b->pad_46[0x4c - 0x46];
+        dmg = *(int *)&b->pad_48[0x4c - 0x48];
     } else {
         if (bullet < -0x4000)
             dmg = -0x4000 - bullet;
@@ -8494,7 +8494,7 @@ void fn_408eb0(int n, int attacker, int bullet)
             return;
         }
         if (o->field_3e > 0 && mode != 3) {
-            o->pad_46[0] = 5;
+            o->field_46 = 5;
             o->field_3e -= (char)dmg;
             if (o->field_3e <= 0) {
                 o->field_3e = 0;
@@ -8970,4 +8970,1095 @@ void music_4252b0(int flags)
             while (byte_45ce4f != v1 || byte_45ce52 != v2)
                 fn_420420();
     }
+}
+
+/* 0x407870: collide bullet n with every object: damage it, freeze it (field_3a) or push a loose item
+ *
+ * differs: 15 rows, registers only: b and n * 128 have ebx and edi swapped */
+void fn_407870(int n)
+{
+    int i = 1;
+    Object *b = &objects[n];
+
+    for (; i < object_count; i++) {
+        Object *o = &objects[i];
+        if (o->behavior) {
+            unsigned char k = o->kind & 0xf;
+            if (k == 0 || k == 8) {
+                if (fn_407cc0((Player *)&objects[n], o)) {
+                    if (b->field_3a && (objects[i].field_3d & 8) != 8) {
+                        if (o->field_3a != -1)
+                            o->field_3a = b->field_3a;
+                        if (o->state != 0x17)
+                            o->field_47 = o->state;
+                        o->state = 0x17;
+                        b->state = 0xa;
+                    } else {
+                        fn_408eb0(i, b->creator, n);
+                    }
+                    return;
+                }
+            } else if (k == 5) {
+                if (fn_407cc0((Player *)&objects[n], o) && o->vx == 0 && o->vy == 0) {
+                    o->vx = b->vx / 2;
+                    o->vy = b->vy / 2;
+                    o->direction = b->direction;
+                }
+            }
+        }
+    }
+}
+
+/* 0x407ba0: pixels from (x, y) down to the first solid one, looking h pixels far; 0 outside the level */
+int fn_407ba0(int x, int y, int h)
+{
+    int cur = y;
+    int end = y + h;
+    int hit = 0;
+    int first = 1;
+    int tx = x / 32;
+    int bit = x & 31;
+    int tile;
+
+    if (tx < 0 || tx > event_map_width) {
+        last_event_4b00f0 = 0;
+        return 0;
+    }
+    do {
+        int row = cur & 31;
+        if (row == 0 || first) {
+            int ty = cur / 32;
+            if (ty >= 0 && ty <= event_map_height)
+                tile = layer_words[layer_rows[ty][tx >> 2] * 4 + (tx & 3)];
+            else
+                tile = 0;
+            if (tile) {
+                first = 0;
+                last_event_4b00f0 = event_get(tx, ty);
+            }
+        }
+        if (tile)
+            hit = (tile_mask_4ad3e4[tile][row] & (1 << bit)) != 0;
+        cur++;
+    } while (!hit && cur <= end);
+    return cur - y;
+}
+
+/* 0x407a40: is any pixel of the row (x..x+w, y) solid */
+int fn_407a40(int x, int w, int y)
+{
+    int cx = x;
+    int hit = 0;
+    int ty = y / 32;
+    int row = y & 31;
+
+    if (ty < 0 || ty > event_map_height)
+        return 0;
+    do {
+        int bit = cx & 31;
+        int tx = cx / 32;
+        int tile;
+        if (tx >= 0 && tx <= event_map_width)
+            tile = layer_words[layer_rows[ty][tx >> 2] * 4 + (tx & 3)];
+        else
+            tile = 0;
+        if (tile)
+            last_event_4b00f0 = event_get(tx, ty);
+        if (bit + w >= 31) {
+            if (tile)
+                hit = (tile_mask_4ad3e4[tile][row] & (0xffffffff << bit)) != 0;
+            w = bit + w - 32;
+            cx += 32 - bit;
+        } else {
+            int e = bit + w;
+            if (bit == 0) {
+                if (tile)
+                    hit = (tile_mask_4ad3e4[tile][row] & (0xffffffffu >> (31 - e))) != 0;
+            } else {
+                if (tile)
+                    hit = (tile_mask_4ad3e4[tile][row] & (0xffffffffu >> (31 - e)) & (0xffffffff << bit)) != 0;
+            }
+            w = 0;
+        }
+    } while (!hit && w > 0);
+    return hit;
+}
+
+/* 0x40bd00: player a touches object n: an enemy (class 0), a hazard (2) or an item (5); returns what happened */
+int fn_40bd00(int n, int a, int b)
+{
+    Object *o = &objects[n];
+    int sound = 0;
+    Player *p = &players[a];
+    int ret = 0;
+    unsigned char k = o->kind & 0xf;
+
+    if ((o->kind & 0xf) == 0) {
+        ((void (*)(int, int))nothing_401560)(a, n);
+        ret = 7;
+    } else if (k == 2) {
+        players[0].field_060 -= 1400;
+        players[0].field_11c = 35;
+        ret = 8;
+        sound_play(0, 0, 3, 0, 0);
+        o->state = 0xa;
+        fn_409880(&players[0], 0x16, 1);
+    } else if (k == 8) {
+        ret = 0;
+    } else if (k == 5) {
+        switch (o->event) {
+        case 0x33:
+            break;
+        case 0x3c:
+            sound = 0x2e;
+            p->field_118++;
+            o->state = 0x1f;
+            o->kind = 6;
+            break;
+        case 0x3e:
+            p->field_140++;
+            sound = 0x2c;
+            o->state = 0x1f;
+            o->kind = 6;
+            break;
+        case 0x3f:
+            p->field_144++;
+            o->state = 0x1f;
+            o->kind = 6;
+            sound = 0x2d;
+            break;
+        }
+        ret = 9;
+        if (sound)
+            sound_play(o->x, o->y, sound, 0, 0);
+    }
+    return ret;
+}
+
+/* 0x4239a0: is word a whole option in s; with cut, remove it from s and from the same place in the saved command line */
+unsigned char fn_4239a0(char *s, char *word, char cut)
+{
+    char *p;
+    int len;
+
+    len = strlen(word);
+    p = strstr(s, word);
+
+    while (p) {
+        char c = p[(unsigned int)len];
+        if (c == ' ' || c == '\t' || c == 0) {
+            if (cut) {
+                int off = p - s;
+                char *q;
+                if (c == ' ' || c == '\t')
+                    len++;
+                memmove(p, p + len, strlen(p));
+                q = str_4db268 + off;
+                memmove(q, str_4db268 + off + len, strlen(q));
+            }
+            return 1;
+        }
+        p = strstr(p + 1, word);
+    }
+}
+
+typedef struct LayerFlags {
+    unsigned int tile_x : 1;
+    unsigned int flag_1 : 1;
+    unsigned int flag_2 : 1;
+    unsigned int textured : 1;
+    unsigned int flag_4 : 1;
+} LayerFlags;
+
+typedef struct LevelLayers {            /* the layer part of the level header */
+    LayerFlags flags[8];                /* 0x00 */
+    char field_20[8];                   /* 0x20 */
+    char visible[8];                    /* 0x28 */
+    char pad_30[0x50 - 0x30];
+    unsigned int width[8];              /* 0x50: in tiles */
+    int height[8];                      /* 0x70 */
+    int field_90[8];                    /* 0x90 */
+    char field_b0[8];                   /* 0xb0 */
+    char pad_b8[0xf8 - 0xb8];
+    int field_f8[8];                    /* 0xf8 */
+    int field_118[8];                   /* 0x118 */
+} LevelLayers;
+
+extern LevelLayers lvl_layers_4a1513;   /* 0x4a1513 */
+extern int layer_46ee20[8];             /* 0x46ee20 */
+extern int layer_46ee40[8];             /* 0x46ee40 */
+extern char layer_452708[8];            /* 0x452708 */
+extern int layer_452718[8];             /* 0x452718 */
+extern char layer_452740[8];            /* 0x452740 */
+extern int layer_46eec0[8];             /* 0x46eec0 */
+extern unsigned int layer_tw_46ef00[8]; /* 0x46ef00: per-layer width in tiles */
+extern char layer_452700[8];            /* 0x452700 */
+extern char layer_470f68[8];            /* 0x470f68 */
+
+/* 0x414f80: copy the 8 layers' settings from the level header into the renderer's tables and clear its state
+ *
+ * differs: 16 rows: the store to layer_w_4526d0 walks a pointer here, the
+ * game indexes it like the other arrays */
+void fn_414f80(void)
+{
+    int i = 0;
+
+    memset(layer_grid_46ef40, 0xff, sizeof(layer_grid_46ef40));
+    memcpy(layer_46ee20, lvl_layers_4a1513.field_118, 32);
+    memcpy(layer_46ee40, lvl_layers_4a1513.field_f8, 32);
+    memcpy(layer_452708, lvl_layers_4a1513.field_b0, 8);
+    memcpy(layer_452718, lvl_layers_4a1513.field_90, 32);
+    memcpy(layer_452740, lvl_layers_4a1513.field_20, 8);
+    memcpy(layer_vis_46eda8, lvl_layers_4a1513.visible, 8);
+    memcpy(layer_h_470f40, lvl_layers_4a1513.height, 32);
+    memset(layer_map_46ee60, 0, 32);
+    memset(layer_46eec0, 0, 32);
+    memset(layer_scrolly_46eea0, 0, 32);
+    memset(layer_scrollx_46eee0, 0, 32);
+    for (; i < 8; i++) {
+        unsigned int w = lvl_layers_4a1513.width[i];
+        layer_tilex_4526c8[i] = lvl_layers_4a1513.flags[i].tile_x;
+        layer_flag_4526c0[i] = lvl_layers_4a1513.flags[i].flag_1;
+        layer_452700[i] = lvl_layers_4a1513.flags[i].flag_2;
+        layer_tex_flag_46ef28[i] = lvl_layers_4a1513.flags[i].textured;
+        layer_470f68[i] = lvl_layers_4a1513.flags[i].flag_4;
+        layer_tw_46ef00[i] = w;
+        layer_w_4526d0[i] = (w + 3) >> 2;
+    }
+}
+
+extern unsigned int tile_count_4a8be0;  /* 0x4a8be0 */
+extern unsigned char tile_type_4a2aad[1024]; /* 0x4a2aad */
+
+/* 0x4150c0: build one 32-bit strip of all tiles of type 4 and up and hand it to 0x41c040
+ *
+ * differs: 30 rows: the game keeps the tile_gfx pointer in edi and spills d */
+void fn_4150c0(void)
+{
+    unsigned int i;
+    int n = 0;
+    int k;
+    int stride;
+    unsigned int *buf;
+    unsigned int *dst;
+
+    for (i = 0; i < tile_count_4a8be0; i++)
+        if (tile_type_4a2aad[i & 0x3ff] >= 4)
+            n++;
+    if (n == 0) {
+        fn_41c040(0, 0);
+        return;
+    }
+    buf = (unsigned int *)fn_42a9e0(0, n << 12);
+    stride = n * 32;
+    k = 0;
+    dst = buf;
+    for (i = 0; i < tile_count_4a8be0; i++) {
+        if (tile_type_4a2aad[i & 0x3ff] >= 4) {
+            unsigned int *d = buf + k * 32;
+            unsigned int y;
+            for (y = 0; y < 0x400; y += 32) {
+                unsigned int x;
+                unsigned int *e = d;
+                for (x = 0; x < 32; x++, e++)
+                    *e = *(unsigned int *)&pal_4d7900[tile_gfx_4a93e4[i][x + y]];
+                d += stride;
+            }
+            k++;
+            dst += 32;
+        }
+    }
+    for (i = 0; i < (unsigned int)k * 1024; i++) {
+        unsigned int c = buf[i];
+        buf[i] = ((unsigned char *)&c)[2] + (c & 0xff00) + ((c & 0xff) << 16);
+    }
+    fn_41c040((int)buf, k * 32);
+}
+
+typedef struct MouseEvent {             /* 6 bytes */
+    unsigned char type;                 /* 0: 1 = moved, 2/4/6 = button down, 3/5/7 = up */
+    unsigned char buttons;              /* 1 */
+    unsigned short x;                   /* 2 */
+    unsigned short y;                   /* 4 */
+} MouseEvent;
+
+extern int win_w_4533a0;                /* 0x4533a0 */
+extern int win_h_4533a4;                /* 0x4533a4 */
+extern int mouse_x_44b9f0;              /* 0x44b9f0 */
+extern int mouse_y_44b9f4;              /* 0x44b9f4 */
+extern int mouse_buttons_452e80;        /* 0x452e80 */
+extern int mouse_prev_453c10;           /* 0x453c10 */
+extern int mouse_head_452e84;           /* 0x452e84 */
+extern int mouse_tail_452e88;           /* 0x452e88 */
+extern MouseEvent mouse_queue_452e8c[64]; /* 0x452e8c */
+
+/* 0x424770: mouse message: scale the position to the screen, note moves and buttons, queue an event */
+void fn_424770(unsigned int wParam, unsigned int lParam)
+{
+    unsigned char type = 0;
+    int x = lParam & 0xffff;
+    int y = lParam >> 16;
+    int b = ((wParam >> 2) & 4) | (wParam & 3);
+
+    if (!flag_453bd4) {
+        int diff;
+        int i;
+        if (x != 0xffff && video_system == 4) {
+            x = x * screen_width / (win_w_4533a0 + 1);
+            y = y * screen_height / (win_h_4533a4 + 1);
+        }
+        mouse_buttons_452e80 = b;
+        if (x != mouse_x_44b9f0 || y != mouse_y_44b9f4) {
+            type = 1;
+            mouse_x_44b9f0 = x;
+            mouse_y_44b9f4 = y;
+        }
+        diff = b ^ mouse_prev_453c10;
+        mouse_prev_453c10 = b;
+        for (i = 0; i < 3; i++) {
+            if (diff & (1 << i)) {
+                type = i * 2 - ((b >> i) & 1) + 3;
+                break;
+            }
+        }
+        if (type) {
+            MouseEvent *e;
+            if (mouse_head_452e84 > mouse_tail_452e88 && mouse_queue_452e8c[(mouse_head_452e84 - 1) & 0x3f].type == 1)
+                mouse_head_452e84--;
+            e = &mouse_queue_452e8c[mouse_head_452e84 & 0x3f];
+            e->type = type;
+            e->buttons = b;
+            e->x = x;
+            e->y = y;
+            mouse_head_452e84++;
+        }
+    }
+}
+
+typedef struct PalCand {                /* 0x10 bytes */
+    int r, g, b;                        /* 0x0 */
+    unsigned char index;                /* 0xc */
+    char pad_d[3];
+} PalCand;
+
+extern unsigned char lut_b_452300[256]; /* 0x452300 */
+extern unsigned char lut_r_452400[256]; /* 0x452400 */
+extern unsigned char lut_g_452500[256]; /* 0x452500 */
+extern unsigned char lum_first_4522c0[64]; /* 0x4522c0 */
+extern unsigned char lum_count_452600[64]; /* 0x452600 */
+extern PalCand pal_cand_4810a0[];       /* 0x4810a0 */
+extern int square_44b3f4[];             /* 0x44b3f4: squares, index -255..255 */
+extern unsigned char rgb555_lut_4790a0[]; /* 0x4790a0 */
+
+/* 0x4110b0: find the palette colour nearest to (r, g, b) among those of like luminance, store it in the RGB555 table
+ *
+ * differs: registers: which parameters live in esi and ebp */
+void fn_4110b0(int r, int g, int b)
+{
+    int best = 0x70000000;
+    int lum = (lut_r_452400[r] + lut_b_452300[b] + lut_g_452500[g]) >> 2;
+    PalCand *p = &pal_cand_4810a0[lum_first_4522c0[lum]];
+    int n = lum_count_452600[lum];
+    int c = g;
+
+    do {
+        int d = square_44b3f4[r - p->r] + square_44b3f4[g - p->g] + square_44b3f4[b - p->b];
+        if (d < best) {
+            best = d;
+            c = p->index;
+            if (d < 0x6c)
+                break;
+        }
+        p++;
+    } while (--n);
+    rgb555_lut_4790a0[((((r & 0xf8) << 5) | (g & 0xf8)) << 2) | ((b >> 3) & 0x1f)] = c;
+}
+
+/* 0x41fcd0: milliseconds since the game's timer base, by the performance counter or timeGetTime */
+unsigned int fn_41fcd0(void)
+{
+    if (timer_qpc_ok) {
+        LARGE_INTEGER cnt;
+        QueryPerformanceCounter(&cnt);
+        __asm {
+            mov edx, cnt.HighPart
+            mov eax, cnt.LowPart
+            div timer_freq_452e74
+            mov cnt.LowPart, eax
+        }
+        return cnt.LowPart - timer_base_4539d0;
+    }
+    return timeGetTime() - timer_base_4539d0;
+}
+
+/* 0x426560: qsort order of video modes: by driver, then colour depth, then area, largest first
+ *
+ * differs: 4 rows: the two operands of each multiply are swapped (they are the
+ * game's when the function is compiled in a cut-down file) */
+int __cdecl fn_426560(const void *va, const void *vb)
+{
+    const VideoMode *a = va;
+    const VideoMode *b = vb;
+
+    if (a->driver != b->driver)
+        return b->driver < a->driver ? -1 : 1;
+    if (a->bpp != b->bpp)
+        return b->bpp < a->bpp ? -1 : 1;
+    if (a->width * a->height != b->width * b->height)
+        return b->width * b->height < a->width * a->height ? -1 : 1;
+    return 0;
+}
+
+extern int galaxy_438642(void);         /* 0x438642 */
+
+/* 0x425490: start the loaded music and set both volumes; 0 when sound is off or no music is loaded */
+char music_start(void)
+{
+    char ret = 1;
+    int err;
+
+    if (!sound_on)
+        return 0;
+    err = galaxy_438642();
+    if (err == 3)
+        ret = 0;
+    else if (err)
+        error_dialog("Could not start music - %s", galaxy_err_str_4255b0(err));
+    galaxy_438d52((unsigned char)(byte_44b8a8 * byte_44b89c), 0x2f);
+    galaxy_438da1((unsigned char)(byte_44b8a4 * byte_44b898), 0x2f);
+    return ret;
+}
+
+extern unsigned int flip_times_454468[256]; /* 0x454468 */
+extern int flip_pos_454358;             /* 0x454358 */
+
+/* 0x4271d0: frames per second: how many of the last 256 flips fell in the last 1000 ms
+ * (the counting loop is assembly in the original too: an unrolled sbb chain) */
+int fps_get(void)
+{
+    unsigned int t = fn_41fcd0() - 1000;
+    unsigned int *p = flip_times_454468;
+
+    __asm {
+        mov ebx, t
+        mov eax, 256
+        xor edx, edx
+        mov esi, p
+        lea edi, [esi + 1024]
+    again:
+        cmp [esi], ebx
+        sbb eax, edx
+        cmp [esi + 4], ebx
+        sbb eax, edx
+        cmp [esi + 8], ebx
+        sbb eax, edx
+        cmp [esi + 12], ebx
+        sbb eax, edx
+        cmp [esi + 16], ebx
+        sbb eax, edx
+        cmp [esi + 20], ebx
+        sbb eax, edx
+        cmp [esi + 24], ebx
+        sbb eax, edx
+        cmp [esi + 28], ebx
+        sbb eax, edx
+        add esi, 32
+        cmp esi, edi
+        jb again
+        mov t, eax
+    }
+    return t;
+}
+
+extern unsigned char pal_lum_4c57e0[256]; /* 0x4c57e0 */
+extern unsigned char pal_lum6_4b1300[256]; /* 0x4b1300 */
+
+/* 0x40e8f0: luminance of each palette colour, 8 and 6 bits, then set the palette */
+void fn_40e8f0(void)
+{
+    int i;
+    unsigned char l;
+    unsigned char *p = pal_4d7900[0];
+
+    for (i = 0; i < 256; i++, p += 4) {
+        pal_lum_4c57e0[i] = (p[0] * 19591 + p[1] * 38446 + p[2] * 7499) >> 16;
+        pal_lum6_4b1300[i] = pal_lum_4c57e0[i] >> 2;
+    }
+    fn_427000(pal_4d7900, 1);
+}
+
+/* 0x42a4a0: free a heap block and merge it with free neighbours */
+void mem_free_tagged(int tag, void *p, int flag)
+{
+    if (p) {
+        MemBlock *b;
+        WaitForSingleObject(heap_mutex_4561b0, INFINITE);
+        b = (MemBlock *)p - 1;
+        b->tag = 0;
+        b->size = (char *)b->next - (char *)b - sizeof(MemBlock);
+        if (b->prev && b->prev->tag == 0) {
+            b->prev->next = b->next;
+            b->next->prev = b->prev;
+            b->prev->size = (char *)b->next - (char *)b->prev - sizeof(MemBlock);
+            b = b->prev;
+        }
+        if (b->next && b->next->tag == 0) {
+            b->next = b->next->next;
+            b->next->prev = b;
+            b->size = (char *)b->next - (char *)b - sizeof(MemBlock);
+        }
+        ReleaseMutex(heap_mutex_4561b0);
+    }
+}
+
+/* 0x42a3c0: allocate size bytes, zeroed, from the smallest free block that fits; split off the rest */
+void *mem_alloc(int tag, unsigned int size)
+{
+    MemBlock *b = mem_blocks;
+    MemBlock *best = 0;
+    unsigned int best_size = 0xffffffff;
+    unsigned int n = (size + 7) & ~7;
+
+    WaitForSingleObject(heap_mutex_4561b0, INFINITE);
+    while (b) {
+        if (b->tag == 0 && b->size >= n && b->size < best_size) {
+            best_size = b->size;
+            best = b;
+        }
+        b = b->next;
+    }
+    if (best) {
+        void *p = best + 1;
+        best->tag = tag;
+        best->size = size;
+        memset(p, 0, size);
+        if ((char *)best->next - (char *)best - n - sizeof(MemBlock) >= 0x18) {
+            MemBlock *r = (MemBlock *)((char *)best + n + sizeof(MemBlock));
+            r->next = best->next;
+            r->prev = best;
+            best->next->prev = r;
+            r->tag = 0;
+            r->size = (char *)best->next - (char *)r - sizeof(MemBlock);
+            best->next = r;
+        }
+        ReleaseMutex(heap_mutex_4561b0);
+        return p;
+    }
+    ReleaseMutex(heap_mutex_4561b0);
+    error_dialog("memAlloc() Amnesia Error: Out of memory");
+    return 0;
+}
+
+/* 0x42a530: resize a heap block in place, up to the next used block; returns the new size */
+int fn_42a530(void *p, int size, int need)
+{
+    MemBlock *b = (MemBlock *)p - 1;
+    unsigned int old = b->size;
+
+    if (old != size) {
+        MemBlock *n;
+        MemBlock *r;
+        unsigned int left;
+        WaitForSingleObject(heap_mutex_4561b0, INFINITE);
+        for (n = b->next; n->tag == 0; n = n->next)
+            ;
+        if ((unsigned int)size < old) {
+            b->size = size;
+            r = (MemBlock *)((char *)b + ((size + 7) & ~7) + sizeof(MemBlock));
+            left = (char *)n - (char *)r;
+            if (left >= 0x18) {
+                r->tag = 0;
+                r->next = n;
+                r->prev = b;
+                n->prev = r;
+                if (b)
+                    b->next = r;
+                r->size = left - sizeof(MemBlock);
+            }
+            ReleaseMutex(heap_mutex_4561b0);
+            return size;
+        }
+        left = (char *)n - (char *)p;
+        if (left < (unsigned int)need)
+            return old;
+        if (left < (unsigned int)size)
+            size = left;
+        b->size = size;
+        memset((char *)b + old, 0, size - old);
+        r = (MemBlock *)((char *)b + ((size + 7) & ~7) + sizeof(MemBlock));
+        left = (char *)n - (char *)r;
+        if (left >= 0x18) {
+            r->tag = 0;
+            r->next = n;
+            r->prev = b;
+            n->prev = r;
+            if (b)
+                b->next = r;
+            r->size = left - sizeof(MemBlock);
+        }
+        ReleaseMutex(heap_mutex_4561b0);
+    }
+    return size;
+}
+
+/* 0x42a8a0: take size bytes (rounded up to 8) from pool idx, adding a 128 KB block when none has room */
+void *fn_42a8a0(int idx, int size)
+{
+    unsigned char tag = idx | 0x80;
+    Pool454970 *p;
+    int n, cnt, i;
+    void *ret;
+
+    size = (size + 7) & ~7;
+    n = size;
+    p = &pool_454970[idx];
+    cnt = p->count;
+    for (i = 0; i < cnt; i++)
+        if (p->free_size[i] >= n)
+            break;
+    if (i < cnt) {
+        int off = p->total_size[i] - p->free_size[i];
+        dword_454958 = i;
+        dword_454960 = off;
+        ret = (char *)p->ptr[i] + off;
+        p->free_size[i] -= n;
+    } else {
+        int sz = (n + 0x1ffff) & ~0x1ffff;
+        ret = mem_alloc(tag, sz);
+        p->ptr[cnt] = ret;
+        p->total_size[cnt] = sz;
+        p->free_size[cnt] = sz - n;
+        p->count++;
+        dword_454958 = cnt;
+        dword_454960 = 0;
+    }
+    return ret;
+}
+
+/* 0x410200: read comp_len bytes from f and uncompress them to dst; 0, -9 read error, -6 bad data, -8 other */
+int fn_410200(File *f, void *dst, int dst_len, int comp_len)
+{
+    void *buf;
+    int err;
+
+    fn_420420();
+    buf = mem_alloc1(comp_len);
+    file_set_flag5(f);
+    file_read(f, buf, comp_len);
+    if (file_take_flag6(f)) {
+        mem_free1(buf);
+        return -9;
+    }
+    err = uncompress(dst, (unsigned long *)&dst_len, buf, comp_len);
+    mem_free1(buf);
+    fn_420420();
+    if (err != -3)
+        return err ? -8 : 0;
+    return -6;
+}
+
+/* 0x427a80: unlock a surface (0: the screen) */
+unsigned char fn_427a80(void *surf)
+{
+    SurfaceWrap *s = surf;
+
+    if (!s) {
+        if (!dword_4db264)
+            return 0;
+        fn_427a80(surfaces_454910[0]);
+        dword_4db264 = 0;
+        dword_4db260 = 0;
+        return 1;
+    }
+    if (!s->pixels)
+        return 0;
+    if (s->kind == 5)
+        ddraw_check_in(((int (__stdcall **)(void *, void *))(*(void ***)s->ddsurf))[32](s->ddsurf, s->pixels));
+    s->pixels = 0;
+    s->pitch = 0;
+    return 1;
+}
+
+/* 0x427810: note the time of this flip and flip the primary surface
+ *
+ * differs: 11 rows: the game keeps the result as a byte on the stack */
+int fn_427810(void)
+{
+    int hr;
+    unsigned int i;
+    unsigned char ok;
+    flip_times_454468[flip_pos_454358] = fn_41fcd0();
+    if (++flip_pos_454358 == 256)
+        flip_pos_454358 = 0;
+    hr = ((int (__stdcall **)(void *, void *, int))(*(void ***)surface_454900->ddsurf))[11](surface_454900->ddsurf, 0, 1);
+    if (hr == 0) {
+        ok = 1; return ok;
+    }
+    if (!ddraw_err_silent) {
+        for (i = 0; i < 96; i++)
+            if (ddraw_errors[i].code == hr)
+                break;
+        if (i == 96) {
+            sprintf(ddraw_err_buf, "Unknown DirectDraw error code %08X", hr);
+            ddraw_err_str = ddraw_err_buf;
+            ok = 0; return ok;
+        }
+        ddraw_err_str = ddraw_errors[i].msg;
+    }
+    ok = 0; return ok;
+}
+
+/* 0x427e30: set a surface's source colour key
+ *
+ * differs: 11 rows: the game has a second copy of the return after the sprintf */
+unsigned char fn_427e30(void *surf, int key)
+{
+    unsigned char ok = 0;
+    void *dd = ((SurfaceWrap *)surf)->ddsurf;
+
+    if (dd != (void *)0xdeadbeaf) {
+        int ck[2];
+        ck[0] = key;
+        ck[1] = key;
+        ok = ddraw_check_in(((int (__stdcall **)(void *, int, int *))(*(void ***)dd))[29](dd, 8, ck));
+    }
+    return ok;
+}
+
+/* 0x402940: destroy every obj_401f50 and obj_404250 in the 32 x 36 pixel box 64 pixels under object n */
+void fn_402940(int n)
+{
+    Object *b = &objects[n];
+    Object *o = &objects[1];
+    int i;
+
+    for (i = 1; i < object_count; i++, o++) {
+        if (o->behavior == obj_401f50 || o->behavior == obj_404250) {
+            if (o->y > b->y + 0x400000 && o->y < b->y + 0x640000 && o->x > b->x - 0x100000 && o->x < b->x + 0x100000) {
+                sound_play(o->x, o->y, 0x26, 0x64, 0);
+                fn_416850(i, 2);
+                object_free(i);
+            }
+        }
+    }
+}
+
+/* 0x4095a0: before an object's behaviour: bullets (class 1) hit things, others touch the player and ride belts (event 0xa)
+ *
+ * differs: 8 rows: the game computes o in esi with shl/add, ours folds it */
+void object_pre_update(int n)
+{
+    Object *o = &objects[n];
+
+    if ((o->kind & 0xf) == 1) {
+        if (objects[n].state != 0 && objects[n].state != 0xa)
+            fn_407870(n);
+    } else {
+        fn_40be70(n);
+        if (event_get(o->x / 0x200000, o->y / 0x200000 + 1) == 0xa)
+            o->x += event_param(o->x / 0x200000, o->y / 0x200000, 0, -8) << 16;
+    }
+}
+
+/* 0x4083b0: drop object n onto the ground under it, from 15 pixels above its place */
+void fn_4083b0(int n)
+{
+    Object *o = &objects[n];
+    int frame, x, h;
+    Frame *f;
+
+    frame = anims[o->anim].frames[0];
+    o->frame = frame;
+    o->y -= 0xf0000;
+    x = frames_481f80[o->frame].pad_08 + (frames_481f80[o->frame].width / 2);
+    x <<= 16;
+    x += o->x;
+    h = frames_481f80[o->frame].field_0a - frames_481f80[o->frame].field_06;
+    h <<= 16;
+    while (o->y < level_fx_h_4d8300 && !fn_407990(x, o->y + h))
+        o->y += 0x10000;
+}
+
+extern HANDLE log_mutex_453bc0;         /* 0x453bc0 */
+extern File *log_file_453bb0;           /* 0x453bb0 */
+extern char log_flush_453bb4;           /* 0x453bb4 */
+extern void galaxy_42d170(char *);      /* 0x42d170 */
+
+/* 0x420d00: write a line to the log */
+void log_printf(const char *fmt, ...)
+{
+    char text[0x800];
+    char line[0x800];
+    va_list va;
+
+    WaitForSingleObject(log_mutex_453bc0, INFINITE);
+    va_start(va, fmt);
+    vsprintf(text, fmt, va);
+    sprintf(line, "%s\r\n", text);
+    galaxy_42d170(text);
+    if (log_file_453bb0) {
+        file_write(log_file_453bb0, line, strlen(line));
+        if (log_flush_453bb4)
+            file_flush(log_file_453bb0);
+    }
+    ReleaseMutex(log_mutex_453bc0);
+}
+
+/* 0x4166b0: spawn a type-7 particle falling slowly */
+void fn_4166b0(int x, int y)
+{
+    int idx = slots_advance();
+    Slot *s;
+
+    if (idx >= 512)
+        return;
+    s = &slots[idx];
+    s->x = x;
+    s->y = y;
+    s->vx = (rnd() & 0x3fff) - 0x1fff;
+    s->vy = (rnd() & 0x3fff) + 0x8000;
+    s->field_16 = 1;
+    s->used = 7;
+    s->field_15 = 0;
+    s->field_17 = 0;
+    s->field_18 = 0;
+    s->field_19 = 1;
+}
+
+/* 0x416780: spawn a bubble (type 8) rising in water object id */
+void water_bubble(int x, int y, int id)
+{
+    int idx = slots_advance();
+    Slot *s;
+
+    if (idx >= 512)
+        return;
+    s = &slots[idx];
+    s->x = x;
+    s->y = y;
+    s->vx = (rnd() & 0x3fff) - 0x1fff;
+    s->vy = (-0x2000 - (rnd() & 0x7fff)) * 2;
+    s->field_16 = 1;
+    s->used = 8;
+    s->field_15 = 0;
+    s->field_17 = id;
+    s->field_18 = 0;
+    s->field_19 = 0x23;
+}
+
+/* 0x4165d0: spawn a type-7 particle falling fast, unless (x, y) is solid */
+void particle_spawn(int x, int y)
+{
+    int idx;
+    Slot *s;
+
+    if (fn_407990(x, y))
+        return;
+    idx = slots_advance();
+    if (idx >= 512)
+        return;
+    s = &slots[idx];
+    s->x = x;
+    s->y = y;
+    s->vx = 0x7ff - (rnd() & 0xfff);
+    s->vy = (rnd() & 0x7fff) * 8 + 0x50000;
+    s->field_16 = 1;
+    s->used = 7;
+    s->field_15 = 0;
+    s->field_17 = 0;
+    s->field_18 = 0;
+    s->field_19 = 0;
+}
+
+extern int snd_far_y_4d82e4;            /* 0x4d82e4 */
+extern int snd_steal_4d831c;            /* 0x4d831c */
+
+/* 0x418f90: keep a looping sound going on its channel, or start it on a free one; returns the channel, -1 without sound
+ *
+ * differs: 5 rows: the game computes channel * 32 again after the if/else */
+int sound_loop(int x, int y, int sample, int volume, int freq, int channel)
+{
+    SoundChanFull *c;
+    int i;
+
+    if (!byte_44c618)
+        return -1;
+    i = channel;
+    if ((sound_channels_base[i].active == 8 || sound_channels_base[i].active == 7) && sound_channels_base[i].field_0c == sample && i >= 0) {
+        sound_channels_base[i].active = 7;
+    } else {
+        for (i = 0; i < 32; i++)
+            if (sound_channels_base[i].active == 0)
+                break;
+        if (i >= 32)
+            return -1;
+        sound_channels_base[i].active = 6;
+    }
+    sound_channels_base[i].field_00 = x;
+    sound_channels_base[i].field_04 = y;
+    sound_channels_base[i].field_0c = sample;
+    c = &sound_channels_base[i];
+    if (volume == 0)
+        c->volume = 63;
+    else
+        c->volume = volume;
+    if (y > snd_far_y_4d82e4)
+        c->field_10 = 5000;
+    else
+        c->field_10 = freq;
+    return i;
+}
+
+/* 0x418ea0: play a sound once on a free channel; x = 0 is not placed in the level */
+void sound_play(int x, int y, int sample, int volume, int freq)
+{
+    int i;
+
+    if (!byte_44c618)
+        return;
+    for (i = 0; i < 32; i++)
+        if (sound_channels_base[i].active == 0)
+            break;
+    if (i >= 32 && snd_steal_4d831c)
+        for (i = 0; i < 32; i++)
+            if (sound_channels_base[i].active >= 9)
+                break;
+    if (i >= 32)
+        return;
+    sound_channels_base[i].field_00 = x;
+    sound_channels_base[i].field_04 = y;
+    sound_channels_base[i].field_0c = sample;
+    if (volume == 0)
+        sound_channels_base[i].volume = 63;
+    else
+        sound_channels_base[i].volume = volume;
+    if (x && y > snd_far_y_4d82e4) {
+        sound_channels_base[i].active = 4;
+        sound_channels_base[i].field_10 = 5000;
+    } else {
+        sound_channels_base[i].field_10 = freq;
+        if (snd_steal_4d831c && x)
+            sound_channels_base[i].active = 4;
+        else
+            sound_channels_base[i].active = 1;
+    }
+}
+
+extern HPALETTE gdi_pal_454948;         /* 0x454948 */
+extern HDC gdi_dc_45494c;               /* 0x45494c */
+
+/* 0x429b50: GDI present: stretch the back bitmap over the window and frame it */
+unsigned char __fastcall fn_429b50(BltArgs *blt)
+{
+    RECT rc;
+    HDC dc = GetDC(main_window);
+    HPALETTE old;
+
+    SaveDC(dc);
+    old = SelectPalette(dc, gdi_pal_454948, 0);
+    SelectObject(dc, GetStockObject(NULL_BRUSH));
+    SelectObject(dc, GetStockObject(BLACK_PEN));
+    RealizePalette(dc);
+    GetClientRect(main_window, &rc);
+    rc.right--;
+    rc.bottom--;
+    StretchBlt(dc, 0, 0, rc.right, rc.bottom, gdi_dc_45494c, 0, 0, screen_width, screen_height, SRCCOPY);
+    Rectangle(dc, rc.left - 1, rc.top - 1, rc.right + 1, rc.bottom + 1);
+    RestoreDC(dc, -1);
+    SelectPalette(dc, old, 0);
+    ReleaseDC(main_window, dc);
+    return 1;
+}
+
+typedef struct DrawEnt {                /* 0x10 bytes, 256 of them at 0x4b0120 */
+    int x;                              /* 0x0: screen pixels */
+    int y;                              /* 0x4 */
+    unsigned short frame;               /* 0x8 */
+    unsigned char field_0a;             /* 0xa */
+    unsigned char field_0b;             /* 0xb */
+    unsigned char field_0c : 5;         /* 0xc */
+    unsigned char pad_0c : 3;
+    unsigned char pad_0d;
+    unsigned char layer : 3;            /* 0xe */
+    unsigned char pad_0e : 5;
+    unsigned char field_0f;             /* 0xf */
+} DrawEnt;
+
+extern DrawEnt draw_ents_4b0120[256];   /* 0x4b0120 */
+
+/* 0x40e210: queue a sprite for drawing on layer a */
+void fn_40e210(int x, int y, int a, int b, int n, int c)
+{
+    if (!dword_4d8388) {
+        table_452218[a] = 1;
+        if (table_452218_count < 256) {
+            DrawEnt *e = &draw_ents_4b0120[table_452218_count++];
+            e->x = x / 65536 - players[0].view_x / 65536;
+            e->y = y / 65536 - players[0].view_y / 65536;
+            e->layer = a;
+            e->field_0c = b;
+            e->field_0b = 0;
+            e->field_0f = 0;
+            e->field_0a = c;
+            e->frame = n;
+        }
+    }
+}
+
+typedef struct JoyDev {                 /* 0x20 bytes, at 0x4daba0 */
+    char pad_00[0x14];
+    int x;                              /* 0x14: -1, 0, 1 */
+    int y;                              /* 0x18 */
+    int buttons;                        /* 0x1c */
+} JoyDev;
+
+#define joy_devs_4daba0 ((JoyDev *)&dword_4daba0)
+
+/* 0x40f100: is one of the two joystick bindings of an action held
+ *
+ * differs: 14 rows: scheduling at the top, and which operand of the button
+ * test is copied */
+int fn_40f100(int player, int action)
+{
+    if (joystick_found) {
+        JoyDev *j = &joy_devs_4daba0[joystick_found];
+        int *k = &key_binds_4c5440[(joystick_found + 1) * 16 + action];
+        int buttons = joy_devs_4daba0[joystick_found].buttons;
+        int key;
+        key = key_binds_4c5440[(joystick_found + 1) * 16 + action];
+        if (key >= 0x400) {
+            if (key >= 0x800) {
+                key -= 0x800;
+                if ((buttons & key) == key)
+                    return 1;
+            } else {
+                if (key == 0x401 && j->x == -1)
+                    return 1;
+                if (key == 0x402 && j->x == 1)
+                    return 1;
+                if (key == 0x403 && j->y == -1)
+                    return 1;
+                if (key == 0x404 && j->y == 1)
+                    return 1;
+            }
+        }
+        key = key_binds_4c5440[(joystick_found + 1) * 16 + action + 1];
+        if (key >= 0x400) {
+            if (key >= 0x800) {
+                key -= 0x800;
+                if ((buttons & key) == key)
+                    return 1;
+            } else {
+                if (key == 0x401 && j->x == -1)
+                    return 1;
+                if (key == 0x402 && j->x == 1)
+                    return 1;
+                if (key == 0x403 && j->y == -1)
+                    return 1;
+                if (key == 0x404 && j->y == 1)
+                    return 1;
+            }
+        }
+    }
+    return 0;
 }

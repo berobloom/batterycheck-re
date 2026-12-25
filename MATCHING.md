@@ -124,6 +124,11 @@ VC5's code for a function depends on what came before it in the same file
 5. **Probe spellings in bulk:** `tools/vc5/variants.py FUNC 0xADDR FILE.py`
    compiles every copy of `battery.c` that FILE.py puts in `V` and prints each
    one's row count. Apply the winner to `src/` and run the whole check.
+   For several functions, or alternatives in several places, use
+   `tools/vc5/cart.py [--apply] SPEC.py`: it tries every combination, packed
+   as renamed copies into a few compiles (1,000 spellings in about ten
+   seconds). Its files are cut down, so a score of 0 there can still be a
+   near miss in the full file (0x426560): only check.sh counts.
 6. **Write down what you learned.** A near miss keeps a `differs:` note in
    its comment in `src/battery.c` with the causes and the spellings tried,
    and its `src/nearmiss.txt` line the count and the status. A

@@ -135,7 +135,7 @@
 0x408850 error_reinstall              # CONFIRMED (byte match) for the code: vsprintf + error_dialog with the "reinstall Jazz Jackrabbit 2" advice
 0x408890 error_fixable                # CONFIRMED (byte match) for the code: "Please solve this problem and restart" advice; used for "Could not set video mode" (0x40edb0)
 0x4088d0 error_internal               # CONFIRMED (byte match) for the code: "This is an internal error" advice
-0x420d00 log_printf                   # CONFIRMED (runtime): printf-style, writes battery.log under a mutex; "InitEvents %i %i" from 0x408ad0 appears in captures/first-boot.log
+0x420d00 log_printf                   # CONFIRMED: writes a line to the log under log_mutex_453bc0 (byte-matched in src/battery.c)
 0x4096e0 object_create                # STRONGLY SUPPORTED: (x, y, event, creator) copies event_info[event], sets position, returns the index (near miss in src)
 0x4c55e0 players                      # LIKELY: 0x1e0-byte records indexed by the player number (events_init, 0x4094b0 clears one)
 0x4d83a0 event_info                   # STRONGLY SUPPORTED: one 0x80-byte template Object per event id; object_create copies it whole (0x40977e)
@@ -144,7 +144,7 @@
 0x4b11dc objects                      # LIKELY: pointer to 0x80-byte object records (object_nearest_player)
 0x4b00ec nearest_dist                 # LIKELY: squared distance written by object_nearest_player
 0x408360 near_player                  # code by byte match (src/check.sh): within 640 x 480 px of player 0
-0x4083b0 fn_4083b0                    # SPECULATIVE: (object index), called when obj_401f50 switches to its walking animation (0x401f50, 0x402153)
+0x4083b0 fn_4083b0                    # CONFIRMED: drops object n onto the ground under it from 15 pixels higher (byte-matched in src/battery.c)
 0x408da0 object_nearest_player        # code by byte match (src/check.sh)
 0x4b00e8 object_first_free            # LIKELY: lowered by object_free 0x4097c0
 0x4c1420 slots                        # SPECULATIVE: 512 records of 0x20 bytes, byte 0x14 = in use (0x416090..0x416100)
@@ -171,8 +171,8 @@
 0x41f9f0 key_queue_pop                # code by byte match (src/check.sh)
 0x41fa20 key2_queue_pop               # code by byte match (src/check.sh)
 0x41cf40 mem_resize                   # code by byte match (src/check.sh): "Could not resize memory block"
-0x42a3c0 mem_alloc                    # STRONGLY SUPPORTED: (tag, size) best fit over mem_blocks, "memAlloc() Amnesia Error: Out of memory"
-0x42a4a0 mem_free_tagged              # LIKELY: (tag, pointer, flag); called with the block pointer minus 0x10 header
+0x42a3c0 mem_alloc                    # CONFIRMED: best-fit heap allocation, zeroed, under heap_mutex_4561b0 (byte-matched in src/battery.c)
+0x42a4a0 mem_free_tagged              # CONFIRMED: frees a heap block and merges it with free neighbours (byte-matched in src/battery.c)
 0x454964 mem_blocks                   # STRONGLY SUPPORTED: list of heap block headers {next, ?, size, tag}
 0x4561b0 mem_mutex                    # STRONGLY SUPPORTED: WaitForSingleObject/ReleaseMutex around mem_alloc
 0x4561b4 mem_heap_size                # SPECULATIVE
@@ -254,17 +254,17 @@
 0x41b140 fn_41b140                    # code by byte match (src/check.sh)
 0x425460 music_425460                 # code by byte match (src/check.sh)
 0x401570 fn_401570                    # code by byte match (src/check.sh)
-0x418ea0 sound_play                   # LIKELY: (x, y, sample, volume, ?) called by object code at an object's position
+0x418ea0 sound_play                   # CONFIRMED: plays a sound once on a free channel (byte-matched in src/battery.c)
 0x40e080 sprite_draw                  # LIKELY: (x, y, layer, direction, ?, ?, frame) called each tick by object code
 0x4a77c0 anims                        # LIKELY: {u16 count; u16; u16 *frames} per animation
 0x4a7798 anim_next_4a7798              # CONFIRMED: anim_sets[22] (0x4a7740 + 22*4), the set event 51 (0x401f50) adds 0..6 to; the port keeps it a scalar
 0x4a7754 anim_set_4a7754              # CONFIRMED: anim_sets[5] (0x4a7740 + 5*4)
 0x4a7750 anim_base_4a7750             # CONFIRMED: anim_sets[4] (0x4a7740 + 4*4), the set event 52 (0x404250) adds 0..7 to; the port keeps it a scalar
 0x4055d0 obj_4055d0                   # code by byte match (src/check.sh): flies at its target 64 ticks; which object is open
-0x4271d0 fps_get                      # LIKELY: result capped at 70 and printed "%2u" by fps_draw
+0x4271d0 fps_get                      # CONFIRMED: how many of the last 256 flips fell in the last 1000 ms (byte-matched in src/battery.c)
 0x40db00 text_draw_40db00             # LIKELY: (x, y, string)
 0x426fb0 video_driver_name            # CONFIRMED: (mode-choice byte) -> string for the "with %s" of "Could not set video mode %ux%ux%u with %s" (caller 0x40edb0, format 0x44a768); 0/1/2/4/5 -> mode names, else 0
-0x425490 music_start                  # STRONGLY SUPPORTED: "Could not start music - %s"
+0x425490 music_start                  # CONFIRMED: starts the loaded music and sets both volumes (byte-matched in src/battery.c)
 0x4af400 sounds_loaded                # LIKELY: 67 sample handles freed by 0x4194b0
 0x4d8380 music_playing                # SPECULATIVE
 0x40de80 fps_draw                     # code by byte match (src/check.sh)
@@ -292,7 +292,7 @@
 0x409650 objects_update               # code by byte match (src/check.sh): recount, then call each behaviour
 0x401e10 obj_401e10             # CONFIRMED: behaviour of event 70 (event_info_setup 0x407170); random bursts near player 0
 0x401f50 obj_401f50            # CONFIRMED: behaviour of event 51 (event_info_setup 0x407170); walks, chases, grabs player 0 (findings/objects.md; near miss in src, 324 rows)
-0x402940 fn_402940                    # SPECULATIVE: (n), called by obj_4029f0 every tick of the downward half of its phase above 200
+0x402940 fn_402940                    # CONFIRMED: destroys every obj_401f50 and obj_404250 in a box 64 pixels below object n (byte-matched in src/battery.c)
 0x4029f0 obj_4029f0            # CONFIRMED: behaviour of event 44 (event_info_setup 0x407170); a platform on a triangle-wave path that throws the player up at the top (findings/objects.md)
 0x402db0 obj_402db0            # CONFIRMED: behaviour of event 58 (event_info_setup 0x407170)
 0x403090 obj_403090            # CONFIRMED: behaviour of event 66 (event_info_setup 0x407170); waits for flags_4b11e0, then triggers object_4c1408 (matched)
@@ -319,17 +319,17 @@
 0x4db270 rnd_index                    # STRONGLY SUPPORTED: inlined generator steps it by 4 mod 256 (0x401e10, 0x4161b0)
 0x4db4e0 rnd_table                    # STRONGLY SUPPORTED: 256-byte ring, dwords XORed at offsets i and i-0x30
 0x416360 fn_416360                    # SPECULATIVE: (x, y, a) a particle-like effect: 1-8 by obj_401e10 (a = 1), a burst of 16 by obj_403310 (a = -1), 64 by obj_403580 when the boss is beaten
-0x4166b0 fn_4166b0                    # SPECULATIVE: (x, y), called periodically by obj_4059f0
+0x4166b0 fn_4166b0                    # CONFIRMED: spawns a type-7 particle falling slowly (byte-matched in src/battery.c)
 0x4b11e0 flags_4b11e0                 # SPECULATIVE: 4 bytes; obj_403090 waits for one
 0x4c1408 object_4c1408                # SPECULATIVE: an object index that obj_403090 triggers
-0x41fcd0 fn_41fcd0                    # SPECULATIVE: returns a value whose bit 7 picks a frame (a timer?)
+0x41fcd0 fn_41fcd0                    # CONFIRMED: milliseconds since timer_base_4539d0 (byte-matched in src/battery.c)
 0x409880 fn_409880                    # SPECULATIVE: (player, 7, 0) from obj_403fd0
 0x4b11c0 game_ticks                   # LIKELY: drives the water's sine wave and every-8-ticks events
 0x448030 sine                         # LIKELY: 1024 ints, amplitude 0x10000-ish (water surface /8192)
 0x4d8388 flag_4d8388                  # SPECULATIVE
 0x4d7d20 water_ids                    # STRONGLY SUPPORTED: short per water id -> object index ("bestaat al" check)
-0x40e210 fn_40e210                    # SPECULATIVE: (x, y, 4, 4, object, 0) each tick by visible water (draws it?)
-0x416780 water_bubble                 # SPECULATIVE: (x, y, water id) at a random x on the surface every 8 ticks
+0x40e210 fn_40e210                    # CONFIRMED: queues a sprite in draw_ents_4b0120 for a layer (byte-matched in src/battery.c)
+0x416780 water_bubble                 # CONFIRMED: spawns a bubble (type 8) rising in water object id (byte-matched in src/battery.c)
 0x416850 fn_416850                    # SPECULATIVE: (object index, 2), called just before object_free by obj_401f50 state 3 (its animation ending)
 0x4d7dc0 triggers_4d7dc0              # LIKELY: a byte per id; objects act when theirs changes (0x4061c0)
 0x407990 fn_407990                    # CONFIRMED: is a 16.16 point on a solid tile mask pixel; -2 outside the level (byte-matched in src/battery.c)
@@ -337,7 +337,7 @@
 0x40dec0 object_draw                  # LIKELY: (n), called once per tick by obj_404fd0 after setting frame; early out on flag_4d8388
 0x40b6b0 object_platform              # SPECULATIVE: (n, width, 0x2c, 2) after drawing; reads player field 0x10c; standing surface?
 0x481f80 frames_481f80                # LIKELY: 0x18-byte entry per sprite frame; u16 at +0 used as a width (0x404fd0)
-0x4165d0 particle_spawn               # LIKELY: (x, y) takes a slot unless fn_407990(x, y), sets random fields; rain drops from 0x405890
+0x4165d0 particle_spawn               # CONFIRMED: spawns a type-7 particle falling fast unless (x, y) is solid (byte-matched in src/battery.c)
 0x46ee6c layer_rows                   # LIKELY: per tile row, a pointer to u16 words of 4 tiles (0x405890 column scan)
 0x46ef20 layer_words                  # LIKELY: 4 tile numbers per word; 0 = empty (0x405890)
 0x4db258 screen_height                # LIKELY: pairs with view_y as screen_width with view_x (obj_406f10: corner targets view_y + (screen_height - 32) px)
@@ -428,12 +428,12 @@
 0x452238 dword_452238                 # LIKELY: backbuffer mode (1 or 2) checked in fn_40efe0
 0x4db264 dword_4db264                 # LIKELY: locked backbuffer pointer/pitch zeroed on unlock in fn_40efe0
 0x4db260 dword_4db260                 # LIKELY: locked backbuffer pointer/pitch zeroed on unlock in fn_40efe0
-0x427a80 fn_427a80                    # LIKELY: surface unlock helper called by fn_40efe0
+0x427a80 fn_427a80                    # CONFIRMED: unlocks a surface (0: the screen) (byte-matched in src/battery.c)
 0x40efe0 fn_40efe0                    # CONFIRMED: unlocks backbuffer surface, logs "Could not unlock backbuffer" on failure (byte-matched in src/battery.c)
 0x454970 pool_454970                  # STRONGLY SUPPORTED: array of 0x184-byte memory pool structs {count, free[32], total[32], ptr[32]}
-0x42a530 fn_42a530                    # LIKELY: heap block resize helper called by fn_42aab0
+0x42a530 fn_42a530                    # CONFIRMED: resizes a heap block in place, up to the next used block; returns the new size (byte-matched in src/battery.c)
 0x42aab0 fn_42aab0                    # CONFIRMED: shrinks all blocks in pool_454970[idx] to used size and resets count (byte-matched in src/battery.c)
-0x42a8a0 fn_42a8a0                    # LIKELY: pool block allocator helper called by fn_42a9e0 and fn_42a830
+0x42a8a0 fn_42a8a0                    # CONFIRMED: takes bytes from pool idx, adding a 128 KB block when none has room (byte-matched in src/battery.c)
 0x454958 dword_454958                 # LIKELY: last allocated pool slot index set by fn_42a8a0
 0x454960 dword_454960                 # LIKELY: last allocated pool offset set by fn_42a8a0
 0x4db1e0 pool_slot_4db1e0             # LIKELY: saved active slot per pool index (0x42a9e0, 0x42aa40)
@@ -464,7 +464,7 @@
 0x4195d0 fn_4195d0                    # CONFIRMED: installs 10 renderer function pointers at 0x46ed80..0x46eda4 (byte-matched in src/battery.c)
 0x4194f0 fn_4194f0                    # CONFIRMED: audio shutdown (reap, stop music, stop channels, free samples) (byte-matched in src/battery.c)
 0x4522a8 file_4522a8                  # LIKELY: archive File* read by fn_40fa00
-0x410200 fn_410200                    # LIKELY: reads/decompresses entry from archive File* (fn_40fa00)
+0x410200 fn_410200                    # CONFIRMED: reads comp_len bytes and uncompresses them; -9 read error, -6 bad data, -8 other (byte-matched in src/battery.c)
 0x40fa00 fn_40fa00                    # CONFIRMED: loads named entry from entries_4522b0 into pool (byte-matched in src/battery.c)
 0x452850 sound_channels_base          # CONFIRMED: base of 32 x 0x20 sound_channels array zeroed by fn_4194f0 (0x452858 is +8 sample field)
 0x41ce20 mem_alloc_zero               # LIKELY: GlobalAlloc(GPTR, size) with OOM logging
@@ -643,7 +643,7 @@
 0x4afce0 pal_save_4afce0              # CONFIRMED: saved 256-entry palette during loading screen (fn_41b010)
 0x4d8340 level_name_4d8340            # CONFIRMED: current level name inspected for BINNEN/RAIN loading screen (fn_41b010)
 0x452c54 pic_452c54                   # CONFIRMED: loaded level loading screen picture buffer (fn_41b010)
-0x40e8f0 fn_40e8f0                    # LIKELY: updates hardware palette from pal_4d7900 (called by fn_41b010)
+0x40e8f0 fn_40e8f0                    # CONFIRMED: luminance tables of pal_4d7900, then sets the palette (byte-matched in src/battery.c)
 0x41b010 fn_41b010                    # CONFIRMED: loads and displays level loading screen picture (byte-matched in src/battery.c)
 0x408b50 fn_408b50                    # CONFIRMED: scans event map for start positions (0x1d) and places player (byte-matched in src/battery.c)
 0x408c60 fn_408c60                    # CONFIRMED: finds nearest active object matching event and optional state (byte-matched in src/battery.c)
@@ -785,7 +785,7 @@
 0x454938 ddpal_454938                 # LIKELY: IDirectDrawPalette* for 8-bit DirectDraw mode (0x4294d0)
 0x44c91c dd_pal_entries_44c91c        # LIKELY: 256 PALETTEENTRY array for DirectDraw palette (0x4294d0)
 0x427ed0 fn_427ed0                    # CONFIRMED: __fastcall WM_PAINT handler for main window (byte-matched in src/battery.c)
-0x429b50 fn_429b50                    # LIKELY: __fastcall GDI StretchBlt present called by fn_427ed0
+0x429b50 fn_429b50                    # CONFIRMED: GDI present: StretchBlt over the window, then a frame (byte-matched in src/battery.c)
 0x40f2a0 fn_40f2a0                    # CONFIRMED: poll joystick and keyboard input into player input bitfield (byte-matched in src/battery.c)
 0x40f100 fn_40f100                    # LIKELY: check joystick input bindings for player (0x40f2a0)
 0x452280 dword_452280                 # LIKELY: unpause fire-button debounce latch (0x40f2a0)
@@ -805,7 +805,7 @@
 0x415230 fn_415230                    # LIKELY: __fastcall hardware DirectDraw layer renderer called by fn_411450
 0x412160 fn_412160                    # LIKELY: MMX software layer renderer called by fn_411450
 0x4115a0 fn_4115a0                    # LIKELY: non-MMX software layer renderer called by fn_411450
-0x408eb0 fn_408eb0                    # CONFIRMED: apply bullet/hazard damage to an object, with deflection, score and death (byte-matched in src/battery.c)
+0x408eb0 fn_408eb0                    # CONFIRMED: damage to object n, with deflection, score and death (byte-matched in src/battery.c)
 0x409c00 fn_409c00                    # CONFIRMED: select and trigger player animation from movement, water and input (byte-matched in src/battery.c)
 0x4255b0 music_4255b0                 # CONFIRMED: start Galaxy audio output, busy-device dialog, log errors (byte-matched in src/battery.c)
 0x4267f0 fn_4267f0                    # CONFIRMED: query DirectDraw hardware capability bitmask (byte-matched in src/battery.c)
@@ -817,7 +817,7 @@
 0x40e980 fn_40e980                    # CONFIRMED: game start-up: clear and fill the event templates, 8 bpp (byte-matched in src/battery.c)
 0x42aa40 fn_42aa40                    # CONFIRMED: end a pool allocation: shrink the saved slot, drop it below 32 bytes (byte-matched in src/battery.c)
 0x4252b0 music_4252b0                 # CONFIRMED: fade both volumes to their settings or to 0, optionally waiting (byte-matched in src/battery.c)
-0x40bd00 fn_40bd00                    # LIKELY: touch handler of object n (0x40be70)
+0x40bd00 fn_40bd00                    # CONFIRMED: player a touches object n: enemy, hazard or item (byte-matched in src/battery.c)
 0x46eee0 layer_scrollx_46eee0         # LIKELY: per-layer x scroll (0x412df0)
 0x46eea0 layer_scrolly_46eea0         # LIKELY: per-layer y scroll (0x412df0)
 0x46ede0 layer_offx_46ede0            # LIKELY: per-layer x offset (0x412df0)
@@ -840,3 +840,73 @@
 0x4daba4 dword_4daba4                 # SPECULATIVE: role unknown, set to 1 at start-up (0x40e980)
 0x45ce4f byte_45ce4f                  # LIKELY: GALAXY current volume set through 0x438d52 (0x4252b0 waits for it)
 0x45ce52 byte_45ce52                  # LIKELY: GALAXY current volume set through 0x438da1 (0x4252b0 waits for it)
+0x407870 fn_407870                    # LIKELY: bullet n against every object: damages it, puts it in state 0x17 or pushes a loose item (near miss)
+0x407a40 fn_407a40                    # CONFIRMED: is any pixel of a row solid (byte-matched in src/battery.c)
+0x407ba0 fn_407ba0                    # CONFIRMED: pixels down to the first solid one, at most h (byte-matched in src/battery.c)
+0x4110b0 fn_4110b0                    # LIKELY: nearest palette colour of like luminance for an RGB555 cell (near miss)
+0x414f80 fn_414f80                    # LIKELY: copies the 8 layers' settings from the level header (near miss)
+0x4150c0 fn_4150c0                    # LIKELY: builds a 32-bit strip of the tiles of type 4 and up for 0x41c040 (near miss)
+0x4239a0 fn_4239a0                    # CONFIRMED: is a word a whole option in a string, optionally cutting it out (byte-matched in src/battery.c)
+0x424770 fn_424770                    # CONFIRMED: mouse message: scales the position, queues an event (byte-matched in src/battery.c)
+0x407cc0 fn_407cc0                    # SPECULATIVE: (player, object) overlap test, called by 0x407870 and 0x40be70
+0x401000 fn_401000                    # SPECULATIVE: role unknown, called from src/battery.c
+0x409f00 fn_409f00                    # SPECULATIVE: role unknown, called from src/battery.c
+0x40af90 fn_40af90                    # SPECULATIVE: role unknown, called from src/battery.c
+0x40c9d0 fn_40c9d0                    # SPECULATIVE: role unknown, called from src/battery.c
+0x40d2b0 fn_40d2b0                    # SPECULATIVE: role unknown, called from src/battery.c
+0x40fc80 fn_40fc80                    # SPECULATIVE: role unknown, called from src/battery.c
+0x42ded0 fn_42ded0                    # SPECULATIVE: role unknown, called from src/battery.c
+0x42d170 galaxy_42d170                # SPECULATIVE: given each log line by log_printf
+0x435050 galaxy_435050                # SPECULATIVE: GALAXY library, called from src/battery.c
+0x435100 galaxy_435100                # SPECULATIVE: GALAXY library, called from src/battery.c
+0x436110 galaxy_436110                # SPECULATIVE: GALAXY library, called from src/battery.c
+0x438642 galaxy_438642                # LIKELY: GALAXY start music, called by music_start; returns an error 0..16
+0x4387c2 galaxy_4387c2                # SPECULATIVE: GALAXY library, called from src/battery.c
+0x438a5c galaxy_438a5c                # SPECULATIVE: GALAXY library, called from src/battery.c
+0x438c7d galaxy_438c7d                # SPECULATIVE: GALAXY library, called from src/battery.c
+0x438cfd galaxy_438cfd                # SPECULATIVE: GALAXY library, called from src/battery.c
+0x438d52 galaxy_438d52                # LIKELY: GALAXY set volume (0x45ce4f)
+0x438da1 galaxy_438da1                # LIKELY: GALAXY set volume (0x45ce52)
+0x438e83 galaxy_438e83                # SPECULATIVE: GALAXY library, called from src/battery.c
+0x44afc8 str_44afc8                   # CONFIRMED: "SAVEGAME.TMP"
+0x44b3f4 square_44b3f4                # CONFIRMED: squares of -255..255, element 0
+0x44b9f0 mouse_x_44b9f0               # LIKELY: scaled mouse x (0x424770)
+0x44b9f4 mouse_y_44b9f4               # LIKELY: scaled mouse y (0x424770)
+0x452e80 mouse_buttons_452e80         # LIKELY: mouse buttons (0x424770)
+0x452e84 mouse_head_452e84            # LIKELY: mouse event queue index (0x424770)
+0x452e88 mouse_tail_452e88            # LIKELY: mouse event queue index (0x424770)
+0x452e8c mouse_queue_452e8c           # LIKELY: mouse event queue (0x424770)
+0x453c10 mouse_prev_453c10            # LIKELY: previous mouse buttons (0x424770)
+0x4533a0 win_w_4533a0                 # LIKELY: window width the mouse position is scaled by (0x424770)
+0x4533a4 win_h_4533a4                 # LIKELY: window height the mouse position is scaled by (0x424770)
+0x4522c0 lum_first_4522c0             # LIKELY: first palette candidate of each luminance (0x4110b0)
+0x452600 lum_count_452600             # LIKELY: palette candidates of each luminance (0x4110b0)
+0x452300 lut_b_452300                 # LIKELY: luminance share of blue (0x4110b0)
+0x452400 lut_r_452400                 # LIKELY: luminance share of red (0x4110b0)
+0x452500 lut_g_452500                 # LIKELY: luminance share of green (0x4110b0)
+0x4790a0 rgb555_lut_4790a0            # LIKELY: palette index of each RGB555 cell (0x4110b0)
+0x4810a0 pal_cand_4810a0              # LIKELY: palette colours sorted by luminance (0x4110b0)
+0x46ef00 layer_tw_46ef00              # LIKELY: layer widths in tiles (0x414f80)
+0x4a1513 lvl_layers_4a1513            # LIKELY: layer settings in the loaded level header (0x414f80)
+0x4a2aad tile_type_4a2aad             # LIKELY: type of each tile (0x4150c0)
+0x4a8be0 tile_count_4a8be0            # LIKELY: number of tiles (0x4150c0)
+0x453bb0 log_file_453bb0              # CONFIRMED: File * of battery.log (log_printf)
+0x453bb4 log_flush_453bb4             # CONFIRMED: flush the log after each line (log_printf)
+0x453bc0 log_mutex_453bc0             # CONFIRMED: mutex held by log_printf
+0x454358 flip_pos_454358              # CONFIRMED: next index into flip_times_454468 (0x427810)
+0x454468 flip_times_454468            # CONFIRMED: times of the last 256 flips (0x427810, fps_get)
+0x454948 gdi_pal_454948               # CONFIRMED: palette selected by the GDI present (0x429b50)
+0x45494c gdi_dc_45494c                # CONFIRMED: source DC of the GDI present (0x429b50)
+0x4b0120 draw_ents_4b0120             # CONFIRMED: 256 queued sprites of 16 bytes (0x40e210)
+0x4b1300 pal_lum6_4b1300              # CONFIRMED: 6-bit luminance of each palette colour (0x40e8f0)
+0x4c57e0 pal_lum_4c57e0               # CONFIRMED: 8-bit luminance of each palette colour (0x40e8f0)
+0x4d82e4 snd_far_y_4d82e4             # LIKELY: sounds below this y play at frequency 5000 (0x418ea0)
+0x4d831c snd_steal_4d831c             # LIKELY: let sounds take channels in state 9 and up (0x418ea0)
+0x452700 layer_452700                 # SPECULATIVE: per-layer renderer table set by 0x414f80
+0x452708 layer_452708                 # SPECULATIVE: per-layer renderer table set by 0x414f80
+0x452718 layer_452718                 # SPECULATIVE: per-layer renderer table set by 0x414f80
+0x452740 layer_452740                 # SPECULATIVE: per-layer renderer table set by 0x414f80
+0x46ee20 layer_46ee20                 # SPECULATIVE: per-layer renderer table set by 0x414f80
+0x46ee40 layer_46ee40                 # SPECULATIVE: per-layer renderer table set by 0x414f80
+0x46eec0 layer_46eec0                 # SPECULATIVE: per-layer renderer table set by 0x414f80
+0x470f68 layer_470f68                 # SPECULATIVE: per-layer renderer table set by 0x414f80
