@@ -395,3 +395,6 @@
 0x44c8d7 count_44c8d7                 # LIKELY: count of kind-3 surfaces at 0x454910 (0x4278e0)
 0x454910 surfaces_454910              # LIKELY: kind-3 surface pointer array (0x4278e0)
 0x4278e0 fn_4278e0                    # CONFIRMED: returns surface pointer by kind (3 -> 0x454910, 1 -> 0x454900) and index (byte-matched in src/battery.c)
+0x4c5440 key_binds_4c5440             # LIKELY: [scheme][ctrl] keybinding table checked by 0x40f210
+0x4db2c0 keys_4db2c0                  # LIKELY: 0x400-byte key/button pressed state array checked by 0x40f210
+0x40f210 fn_40f210                    # CONFIRMED: checks if either bound key for (flag_4b11d4 - 1, ctrl) is pressed in keys_4db2c0 (byte-matched in src/battery.c)
