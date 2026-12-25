@@ -3923,3 +3923,25 @@ unsigned char ddraw_check(int hr)
     }
     return 0;
 }
+
+/* 0x4277a0: DirectDraw WaitForVerticalBlank (vtable +0x58) */
+void fn_4277a0(void)
+{
+    int hr;
+    unsigned int i;
+
+    if (video_system == 5) {
+        hr = ((int (__stdcall **)(void *, int, void *))(*(void ***)ddraw_454934))[22](ddraw_454934, 1, 0);
+        if (hr != 0 && !ddraw_err_silent) {
+            for (i = 0; i < 96; i++)
+                if (ddraw_errors[i].code == hr)
+                    break;
+            if (i == 96) {
+                sprintf(ddraw_err_buf, "Unknown DirectDraw error code %08X", hr);
+                ddraw_err_str = ddraw_err_buf;
+                return;
+            }
+            ddraw_err_str = ddraw_errors[i].msg;
+        }
+    }
+}

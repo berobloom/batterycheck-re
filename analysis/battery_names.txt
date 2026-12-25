@@ -408,3 +408,4 @@
 0x454368 ddraw_err_buf                # CONFIRMED: sprintf buffer for "Unknown DirectDraw error code %08X" (0x429af0)
 0x4548ec ddraw_err_str                # CONFIRMED: last DirectDraw error string pointer set by ddraw_check 0x429af0
 0x429af0 ddraw_check                  # CONFIRMED: returns 1 on DD_OK else looks up HRESULT in ddraw_errors[96] and sets ddraw_err_str (byte-matched in src/battery.c)
+0x4277a0 fn_4277a0                    # CONFIRMED: DirectDraw WaitForVerticalBlank (vtable +0x58) with inlined ddraw_check (byte-matched in src/battery.c)
