@@ -3560,3 +3560,15 @@ void fn_40be70(int n)
     if (fn_407cc0(&players[0], &objects[n]) > 7)
         fn_40bd00(n, 0, 0);
 }
+
+extern unsigned char rnd_seed_table[];                  /* 0x44b8b0 */
+
+/* 0x423bb0: seed the RNG ring from the 256-byte table at 0x44b8b0 */
+void rnd_seed(int seed)
+{
+    int i;
+
+    for (i = 0; i < 0x104; i++)
+        rnd_table[i] = rnd_seed_table[(i + seed) & 0xff];
+    rnd_index = seed & 0xff;
+}

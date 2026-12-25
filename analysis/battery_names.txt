@@ -349,3 +349,5 @@
 0x4161b0 fn_4161b0                    # CONFIRMED: (x, y) spawns a type-3 particle in slots via slots_advance with 3 inlined rnd() calls (byte-matched in src/battery.c)
 0x427b60 fn_427b60                    # CONFIRMED: cdecl wrapper tail-calling __fastcall fn_427b80(p, video_system == 5) (byte-matched in src/battery.c)
 0x40be70 fn_40be70                    # CONFIRMED: if fn_407cc0(&players[0], &objects[n]) > 7, calls fn_40bd00(n, 0, 0) (byte-matched in src/battery.c)
+0x44b8b0 rnd_seed_table               # CONFIRMED: 256-byte seed table copied into rnd_table[0..0x103] by rnd_seed 0x423bb0
+0x423bb0 rnd_seed                     # CONFIRMED: seeds rnd_table[0..0x103] from rnd_seed_table[(i + seed) & 0xff] and sets rnd_index = seed & 0xff (byte-matched in src/battery.c)
