@@ -366,3 +366,4 @@
 0x435240 galaxy_435240                # STRONGLY SUPPORTED: GALAXY set file-I/O callbacks (fread, fseek, ftell, fwrite) (0x425d30)
 0x434ee0 galaxy_434ee0                # LIKELY: GALAXY load song/sample (0x425d30)
 0x425d30 fn_425d30                    # CONFIRMED: installs music file callbacks via galaxy_435240 and calls galaxy_434ee0 (byte-matched in src/battery.c)
+0x40ed10 fn_40ed10                    # CONFIRMED: fills 0x20-byte VideoCfg with video_set_default_mode/fn_40ec40/video_set_mode and calls fn_426ce0/fn_4265b0 (byte-matched in src/battery.c)
