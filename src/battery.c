@@ -4032,3 +4032,21 @@ unsigned char __fastcall fn_429a50(BltArgs *b)
     }
     return 0;
 }
+
+extern int uncompress(void *dst, unsigned long *dst_len,
+                      void *src, unsigned long src_len); /* 0x42b970 */
+
+/* 0x41b1e0: reads 4-byte compressed size, allocates buffer, reads and uncompresses via zlib */
+int fn_41b1e0(File *f, void *dst, unsigned long dst_len)
+{
+    unsigned long comp_size;
+    void *buf;
+    int ret;
+
+    file_read(f, &comp_size, 4);
+    buf = mem_alloc1(comp_size);
+    file_read(f, buf, comp_size);
+    ret = uncompress(dst, &dst_len, buf, comp_size);
+    mem_free1(buf);
+    return ret;
+}
