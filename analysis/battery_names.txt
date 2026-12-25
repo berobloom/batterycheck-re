@@ -403,3 +403,8 @@
 0x4548f4 flag_4548f4                  # LIKELY: calls music_4255b0() when set (0x4285f0)
 0x453b80 timer_pause_453b80           # LIKELY: elapsed time accumulator updated by 0x4285f0
 0x4285f0 fn_4285f0                    # CONFIRMED: pauses audio/timer around fn_420bc0(0xf, 0,0,0,0,0) and adds elapsed to timer_pause_453b80 (byte-matched in src/battery.c)
+0x4548a8 ddraw_err_silent             # LIKELY: suppresses DirectDraw error lookup when nonzero (0x429af0, 0x4277a0, 0x427940)
+0x44cdb8 ddraw_errors                 # CONFIRMED: 96-entry (HRESULT, const char *) DirectDraw error table (0x429af0)
+0x454368 ddraw_err_buf                # CONFIRMED: sprintf buffer for "Unknown DirectDraw error code %08X" (0x429af0)
+0x4548ec ddraw_err_str                # CONFIRMED: last DirectDraw error string pointer set by ddraw_check 0x429af0
+0x429af0 ddraw_check                  # CONFIRMED: returns 1 on DD_OK else looks up HRESULT in ddraw_errors[96] and sets ddraw_err_str (byte-matched in src/battery.c)
