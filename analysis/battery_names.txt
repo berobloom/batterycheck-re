@@ -391,3 +391,7 @@
 0x4527ec surfaces_4527ec              # LIKELY: array of surface pointers freed via fn_427cd0 (0x415c50)
 0x4527e4 surface_4527e4               # LIKELY: single surface pointer freed via fn_427cd0 (0x415c50)
 0x415c50 fn_415c50                    # CONFIRMED: frees surfaces_4527ec[0..count-1] and surface_4527e4 via fn_427cd0, calls fn_42a970(3) (byte-matched in src/battery.c)
+0x44c8d6 count_44c8d6                 # LIKELY: count of kind-1 surfaces at 0x454900 (0x4278e0)
+0x44c8d7 count_44c8d7                 # LIKELY: count of kind-3 surfaces at 0x454910 (0x4278e0)
+0x454910 surfaces_454910              # LIKELY: kind-3 surface pointer array (0x4278e0)
+0x4278e0 fn_4278e0                    # CONFIRMED: returns surface pointer by kind (3 -> 0x454910, 1 -> 0x454900) and index (byte-matched in src/battery.c)

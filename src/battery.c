@@ -3830,3 +3830,22 @@ void fn_415c50(void)
     fn_42a970(3);
     flag_452828 = 0;
 }
+
+extern unsigned char count_44c8d7;      /* 0x44c8d7 */
+extern unsigned char count_44c8d6;      /* 0x44c8d6 */
+extern void *surfaces_454910[];         /* 0x454910 */
+
+/* 0x4278e0: get surface pointer for kind 3 (0x454910) or kind 1 (0x454900) */
+void *fn_4278e0(int kind, int idx)
+{
+    if (kind == 3) {
+        if (idx < count_44c8d7)
+            return surfaces_454910[idx];
+    } else if (kind == 1) {
+        if (idx == 0 && video_system == 4)
+            return surface_454900;
+        if (idx < count_44c8d6)
+            return (&surface_454900)[idx];
+    }
+    return 0;
+}
