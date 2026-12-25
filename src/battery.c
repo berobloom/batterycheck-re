@@ -3788,9 +3788,16 @@ extern void *fn_ptr_4db244;             /* 0x4db244 */
 extern void *fn_ptr_4db248;             /* 0x4db248 */
 extern void *fn_ptr_4db24c;             /* 0x4db24c */
 extern int val_4db254;                  /* 0x4db254 */
-void fn_429930(void);                   /* 0x429930 */
-void fn_4299c0(void);                   /* 0x4299c0 */
-void fn_429a50(void);                   /* 0x429a50 */
+typedef struct BltArgs {
+    SurfaceWrap *dst;                   /* 0x00 */
+    RECT *dst_rect;                     /* 0x04 */
+    SurfaceWrap *src;                   /* 0x08 */
+    RECT *src_rect;                     /* 0x0c */
+} BltArgs;
+
+unsigned char __fastcall fn_429930(BltArgs *b); /* 0x429930 */
+unsigned char __fastcall fn_4299c0(BltArgs *b); /* 0x4299c0 */
+unsigned char __fastcall fn_429a50(BltArgs *b); /* 0x429a50 */
 
 /* 0x4298e0: init 6 DDBLTFX structs and DirectDraw blitter callback pointers */
 void fn_4298e0(void)
@@ -3944,4 +3951,29 @@ void fn_4277a0(void)
             ddraw_err_str = ddraw_errors[i].msg;
         }
     }
+}
+
+/* 0x429930: __fastcall DirectDraw Blt (DDBLT_WAIT, ddbltfx_454100[1]) */
+unsigned char __fastcall fn_429930(BltArgs *b)
+{
+    void *dst = b->dst->ddsurf;
+    int hr;
+    unsigned int i;
+
+    hr = ((int (__stdcall **)(void *, RECT *, void *, RECT *, int, DdBltFx *))(*(void ***)dst))[5](
+        dst, b->dst_rect, b->src->ddsurf, b->src_rect, 0x1000000, &ddbltfx_454100[1]);
+    if (hr == 0)
+        return 1;
+    if (!ddraw_err_silent) {
+        for (i = 0; i < 96; i++)
+            if (ddraw_errors[i].code == hr)
+                break;
+        if (i == 96) {
+            sprintf(ddraw_err_buf, "Unknown DirectDraw error code %08X", hr);
+            ddraw_err_str = ddraw_err_buf;
+            return 0;
+        }
+        ddraw_err_str = ddraw_errors[i].msg;
+    }
+    return 0;
 }

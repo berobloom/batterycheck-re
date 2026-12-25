@@ -409,3 +409,4 @@
 0x4548ec ddraw_err_str                # CONFIRMED: last DirectDraw error string pointer set by ddraw_check 0x429af0
 0x429af0 ddraw_check                  # CONFIRMED: returns 1 on DD_OK else looks up HRESULT in ddraw_errors[96] and sets ddraw_err_str (byte-matched in src/battery.c)
 0x4277a0 fn_4277a0                    # CONFIRMED: DirectDraw WaitForVerticalBlank (vtable +0x58) with inlined ddraw_check (byte-matched in src/battery.c)
+0x429930 fn_429930                    # CONFIRMED: __fastcall DirectDraw Blt (DDBLT_WAIT, ddbltfx_454100[1]) with inlined ddraw_check (byte-matched in src/battery.c)
