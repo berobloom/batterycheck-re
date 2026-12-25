@@ -440,3 +440,91 @@
 0x4db1a0 pool_off_4db1a0              # LIKELY: saved active offset per pool index (0x42a9e0)
 0x42a9e0 fn_42a9e0                    # CONFIRMED: begins pool allocation in pool_454970[idx], saving slot and offset (byte-matched in src/battery.c)
 0x42a830 fn_42a830                    # CONFIRMED: allocates from pool_454970[idx] and compacts slot if < 32 bytes remain (byte-matched in src/battery.c)
+0x42a970 fn_42a970                    # CONFIRMED: frees all tagged blocks for pool idx and resets pool_454970[idx].count (byte-matched in src/battery.c)
+0x46ed80 fnptr_46ed80                 # LIKELY: blitter/renderer function pointer set by fn_4195d0
+0x46ed84 fnptr_46ed84                 # LIKELY: blitter/renderer function pointer set by fn_4195d0
+0x46ed88 fnptr_46ed88                 # LIKELY: blitter/renderer function pointer set by fn_4195d0
+0x46ed8c fnptr_46ed8c                 # LIKELY: blitter/renderer function pointer set by fn_4195d0
+0x46ed90 fnptr_46ed90                 # LIKELY: blitter/renderer function pointer set by fn_4195d0
+0x46ed94 fnptr_46ed94                 # LIKELY: blitter/renderer function pointer set by fn_4195d0
+0x46ed98 fnptr_46ed98                 # LIKELY: blitter/renderer function pointer set by fn_4195d0
+0x46ed9c fnptr_46ed9c                 # LIKELY: blitter/renderer function pointer set by fn_4195d0
+0x46eda0 fnptr_46eda0                 # LIKELY: blitter/renderer function pointer set by fn_4195d0
+0x46eda4 fnptr_46eda4                 # LIKELY: blitter/renderer function pointer set by fn_4195d0
+0x419640 fn_419640                    # SPECULATIVE: renderer function installed by fn_4195d0
+0x419820 fn_419820                    # SPECULATIVE: renderer function installed by fn_4195d0
+0x419a50 fn_419a50                    # SPECULATIVE: renderer function installed by fn_4195d0
+0x419c40 fn_419c40                    # SPECULATIVE: renderer function installed by fn_4195d0
+0x419e30 fn_419e30                    # SPECULATIVE: renderer function installed by fn_4195d0
+0x41a030 fn_41a030                    # SPECULATIVE: renderer function installed by fn_4195d0
+0x41a230 fn_41a230                    # SPECULATIVE: renderer function installed by fn_4195d0
+0x41a430 fn_41a430                    # SPECULATIVE: renderer function installed by fn_4195d0
+0x41a650 fn_41a650                    # SPECULATIVE: renderer function installed by fn_4195d0
+0x41a850 fn_41a850                    # SPECULATIVE: renderer function installed by fn_4195d0
+0x4195d0 fn_4195d0                    # CONFIRMED: installs 10 renderer function pointers at 0x46ed80..0x46eda4 (byte-matched in src/battery.c)
+0x4194f0 fn_4194f0                    # CONFIRMED: audio shutdown (reap, stop music, stop channels, free samples) (byte-matched in src/battery.c)
+0x4522a8 file_4522a8                  # LIKELY: archive File* read by fn_40fa00
+0x410200 fn_410200                    # LIKELY: reads/decompresses entry from archive File* (fn_40fa00)
+0x40fa00 fn_40fa00                    # CONFIRMED: loads named entry from entries_4522b0 into pool (byte-matched in src/battery.c)
+0x452850 sound_channels_base          # CONFIRMED: base of 32 x 0x20 sound_channels array zeroed by fn_4194f0 (0x452858 is +8 sample field)
+0x41ce20 mem_alloc_zero               # LIKELY: GlobalAlloc(GPTR, size) with OOM logging
+0x44dd04 file_magic_44dd04            # CONFIRMED: 'FHND' (0x444e4846) magic stored in File::magic by fn_42ab10/fn_42ab90
+0x456508 file_err_buf_456508          # CONFIRMED: 512-byte FormatMessageA buffer used by file_write/file_read
+0x42ab10 fn_42ab10                    # CONFIRMED: opens File for reading via CreateFileA (byte-matched in src/battery.c)
+0x42ab90 fn_42ab90                    # CONFIRMED: opens File for writing via CreateFileA (byte-matched in src/battery.c)
+0x454928 mode_count_454928            # CONFIRMED: count of VideoMode38 entries in modes_45492c (fn_429760)
+0x45492c modes_45492c                 # CONFIRMED: dynamic array of 0x38-byte VideoMode38 entries (fn_429760)
+0x429760 fn_429760                    # CONFIRMED: __stdcall DirectDraw EnumDisplayModes callback (byte-matched in src/battery.c)
+0x44c90c byte_44c90c                  # LIKELY: DirectDraw2 interface available flag checked by fn_429800
+0x429800 fn_429800                    # CONFIRMED: queries DirectDraw display mode and available video memory (byte-matched in src/battery.c)
+0x4d8304 dword_4d8304                 # SPECULATIVE: zeroed by fn_409510
+0x4d8308 dword_4d8308                 # LIKELY: end-of-level / death counter (zeroed by fn_409510, incremented in fn_4015b0)
+0x409510 fn_409510                    # CONFIRMED: resets per-player state fields (byte-matched in src/battery.c)
+0x4af544 dword_4af544                 # LIKELY: requested video bpp when flag_452210 is set (fn_40ec40)
+0x4af548 dword_4af548                 # LIKELY: requested video width when flag_452210 is set (fn_40ec40)
+0x4af54c dword_4af54c                 # LIKELY: requested video height when flag_452210 is set (fn_40ec40)
+0x452278 byte_452278                  # LIKELY: custom video mode flag checked by fn_40ec40
+0x4db224 dword_4db224                 # LIKELY: requested video bpp when byte_452278 is set (fn_40ec40)
+0x40ec40 fn_40ec40                    # CONFIRMED: video mode filter callback (byte-matched in src/battery.c)
+0x452e74 timer_freq_452e74            # CONFIRMED: QPC divisor for millisecond timer (fn_420580)
+0x4539d0 timer_base_4539d0            # CONFIRMED: millisecond timer base offset (fn_420580)
+0x453010 timer_last_453010            # CONFIRMED: timestamp when periodic callback was configured (fn_420580)
+0x453b98 timer_cb_453b98              # CONFIRMED: periodic timer callback pointer (fn_420580)
+0x453b9c timer_period_453b9c          # CONFIRMED: periodic timer period (fn_420580)
+0x453ba0 timer_flag_453ba0            # CONFIRMED: periodic timer flag (fn_420580)
+0x420580 fn_420580                    # CONFIRMED: configures periodic timer callback (byte-matched in src/battery.c)
+0x453bcc byte_453bcc                  # SPECULATIVE: pause/modal flag checked by fn_4015b0
+0x4d58e4 dword_4d58e4                 # SPECULATIVE: flag checked by fn_4015b0
+0x4dac48 dword_4dac48                 # SPECULATIVE: flag checked by fn_4015b0
+0x4daba0 dword_4daba0                 # SPECULATIVE: flag checked by fn_4015b0
+0x40f570 fn_40f570                    # SPECULATIVE: called by fn_4015b0
+0x4097f0 fn_4097f0                    # SPECULATIVE: called by fn_4015b0
+0x414e50 fn_414e50                    # SPECULATIVE: called by fn_4015b0
+0x416fa0 fn_416fa0                    # SPECULATIVE: called by fn_4015b0
+0x419100 fn_419100                    # SPECULATIVE: tail-called by fn_4015b0
+0x4015b0 fn_4015b0                    # CONFIRMED: per-tick game update (byte-matched in src/battery.c)
+0x427810 fn_427810                    # LIKELY: present/flip helper called by fn_40f060
+0x428ca0 fn_428ca0                    # LIKELY: fallback blitter called by fn_40f060
+0x40f060 fn_40f060                    # CONFIRMED: presents/flips backbuffer (byte-matched in src/battery.c)
+0x45274c byte_45274c                  # LIKELY: backbuffer lock mode flag checked by fn_40ef40
+0x452748 byte_452748                  # LIKELY: backbuffer lock mode flag checked by fn_40ef40
+0x4b00fc dword_4b00fc                 # LIKELY: backbuffer lock mode flag checked by fn_40ef40
+0x427940 fn_427940                    # LIKELY: surface lock helper called by fn_40ef40
+0x40ef40 fn_40ef40                    # CONFIRMED: locks backbuffer surface and stores pixels/pitch (byte-matched in src/battery.c)
+0x416120 fn_416120                    # CONFIRMED: spawns particle slot of kind 2, 3, or 4 (byte-matched in src/battery.c)
+0x419070 fn_419070                    # CONFIRMED: duplicates sound channel into free slot with attenuated volume (byte-matched in src/battery.c)
+0x44c628 dword_44c628                 # LIKELY: music fade start param 1 (fn_425350)
+0x44c62c dword_44c62c                 # LIKELY: music fade start param 2 (fn_425350)
+0x44c630 dword_44c630                 # LIKELY: music fade target param 1 (fn_425350)
+0x44c634 dword_44c634                 # LIKELY: music fade target param 2 (fn_425350)
+0x44c63c dword_44c63c                 # LIKELY: music fade last tick (fn_425350)
+0x453c88 dword_453c88                 # LIKELY: music fade step increment (fn_425350)
+0x453c8c dword_453c8c                 # LIKELY: music fade progress 0..100 (fn_425350)
+0x45ce0b byte_45ce0b                  # LIKELY: GALAXY music tick counter (fn_425350)
+0x45ce06 byte_45ce06                  # LIKELY: GALAXY music volume/speed byte (fn_425350)
+0x45cea0 dword_45cea0                 # LIKELY: GALAXY music fade output param 2 (fn_425350)
+0x425350 fn_425350                    # CONFIRMED: steps music fade interpolation (byte-matched in src/battery.c)
+0x4a77ac dword_4a77ac                 # CONFIRMED: running total of loaded animations (reset to 1 in fn_4100c0)
+0x4af3e4 dword_4af3e4                 # LIKELY: running total of loaded frames (reset to 1 in fn_4100c0)
+0x449ac4 title_449ac4                 # CONFIRMED: default window title string pointer passed to window_set_title by fn_4100c0
+0x4100c0 fn_4100c0                    # CONFIRMED: resets frames, anim sets, pools, objects, slots, and window title (byte-matched in src/battery.c)
