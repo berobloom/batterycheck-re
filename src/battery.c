@@ -3627,3 +3627,15 @@ int __stdcall fn_424260(File *f, void *buf, int len, int *out)
     *out = rem;
     return 0;
 }
+
+extern char byte_44b89c;                                /* 0x44b89c */
+extern char byte_44b8a8;                                /* 0x44b8a8 */
+extern char byte_44b898;                                /* 0x44b898 */
+extern char byte_44b8a4;                                /* 0x44b8a4 */
+
+/* 0x425420: apply music and SFX volumes to GALAXY */
+void fn_425420(void)
+{
+    galaxy_438d52((unsigned char)(byte_44b89c * byte_44b8a8), 0x2f);
+    galaxy_438da1((unsigned char)(byte_44b898 * byte_44b8a4), 0x2f);
+}
