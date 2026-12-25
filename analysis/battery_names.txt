@@ -386,3 +386,8 @@
 0x4db24c fn_ptr_4db24c                # LIKELY: DirectDraw blitter callback set to 0x429a50 by 0x4298e0
 0x4db254 val_4db254                   # SPECULATIVE: zeroed by 0x4298e0
 0x4298e0 fn_4298e0                    # CONFIRMED: initializes 6 DDBLTFX structs at 0x454100 and DD blitter callbacks (byte-matched in src/battery.c)
+0x452828 flag_452828                  # LIKELY: surfaces_4527ec loaded flag (cleared by 0x415c50)
+0x4527f0 count_4527f0                 # LIKELY: number of surfaces in surfaces_4527ec (0x415c50)
+0x4527ec surfaces_4527ec              # LIKELY: array of surface pointers freed via fn_427cd0 (0x415c50)
+0x4527e4 surface_4527e4               # LIKELY: single surface pointer freed via fn_427cd0 (0x415c50)
+0x415c50 fn_415c50                    # CONFIRMED: frees surfaces_4527ec[0..count-1] and surface_4527e4 via fn_427cd0, calls fn_42a970(3) (byte-matched in src/battery.c)
