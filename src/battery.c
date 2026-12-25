@@ -4050,3 +4050,21 @@ int fn_41b1e0(File *f, void *dst, unsigned long dst_len)
     mem_free1(buf);
     return ret;
 }
+
+extern int compress(void *dst, unsigned long *dst_len,
+                    const void *src, unsigned long src_len); /* 0x42b8d0 */
+
+/* 0x41b170: compresses buffer via zlib and writes 4-byte length + compressed payload to File */
+int fn_41b170(File *f, const void *src, unsigned long src_len)
+{
+    unsigned long comp_size = src_len + 0x2000;
+    void *buf;
+    int ret;
+
+    buf = mem_alloc1(comp_size);
+    ret = compress(buf, &comp_size, src, src_len);
+    file_write(f, &comp_size, 4);
+    file_write(f, buf, comp_size);
+    mem_free1(buf);
+    return ret;
+}
