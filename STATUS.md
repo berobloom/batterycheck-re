@@ -20,13 +20,13 @@ keep a session diary here.
   Named by byte match: 107 CRT functions, 17 zlib functions.
 - Decompilation: `src/*.c` (each file one translation unit, types in
   `src/battery.h`, per-file options by a `/* cflags: */` line), checked by
-  `src/check.sh`. **244 of 253 written functions match** (0 wrong references; 415 game functions in all),
+  `src/check.sh`. **268 of 287 written functions match** (0 wrong references; 414 game functions in all),
   including `event_info_setup` 0x407170 (`/Od /Oi`), `objects_update`,
   `object_create` 0x4096e0, `obj_water` 0x404c60 (missing `else` block at
   0x404f22..0x404f42 fixed, resolving QUESTIONS 7), `obj_406f10` 0x406f10,
   `obj_404250` 0x404250 (2573 bytes), `obj_401f50` 0x401f50 (2529 bytes),
   and `video_driver_name` 0x426fb0.
-  Only 9 small near misses remain (all 5-27 rows): `obj_405db0` 0x405db0 (5
+  19 near misses remain (`src/nearmiss.txt`; ten are new and open, 4-55 rows). The older 9: `obj_405db0` 0x405db0 (5
   rows, one register), `obj_4029f0` 0x4029f0 (6 rows, operand order),
   `obj_405890` 0x405890 (6 rows, registers), `obj_402db0` 0x402db0 (7 rows,
   two registers swapped), `event_param` 0x408950 (9 rows, registers),
@@ -34,9 +34,10 @@ keep a session diary here.
   registers), `obj_403fd0` 0x403fd0 (25 rows, third inlined rnd and sound
   schedule), `obj_405310` 0x405310 (27 rows, ebp vs ebx zero reg and dead
   spill of `players[0].y` at 0x4054fe).
-  Next: the remaining 9 near misses in `src/nearmiss.txt`, or porting more
-  unwritten functions from `tools/vc5/todo.py` (smallest left: 0x407870, 0x407ba0,
-  0x40af90, 0x407cc0; 0x40da00 is the light table with inline asm).
+  Next: the open near misses in `src/nearmiss.txt`, or more unwritten
+  functions (`tools/vc5/todo.py`, which also lists some tails and jump
+  tables as functions; 0x40da00 is the light table with inline asm). The
+  hybrid build has not been run with the functions added since 2026-11-22.
 - Hybrid build: `tools/vc5/hybrid.py` puts every written function (102
   matched, 14 near misses) into a `.hybrid` section of the original exe and
   jumps there from the original's starts; `winrun.py start --exe

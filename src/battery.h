@@ -19,7 +19,9 @@ typedef struct Object {                 /* 0x80 bytes */
     int creator;                        /* 0x30: the creating object's index; 0x4000 from an event */
     unsigned short anim;                /* 0x34: index into anims */
     unsigned short anim_set;            /* 0x36: set id; anim_sets[set] is its first anim */
-    char pad_38[0x3c - 0x38];
+    char pad_38[0x3a - 0x38];
+    char field_3a;                      /* 0x3a: from a bullet: puts the target in state 0x17 (0x407870); -1 = immune */
+    char pad_3b;
     char anim_frame;                    /* 0x3c: frame within the animation */
     char field_3d;                      /* 0x3d: 1 in most templates */
     char field_3e;                      /* 0x3e: negative = (open) */
@@ -29,7 +31,9 @@ typedef struct Object {                 /* 0x80 bytes */
     unsigned short points;              /* 0x42 */
     unsigned char event;                /* 0x44: the event id it was created from (obj_406f10, 0x40bd00) */
     char direction;                     /* 0x45 */
-    char pad_46[0x50 - 0x46];
+    char field_46;                      /* 0x46: 5 set by 0x408eb0 */
+    unsigned char field_47;             /* 0x47: the state before state 0x17 (0x407870) */
+    char pad_48[0x50 - 0x48];
     int field_50;                       /* 0x50: a period or second counter */
     int xspeed;                         /* 0x54; width in pixels for obj_404c60 */
     int yspeed;                         /* 0x58 */

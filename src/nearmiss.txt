@@ -16,12 +16,22 @@
 0    0x406530 obj_406530             MATCH
 0    0x406f10 obj_406f10             MATCH
 0    0x4096e0 object_create          MATCH
+4    0x426560 fn_426560
 5    0x405db0 obj_405db0             SKIP: counter + field_5c through ebp, not eax; both orders, casts, statements, 20 positions (placed after obj_404fd0: 105/9 -> 5), the declaration count tried
+5    0x418f90 sound_loop
 6    0x4029f0 obj_4029f0             SKIP: operand order of two lea only; placed after obj_403e40 (6 -> 2, placesweep); 5 spellings there, 13 at the end, casts, a local, a ternary, the declaration count tried
 6    0x405890 obj_405890             SKIP: registers only (imul's dst and the view_x/view_y load homes swapped); placesweep cannot move it (externs); operand order of the multiply, product-first and the rnd result in a local tried (2026-12-08), none moves imul's dst
 7    0x402db0 obj_402db0             SKIP: x/y0 home registers swapped (edi/ebp); declaration order, reusing tx/ty, a ternary, split assignment, the declaration count (declsweep) tried
+8    0x4095a0 object_pre_update
 9    0x408950 event_param            SKIP: registers only (m and m >> 1 homes swapped, bits negated in place); declaration order, types, three shift spellings and six more tried
+11   0x427810 fn_427810
+11   0x427e30 fn_427e30
+14   0x40f100 fn_40f100
+15   0x407870 fn_407870
+16   0x414f80 fn_414f80
 21   0x403580 obj_403580             SKIP: registers in state 0x1d (field_74/a swapped, frame load order) and --field_6c; 15 spellings, locals, the declaration count, 30 positions tried
 22   0x406890 obj_406890             SKIP: registers in two draws (lamp x evaluation order, last frame load); 7 spellings, locals, the declaration count, 30 positions tried
 25   0x403fd0 obj_403fd0             SKIP: the third rnd() and the sound_play arguments (index arithmetic order); a second rnd form, the XOR as one expression, a local, 8 + r tried
 27   0x405310 obj_405310
+30   0x4150c0 fn_4150c0
+55   0x4110b0 fn_4110b0
