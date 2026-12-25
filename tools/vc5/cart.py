@@ -13,7 +13,8 @@ compile are dropped and named. Other functions are cut to prototypes. Prints
 the best row counts and the alternatives that gave them; --apply writes the
 best combination into src/ when it beats the source as it is. Copies stand
 elsewhere in the file than the real function, and VC5 depends on that: run
-src/check.sh afterwards. MAX=N caps the combinations per function (400).
+src/check.sh afterwards. FULL=1 keeps the other functions whole: slower, but the
+scores are much nearer to check.sh's. MAX=N caps the combinations per function (400).
 """
 import contextlib, functools, io, itertools, os, re, shutil, subprocess, sys
 from multiprocessing import Pool
@@ -149,7 +150,7 @@ def main():
     exec(open(sys.argv[-1]).read(), {'F': F, 'body': body})
     names = list(F)
     C = [combos(src[slice(*span(src, a))], F[n, a], int(os.environ.get('MAX', 400))) for n, a in names]
-    base_src = slim(src, {a for _, a in names})
+    base_src = src if os.environ.get('FULL') else slim(src, {a for _, a in names})
     nb = min(int(os.environ.get('JOBS', 4)), max(map(len, C)))
     jobs = [(b, base_src, names, C, [range(b, len(c), nb) for c in C]) for b in range(nb)]
     best = {}
@@ -164,9 +165,9 @@ def main():
         if not b:
             print(f'{n} {a}: nothing built')
             continue
-        now = dict((k, r) for r, k in b).get(0, 99999)
+        now = dict((k, r) for r, k in b).get(0)  # None: the source as it is was not built
         print(f'{n} {a}: now {now}, best ' + ', '.join(f'{r} {C[x][k][0]}' for r, k in b[:4]) + f'  ({len(b)} tried)')
-        if apply and b[0][0] < now:
+        if apply and now is not None and b[0][0] < now:
             i, j = span(src, a)
             src = src[:i] + indent(C[x][b[0][1]][1]) + src[j:]
     if apply:
