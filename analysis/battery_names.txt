@@ -424,3 +424,9 @@
 0x454360 hmod_ddraw_454360            # CONFIRMED: HMODULE for ddraw.dll freed via FreeLibrary in fn_4264f0
 0x4264f0 fn_4264f0                    # CONFIRMED: DirectDraw shutdown (releases ddobj_454930, ddraw_454934, FreeLibrary) (byte-matched in src/battery.c)
 0x4296e0 fn_4296e0                    # CONFIRMED: IDirectDrawSurface::Unlock (vtable +0x80) with inlined ddraw_check (byte-matched in src/battery.c)
+0x45488d byte_45488d                  # LIKELY: video/surface active flag checked in fn_40efe0
+0x452238 dword_452238                 # LIKELY: backbuffer mode (1 or 2) checked in fn_40efe0
+0x4db264 dword_4db264                 # LIKELY: locked backbuffer pointer/pitch zeroed on unlock in fn_40efe0
+0x4db260 dword_4db260                 # LIKELY: locked backbuffer pointer/pitch zeroed on unlock in fn_40efe0
+0x427a80 fn_427a80                    # LIKELY: surface unlock helper called by fn_40efe0
+0x40efe0 fn_40efe0                    # CONFIRMED: unlocks backbuffer surface, logs "Could not unlock backbuffer" on failure (byte-matched in src/battery.c)

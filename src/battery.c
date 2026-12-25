@@ -201,7 +201,7 @@ int fps_get(void);                                      /* 0x4271d0 */
 void text_draw_40db00(int x, int y, const char *s);     /* 0x40db00 */
 char fn_40ef40(int a);                                  /* 0x40ef40 */
 void fn_40e2e0(int a);                                  /* 0x40e2e0 */
-void fn_40efe0(int a);                                  /* 0x40efe0 */
+unsigned char fn_40efe0(int a);                         /* 0x40efe0 */
 void fn_40f060(int a);                                  /* 0x40f060 */
 const char *video_driver_name(int driver);              /* 0x426fb0 */
 void music_4255b0(void);                                /* 0x4255b0 */
@@ -4157,4 +4157,31 @@ unsigned char fn_4296e0(SurfaceWrap *s)
         return 0;
     }
     return 1;
+}
+
+extern unsigned char byte_45488d;       /* 0x45488d */
+extern int dword_452238;                /* 0x452238 */
+extern int dword_4db264;                /* 0x4db264 */
+extern int dword_4db260;                /* 0x4db260 */
+extern unsigned char fn_427a80(void *); /* 0x427a80 */
+
+/* 0x40efe0: unlock backbuffer surface */
+unsigned char fn_40efe0(int unused)
+{
+    void *surf;
+
+    if (byte_45488d == 1) {
+        if (dword_452238 == 1)
+            surf = fn_4278e0(1, 1);
+        else if (dword_452238 == 2)
+            surf = fn_4278e0(3, 0);
+        if (!fn_427a80(surf)) {
+            log_printf("Could not unlock backbuffer");
+            return 0;
+        }
+        dword_4db264 = 0;
+        dword_4db260 = 0;
+        return 1;
+    }
+    return fn_427a80(0);
 }
