@@ -4228,3 +4228,22 @@ void *fn_42a9e0(unsigned char idx, int size)
     p->free_size[slot] = p->total_size[slot] - off;
     return ret;
 }
+
+/* 0x42a830: allocate from pool_454970[idx] and compact slot if < 32 bytes remain */
+void *fn_42a830(unsigned char idx, int size)
+{
+    void *ret = fn_42a8a0(idx, size);
+    int slot = dword_454958;
+    Pool454970 *p = &pool_454970[idx];
+
+    if (p->free_size[slot] < 32) {
+        int i;
+        for (i = slot; i < p->count - 1; i++) {
+            p->free_size[i] = p->free_size[i + 1];
+            p->total_size[i] = p->total_size[i + 1];
+            p->ptr[i] = p->ptr[i + 1];
+        }
+        p->count--;
+    }
+    return ret;
+}
