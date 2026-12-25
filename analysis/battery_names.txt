@@ -439,3 +439,4 @@
 0x4db1e0 pool_slot_4db1e0             # LIKELY: saved active slot per pool index (0x42a9e0, 0x42aa40)
 0x4db1a0 pool_off_4db1a0              # LIKELY: saved active offset per pool index (0x42a9e0)
 0x42a9e0 fn_42a9e0                    # CONFIRMED: begins pool allocation in pool_454970[idx], saving slot and offset (byte-matched in src/battery.c)
+0x42a830 fn_42a830                    # CONFIRMED: allocates from pool_454970[idx] and compacts slot if < 32 bytes remain (byte-matched in src/battery.c)
