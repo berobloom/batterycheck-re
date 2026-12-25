@@ -36,7 +36,7 @@ Nothing here changes or redistributes the original files.
 
 ## Progress
 
-<a href="docs/BATTERYPROGRESS.HTML"><img src="docs/BATTERYPROGRESS.SVG" width="50%" alt="Battery.exe: the share of the game's functions that compile to the original's bytes"></a>
+<a href="https://berobloom.github.io/batterycheck-re/BATTERYPROGRESS.HTML"><img src="docs/BATTERYPROGRESS.SVG" width="50%" alt="Battery.exe: the share of the game's functions that compile to the original's bytes"></a>
 
 <!-- progress: written by tools/progress.py -->
 **109 of the game's 424 functions compile to the original's exact bytes.**
@@ -46,7 +46,7 @@ The C runtime and zlib inside the program match their libraries and are
 outside that count.
 <!-- /progress -->
 
-[`docs/BATTERYPROGRESS.HTML`](docs/BATTERYPROGRESS.HTML) lists every
+[`docs/BATTERYPROGRESS.HTML`](https://berobloom.github.io/batterycheck-re/BATTERYPROGRESS.HTML) lists every
 function: search it, filter it by status or subsystem, and click a near miss
 to see its instruction diff against the game. [`PROGRESS.md`](PROGRESS.md)
 has the same numbers as tables, part by part and by subsystem.

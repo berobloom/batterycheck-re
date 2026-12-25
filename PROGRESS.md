@@ -12,7 +12,7 @@ number is how many instruction rows differ (`tools/vc5/objmatch.py --diff`). The
 every start Ghidra found or a call or stored pointer reaches; it may still miss a few.
 
 To search and filter the functions and see each near miss's diff, open
-[`docs/BATTERYPROGRESS.HTML`](docs/BATTERYPROGRESS.HTML) in a browser.
+[`docs/BATTERYPROGRESS.HTML`](https://berobloom.github.io/batterycheck-re/BATTERYPROGRESS.HTML) in a browser.
 
 ## Battery.exe part by part
 
