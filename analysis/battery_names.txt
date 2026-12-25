@@ -379,3 +379,10 @@
 0x454934 ddraw_454934                 # LIKELY: IDirectDraw * (checked by 0x428e20, 0x4277a0)
 0x454900 surface_454900               # LIKELY: active surface wrapper (+0x24 IDirectDrawSurface*, +0x2c kind=5 for DD) (0x428e20)
 0x428e20 fn_428e20                    # CONFIRMED: calls IDirectDrawSurface vtable +0x60 (IsLost) when DirectDraw surface is active (byte-matched in src/battery.c)
+0x454100 ddbltfx_454100               # CONFIRMED: array of 6 0x64-byte DDBLTFX structs initialized by 0x4298e0
+0x4db240 val_4db240                   # SPECULATIVE: zeroed by 0x4298e0
+0x4db244 fn_ptr_4db244                # LIKELY: DirectDraw blitter callback set to 0x429930 by 0x4298e0
+0x4db248 fn_ptr_4db248                # LIKELY: DirectDraw blitter callback set to 0x4299c0 by 0x4298e0
+0x4db24c fn_ptr_4db24c                # LIKELY: DirectDraw blitter callback set to 0x429a50 by 0x4298e0
+0x4db254 val_4db254                   # SPECULATIVE: zeroed by 0x4298e0
+0x4298e0 fn_4298e0                    # CONFIRMED: initializes 6 DDBLTFX structs at 0x454100 and DD blitter callbacks (byte-matched in src/battery.c)
