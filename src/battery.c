@@ -3572,3 +3572,16 @@ void rnd_seed(int seed)
         rnd_table[i] = rnd_seed_table[(i + seed) & 0xff];
     rnd_index = seed & 0xff;
 }
+
+extern int win_border_w;                                /* 0x452c60 */
+extern int win_border_h;                                /* 0x452c64 */
+extern char flag_4548b0;                                /* 0x4548b0 */
+
+/* 0x41fc90: compute window border/chrome width and height via GetSystemMetrics */
+void fn_41fc90(void)
+{
+    win_border_w = GetSystemMetrics(SM_CXFRAME) * 2 + 5;
+    win_border_h = GetSystemMetrics(SM_CYFRAME) * 2 + GetSystemMetrics(SM_CYCAPTION) + 5;
+    if (!flag_4548b0)
+        win_border_h += GetSystemMetrics(SM_CYMENU);
+}
