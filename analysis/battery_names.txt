@@ -358,3 +358,8 @@
 0x428390 list_remove_4548f8           # CONFIRMED: unlinks a ListNode from doubly-linked list_4548f8 (byte-matched in src/battery.c)
 0x42aec0 file_size                    # CONFIRMED: returns file size via SetFilePointer(CURRENT/END/BEGIN) (byte-matched in src/battery.c)
 0x424260 fn_424260                    # CONFIRMED: __stdcall clamped file read callback (file_size - file_tell, file_read, *out = n) (byte-matched in src/battery.c)
+0x44b8a8 byte_44b8a8                  # LIKELY: music volume factor (0x425420)
+0x44b89c byte_44b89c                  # LIKELY: music volume scale (0x425420)
+0x44b8a4 byte_44b8a4                  # LIKELY: SFX volume factor (0x425420)
+0x44b898 byte_44b898                  # LIKELY: SFX volume scale (0x425420)
+0x425420 fn_425420                    # CONFIRMED: sets GALAXY music and SFX volume via galaxy_438d52/galaxy_438da1 (byte-matched in src/battery.c)
