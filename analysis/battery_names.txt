@@ -433,3 +433,9 @@
 0x454970 pool_454970                  # STRONGLY SUPPORTED: array of 0x184-byte memory pool structs {count, free[32], total[32], ptr[32]}
 0x42a530 fn_42a530                    # LIKELY: heap block resize helper called by fn_42aab0
 0x42aab0 fn_42aab0                    # CONFIRMED: shrinks all blocks in pool_454970[idx] to used size and resets count (byte-matched in src/battery.c)
+0x42a8a0 fn_42a8a0                    # LIKELY: pool block allocator helper called by fn_42a9e0 and fn_42a830
+0x454958 dword_454958                 # LIKELY: last allocated pool slot index set by fn_42a8a0
+0x454960 dword_454960                 # LIKELY: last allocated pool offset set by fn_42a8a0
+0x4db1e0 pool_slot_4db1e0             # LIKELY: saved active slot per pool index (0x42a9e0, 0x42aa40)
+0x4db1a0 pool_off_4db1a0              # LIKELY: saved active offset per pool index (0x42a9e0)
+0x42a9e0 fn_42a9e0                    # CONFIRMED: begins pool allocation in pool_454970[idx], saving slot and offset (byte-matched in src/battery.c)
