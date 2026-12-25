@@ -3599,3 +3599,17 @@ void list_remove_4548f8(ListNode *n)
             n->next->prev = n->prev;
     }
 }
+
+/* 0x42aec0: file size via SetFilePointer (save pos, seek end, restore pos) */
+DWORD file_size(File *f)
+{
+    DWORD pos;
+    DWORD end;
+
+    if (f == 0)
+        return 0;
+    pos = SetFilePointer(f->handle, 0, 0, FILE_CURRENT);
+    end = SetFilePointer(f->handle, 0, 0, FILE_END);
+    SetFilePointer(f->handle, pos, 0, FILE_BEGIN);
+    return end;
+}
