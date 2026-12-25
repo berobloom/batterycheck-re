@@ -3550,3 +3550,13 @@ int fn_427b60(void *p)
 {
     return fn_427b80(p, video_system == 5);
 }
+
+int fn_407cc0(Player *p, Object *o);                    /* 0x407cc0 */
+void fn_40bd00(int n, int a, int b);                    /* 0x40bd00 */
+
+/* 0x40be70: if player 0 overlaps objects[n] (> 7), trigger touch 0x40bd00 */
+void fn_40be70(int n)
+{
+    if (fn_407cc0(&players[0], &objects[n]) > 7)
+        fn_40bd00(n, 0, 0);
+}
