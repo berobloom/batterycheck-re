@@ -36,9 +36,7 @@ for SRC in "$ROOT"/src/*.c; do
             line = $0; sub(/\(.*/, "", line); n = split(line, w, /[ *]+/)
             print w[n], addr; addr = ""
         }
-    ' "$SRC" | while read -r name addr; do
-        "$ROOT/.work/venv/bin/python" "$ROOT/tools/vc5/objmatch.py" "$OBJ" "$name" "$addr" | grep -v '^#'
-    done >> check.txt
+    ' "$SRC" | "$ROOT/.work/venv/bin/python" "$ROOT/tools/vc5/objmatch.py" --list "$OBJ" | grep -v '^#' >> check.txt || true
 done
 cat check.txt
 echo "# $(grep -c "^MATCH" check.txt) of $(wc -l < check.txt) functions match, $(grep -c "REFS WRONG" check.txt) with wrong references"

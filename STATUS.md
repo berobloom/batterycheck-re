@@ -20,7 +20,7 @@ keep a session diary here.
   Named by byte match: 107 CRT functions, 17 zlib functions.
 - Decompilation: `src/*.c` (each file one translation unit, types in
   `src/battery.h`, per-file options by a `/* cflags: */` line), checked by
-  `src/check.sh`. **108 of 117 game functions match** (0 wrong references),
+  `src/check.sh`. **244 of 253 written functions match** (0 wrong references; 415 game functions in all),
   including `event_info_setup` 0x407170 (`/Od /Oi`), `objects_update`,
   `object_create` 0x4096e0, `obj_water` 0x404c60 (missing `else` block at
   0x404f22..0x404f42 fixed, resolving QUESTIONS 7), `obj_406f10` 0x406f10,
@@ -35,7 +35,8 @@ keep a session diary here.
   schedule), `obj_405310` 0x405310 (27 rows, ebp vs ebx zero reg and dead
   spill of `players[0].y` at 0x4054fe).
   Next: the remaining 9 near misses in `src/nearmiss.txt`, or porting more
-  unwritten functions from `tools/vc5/todo.py`.
+  unwritten functions from `tools/vc5/todo.py` (smallest left: 0x407870, 0x407ba0,
+  0x40af90, 0x407cc0; 0x40da00 is the light table with inline asm).
 - Hybrid build: `tools/vc5/hybrid.py` puts every written function (102
   matched, 14 near misses) into a `.hybrid` section of the original exe and
   jumps there from the original's starts; `winrun.py start --exe
