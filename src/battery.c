@@ -4085,3 +4085,27 @@ unsigned char fn_409440(const char *sub)
     }
     return p != 0;
 }
+
+/* 0x429310: call IDirectDrawSurface::Release (vtable +0x08) with inlined ddraw_check */
+unsigned char fn_429310(SurfaceWrap *s)
+{
+    void *surf = s->ddsurf;
+    int hr;
+    unsigned int i;
+
+    hr = ((int (__stdcall **)(void *))(*(void ***)surf))[2](surf);
+    if (hr == 0)
+        return 1;
+    if (!ddraw_err_silent) {
+        for (i = 0; i < 96; i++)
+            if (ddraw_errors[i].code == hr)
+                break;
+        if (i == 96) {
+            sprintf(ddraw_err_buf, "Unknown DirectDraw error code %08X", hr);
+            ddraw_err_str = ddraw_err_buf;
+            return 0;
+        }
+        ddraw_err_str = ddraw_errors[i].msg;
+    }
+    return 0;
+}
