@@ -3749,3 +3749,30 @@ unsigned int timer_get(void)
     cnt.LowPart = timeGetTime() / 14;
     return cnt.LowPart - timer_base;
 }
+
+typedef struct SurfaceWrap {
+    char pad_00[0x24];
+    void *ddsurf;                       /* 0x24: IDirectDrawSurface * */
+    char pad_28[0x2c - 0x28];
+    int kind;                           /* 0x2c: 5 = DirectDraw */
+} SurfaceWrap;
+
+extern void *ddraw_454934;              /* 0x454934 */
+extern SurfaceWrap *surface_454900;     /* 0x454900 */
+
+/* 0x428e20: call IDirectDrawSurface::IsLost (vtable +0x60) if DD surface active */
+unsigned char fn_428e20(void)
+{
+    void *s;
+
+    if (!ddraw_454934)
+        return 0;
+    if (!surface_454900)
+        return 0;
+    if (surface_454900->kind != 5)
+        return 0;
+    s = surface_454900->ddsurf;
+    if (!s)
+        return 0;
+    return ((unsigned char (__stdcall **)(void *))(*(void ***)s))[0x18](s);
+}
