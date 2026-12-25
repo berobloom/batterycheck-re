@@ -411,3 +411,4 @@
 0x4277a0 fn_4277a0                    # CONFIRMED: DirectDraw WaitForVerticalBlank (vtable +0x58) with inlined ddraw_check (byte-matched in src/battery.c)
 0x429930 fn_429930                    # CONFIRMED: __fastcall DirectDraw Blt (DDBLT_WAIT, ddbltfx_454100[1]) with inlined ddraw_check (byte-matched in src/battery.c)
 0x4299c0 fn_4299c0                    # CONFIRMED: __fastcall DirectDraw Blt (DDBLT_WAIT | DDBLT_KEYSRC, ddbltfx_454100[2]) with inlined ddraw_check (byte-matched in src/battery.c)
+0x429a50 fn_429a50                    # CONFIRMED: __fastcall DirectDraw Blt (DDBLT_WAIT | DDBLT_ALPHA, ddbltfx_454100[3]) with inlined ddraw_check (byte-matched in src/battery.c)
