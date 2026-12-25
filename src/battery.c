@@ -3892,3 +3892,34 @@ void fn_4285f0(void)
     flag_453bd4 = 0;
     timer_pause_453b80 += fn_41fcd0() - t0;
 }
+
+typedef struct DdErrorEntry {           /* 8 bytes, 96 entries at 0x44cdb8 */
+    int code;
+    const char *msg;
+} DdErrorEntry;
+
+extern char ddraw_err_silent;           /* 0x4548a8 */
+extern DdErrorEntry ddraw_errors[96];   /* 0x44cdb8 */
+extern char ddraw_err_buf[64];          /* 0x454368 */
+extern const char *ddraw_err_str;       /* 0x4548ec */
+
+/* 0x429af0: return 1 on DD_OK (0), else record DirectDraw error message and return 0 */
+unsigned char ddraw_check(int hr)
+{
+    unsigned int i;
+
+    if (hr == 0)
+        return 1;
+    if (!ddraw_err_silent) {
+        for (i = 0; i < 96; i++)
+            if (ddraw_errors[i].code == hr)
+                break;
+        if (i == 96) {
+            sprintf(ddraw_err_buf, "Unknown DirectDraw error code %08X", hr);
+            ddraw_err_str = ddraw_err_buf;
+            return 0;
+        }
+        ddraw_err_str = ddraw_errors[i].msg;
+    }
+    return 0;
+}
