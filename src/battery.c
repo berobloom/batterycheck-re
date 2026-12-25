@@ -3870,3 +3870,25 @@ int fn_40f210(int unused, int ctrl)
     }
     return 0;
 }
+
+extern char flag_45ce9b;                /* 0x45ce9b */
+extern char flag_453bd4;                /* 0x453bd4 */
+extern char flag_4548f4;                /* 0x4548f4 */
+extern unsigned int timer_pause_453b80; /* 0x453b80 */
+void fn_420bc0(int a, int b, int c, int d, int e, int f); /* 0x420bc0 */
+
+/* 0x4285f0: pause audio/timer while running fn_420bc0(0xf, ...), accumulate elapsed */
+void fn_4285f0(void)
+{
+    unsigned int t0;
+
+    t0 = fn_41fcd0();
+    flag_453bd4 = 1;
+    if (flag_45ce9b)
+        galaxy_436110();
+    fn_420bc0(0xf, 0, 0, 0, 0, 0);
+    if (flag_4548f4)
+        music_4255b0();
+    flag_453bd4 = 0;
+    timer_pause_453b80 += fn_41fcd0() - t0;
+}
