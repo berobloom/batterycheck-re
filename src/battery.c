@@ -4109,3 +4109,26 @@ unsigned char fn_429310(SurfaceWrap *s)
     }
     return 0;
 }
+
+extern void __fastcall fn_427f60(unsigned char); /* 0x427f60 */
+extern void *ddobj_454930;              /* 0x454930 */
+extern HMODULE hmod_ddraw_454360;       /* 0x454360 */
+
+/* 0x4264f0: DirectDraw shutdown (releases ddobj_454930, ddraw_454934, FreeLibrary(ddraw.dll)) */
+void fn_4264f0(void)
+{
+    fn_427f60(0);
+    if (ddobj_454930) {
+        ((int (__stdcall **)(void *))(*(void ***)ddobj_454930))[2](ddobj_454930);
+        ddobj_454930 = 0;
+    }
+    if (ddraw_454934) {
+        if (((int (__stdcall **)(void *))(*(void ***)ddraw_454934))[2](ddraw_454934))
+            ((int (__stdcall **)(void *))(*(void ***)ddraw_454934))[2](ddraw_454934);
+        ddraw_454934 = 0;
+    }
+    if (hmod_ddraw_454360) {
+        FreeLibrary(hmod_ddraw_454360);
+        hmod_ddraw_454360 = 0;
+    }
+}

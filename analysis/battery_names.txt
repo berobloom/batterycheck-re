@@ -419,3 +419,7 @@
 0x4db268 str_4db268                   # LIKELY: command-line or option string searched/stripped by fn_409440
 0x409440 fn_409440                    # CONFIRMED: finds and strips substring from str_4db268, returns nonzero if found (byte-matched in src/battery.c)
 0x429310 fn_429310                    # CONFIRMED: IDirectDrawSurface::Release (vtable +0x08) with inlined ddraw_check (byte-matched in src/battery.c)
+0x427f60 fn_427f60                    # LIKELY: __fastcall(unsigned char) called by DirectDraw shutdown fn_4264f0
+0x454930 ddobj_454930                 # LIKELY: COM object (DirectDraw clipper/palette) released by fn_4264f0
+0x454360 hmod_ddraw_454360            # CONFIRMED: HMODULE for ddraw.dll freed via FreeLibrary in fn_4264f0
+0x4264f0 fn_4264f0                    # CONFIRMED: DirectDraw shutdown (releases ddobj_454930, ddraw_454934, FreeLibrary) (byte-matched in src/battery.c)
