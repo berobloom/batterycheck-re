@@ -346,3 +346,4 @@
 0x4d7ee0 id_objects                   # LIKELY: object index per id; event 61 attaches to id_objects[param] (0x406d40)
 
 0x4d58e8 frame_count                  # LIKELY: incremented once per frame drawn in the main loop (Ghidra 0x401650 caller), reset to 0 at start; obj_406890 animates by it
+0x4161b0 fn_4161b0                    # CONFIRMED: (x, y) spawns a type-3 particle in slots via slots_advance with 3 inlined rnd() calls (byte-matched in src/battery.c)

@@ -137,9 +137,14 @@ typedef struct Frame {                  /* 0x18 bytes, at 0x481f80 */
 } Frame;
 
 typedef struct Slot {                   /* 0x20 bytes, 512 of them at 0x4c1420 */
-    char pad_00[0x14];
+    int x;                              /* 0x00 */
+    int y;                              /* 0x04 */
+    char pad_08[0x14 - 0x08];
     char used;                          /* 0x14 */
-    char pad_15[0x20 - 0x15];
+    char field_15;                      /* 0x15 */
+    char field_16;                      /* 0x16 */
+    char field_17;                      /* 0x17 */
+    char pad_18[0x20 - 0x18];
 } Slot;
 
 /* ---- functions not written yet (addresses: analysis/battery_names.txt) */
@@ -3517,5 +3522,23 @@ const char *video_driver_name(int driver)
         return "Window (DIB)";
     case 5:
         return "DirectDraw";
+    }
+}
+
+/* 0x4161b0: spawn a type-3 particle in slots near (x, y) */
+void fn_4161b0(int x, int y)
+{
+    int i;
+    Slot *s;
+
+    i = slots_advance();
+    if (i < 512) {
+        s = &slots[i];
+        s->x = x + (rnd() & 0x7fff) * 2 - 0x7ffe;
+        s->y = y - (rnd() & 0x7fff) * 2;
+        s->field_15 = (char)(rnd() & 3);
+        s->field_16 = 1;
+        s->used = 3;
+        s->field_17 = 0x47;
     }
 }
