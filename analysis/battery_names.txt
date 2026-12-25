@@ -355,3 +355,4 @@
 0x452c64 win_border_h                 # CONFIRMED: GetSystemMetrics(SM_CYFRAME) * 2 + SM_CYCAPTION + 5 (+ SM_CYMENU if !flag_4548b0) (set by 0x41fc90)
 0x4548b0 flag_4548b0                  # LIKELY: hides menu bar / fullscreen flag (skips SM_CYMENU in 0x41fc90)
 0x41fc90 fn_41fc90                    # CONFIRMED: computes win_border_w/h via GetSystemMetrics (byte-matched in src/battery.c)
+0x428390 list_remove_4548f8           # CONFIRMED: unlinks a ListNode from doubly-linked list_4548f8 (byte-matched in src/battery.c)

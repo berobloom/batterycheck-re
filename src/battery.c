@@ -3585,3 +3585,17 @@ void fn_41fc90(void)
     if (!flag_4548b0)
         win_border_h += GetSystemMetrics(SM_CYMENU);
 }
+
+/* 0x428390: unlink n from list_4548f8 */
+void list_remove_4548f8(ListNode *n)
+{
+    if (n == list_4548f8) {
+        list_4548f8 = n->next;
+        if (list_4548f8)
+            list_4548f8->prev = 0;
+    } else {
+        n->prev->next = n->next;
+        if (n->next)
+            n->next->prev = n->prev;
+    }
+}
