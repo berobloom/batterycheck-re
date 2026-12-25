@@ -3726,3 +3726,26 @@ void info_dialog(const char *fmt, ...)
     fn_42ded0();
     MessageBoxA(main_window, buf, "Information", MB_SETFOREGROUND | MB_ICONINFORMATION);
 }
+
+extern char timer_qpc_ok;               /* 0x45364c */
+extern unsigned int timer_qpc_div;      /* 0x453a1c */
+extern unsigned int timer_base;         /* 0x453440 */
+
+/* 0x41fd20: current 70 Hz tick count (QueryPerformanceCounter or timeGetTime / 14) */
+unsigned int timer_get(void)
+{
+    LARGE_INTEGER cnt;
+
+    if (timer_qpc_ok) {
+        QueryPerformanceCounter(&cnt);
+        __asm {
+            mov edx, cnt.HighPart
+            mov eax, cnt.LowPart
+            div timer_qpc_div
+            mov cnt.LowPart, eax
+        }
+        return cnt.LowPart - timer_base;
+    }
+    cnt.LowPart = timeGetTime() / 14;
+    return cnt.LowPart - timer_base;
+}
