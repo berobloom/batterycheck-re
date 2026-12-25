@@ -376,3 +376,6 @@
 0x453a1c timer_qpc_div                # CONFIRMED: QPC frequency / 70 divisor used by timer_get 0x41fd20
 0x453440 timer_base                   # CONFIRMED: starting 70 Hz tick subtracted by timer_get 0x41fd20
 0x41fd20 timer_get                    # CONFIRMED: 70 Hz tick count via QueryPerformanceCounter / timer_qpc_div or timeGetTime() / 14 (byte-matched in src/battery.c)
+0x454934 ddraw_454934                 # LIKELY: IDirectDraw * (checked by 0x428e20, 0x4277a0)
+0x454900 surface_454900               # LIKELY: active surface wrapper (+0x24 IDirectDrawSurface*, +0x2c kind=5 for DD) (0x428e20)
+0x428e20 fn_428e20                    # CONFIRMED: calls IDirectDrawSurface vtable +0x60 (IsLost) when DirectDraw surface is active (byte-matched in src/battery.c)
