@@ -3613,3 +3613,17 @@ DWORD file_size(File *f)
     SetFilePointer(f->handle, pos, 0, FILE_BEGIN);
     return end;
 }
+
+/* 0x424260: __stdcall clamped file read (reads min(len, remaining), writes *out) */
+int __stdcall fn_424260(File *f, void *buf, int len, int *out)
+{
+    int rem;
+
+    rem = file_size(f);
+    rem -= file_tell(f);
+    if (len < rem)
+        rem = len;
+    file_read(f, buf, rem);
+    *out = rem;
+    return 0;
+}
