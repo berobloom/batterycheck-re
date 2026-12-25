@@ -23,7 +23,10 @@ typedef struct Player {                 /* 0x1e0 bytes */
     int xspeed;                         /* 0x014 */
     int yspeed;                         /* 0x018 */
     int field_01c;                      /* 0x01c */
-    char pad_020[0x3c - 0x20];
+    int field_020;                      /* 0x020 */
+    char pad_024[0x28 - 0x24];
+    int frame;                          /* 0x028 */
+    char pad_02c[0x3c - 0x2c];
     char field_03c;                     /* 0x03c: obj_4029f0 raises it towards counter / 100 */
     char pad_03d;
     char field_03e;                     /* 0x03e: 5 at reset */
@@ -33,14 +36,18 @@ typedef struct Player {                 /* 0x1e0 bytes */
     char field_045;                     /* 0x045: 1 at reset */
     char pad_046[0x60 - 0x46];
     int field_060;                      /* 0x060: 7000 at reset; obj_403fd0 refills it */
-    char pad_064[0xa0 - 0x64];
+    char pad_064[0x70 - 0x64];
+    int field_070;                      /* 0x070 */
+    char pad_074[0xa0 - 0x74];
     int field_0a0;                      /* 0x0a0 */
     char pad_0a4[0xc0 - 0xa4];
     int field_0c0;                      /* 0x0c0: 0 after events_init */
     int field_0c4;                      /* 0x0c4 */
     char pad_0c8[0xd4 - 0xc8];
     int field_0d4;                      /* 0x0d4 */
-    char pad_0d8[0x10c - 0xd8];
+    char pad_0d8[0x104 - 0xd8];
+    int field_104;                      /* 0x104 */
+    int field_108;                      /* 0x108 */
     int field_10c;                      /* 0x10c */
     char pad_110[0x118 - 0x110];
     int field_118;                      /* 0x118: 5 at reset */
@@ -3770,13 +3777,26 @@ unsigned int timer_get(void)
     return cnt.LowPart - timer_base;
 }
 
-typedef struct SurfaceWrap {
-    char pad_00[0x1c];
+typedef struct SurfaceWrap {            /* 0x44 bytes */
+    unsigned char mem_type;             /* 0x00 */
+    char pad_01[3];
+    int width;                          /* 0x04 */
+    int height;                         /* 0x08 */
+    unsigned char bpp;                  /* 0x0c */
+    char pad_0d[3];
+    unsigned int r_mask;                /* 0x10 */
+    unsigned int g_mask;                /* 0x14 */
+    unsigned int b_mask;                /* 0x18 */
     void *pixels;                       /* 0x1c: locked surface pointer */
     int pitch;                          /* 0x20: locked surface pitch */
     void *ddsurf;                       /* 0x24: IDirectDrawSurface * */
     char pad_28[0x2c - 0x28];
     int kind;                           /* 0x2c: 5 = DirectDraw */
+    int pad_30;
+    void *extra_buf;                    /* 0x34 */
+    int pad_38;
+    struct SurfaceWrap *prev;           /* 0x3c */
+    struct SurfaceWrap *next;           /* 0x40 */
 } SurfaceWrap;
 
 extern void *ddraw_454934;              /* 0x454934 */
@@ -3846,7 +3866,7 @@ extern char flag_452828;                /* 0x452828 */
 extern int count_4527f0;                /* 0x4527f0 */
 extern void **surfaces_4527ec;          /* 0x4527ec */
 extern void *surface_4527e4;            /* 0x4527e4 */
-void fn_427cd0(void *s);                /* 0x427cd0 */
+unsigned char fn_427cd0(void *s);       /* 0x427cd0 */
 void fn_42a970(int pool);               /* 0x42a970 */
 
 /* 0x415c50: free loaded surfaces in surfaces_4527ec and surface_4527e4, release pool 3 */
@@ -4480,11 +4500,18 @@ typedef struct DdSurfaceDesc {          /* 0x6c bytes (DDSURFACEDESC) */
     unsigned int dwWidth;               /* 0x0c */
     unsigned int lPitch;                /* 0x10 */
     unsigned int dwBackBufferCount;     /* 0x14 */
-    char pad_18[0x4c - 0x18];
+    char pad_18[0x24 - 0x18];
+    void *lpSurface;                    /* 0x24 */
+    char pad_28[0x48 - 0x28];
+    unsigned int pf_dwSize;             /* 0x48 */
     unsigned int pf_dwFlags;            /* 0x4c */
     unsigned int pf_dwFourCC;           /* 0x50 */
     unsigned int pf_dwRGBBitCount;      /* 0x54 */
-    char pad_58[0x6c - 0x58];
+    unsigned int pf_dwRBitMask;         /* 0x58 */
+    unsigned int pf_dwGBitMask;         /* 0x5c */
+    unsigned int pf_dwBBitMask;         /* 0x60 */
+    unsigned int pf_dwRGBAlphaBitMask;  /* 0x64 */
+    unsigned int ddsCaps;               /* 0x68 */
 } DdSurfaceDesc;
 
 extern int mode_count_454928;           /* 0x454928 */
@@ -4828,4 +4855,695 @@ void fn_4100c0(void)
     slots_clear();
     fn_41c040(0, 0);
     window_set_title(title_449ac4);
+}
+
+/* 0x4097f0: draw player sprite */
+void fn_4097f0(int n)
+{
+    Player *p = &players[n];
+    int y;
+
+    if (p->field_041 == 0x39)
+        return;
+    y = p->y;
+    if (p->field_070 == -1)
+        y += sine[(game_ticks * 12) & 0x3ff] * 8 - 0x80000;
+    if ((p->field_124 ? ((fn_41fcd0() >> 7) & 1) : 1))
+        sprite_draw(p->x, y, 3, p->field_045, 0, 0, p->frame);
+}
+
+/* 0x40e2e0: fill backbuffer with byte color */
+void fn_40e2e0(int color)
+{
+    extern int screen_height;           /* 0x4db258 */
+
+    if (dword_4db260 == screen_width) {
+        memset((void *)dword_4db264, color, screen_width * screen_height);
+    } else {
+        int stride = (dword_4db224 >> 3) * screen_width;
+        unsigned char *dst = (unsigned char *)dword_4db264;
+        int y;
+
+        for (y = 0; y < screen_height; y++) {
+            memset(dst, color, stride);
+            dst += dword_4db260;
+        }
+    }
+}
+
+extern HHOOK kbd_hook_453788;           /* 0x453788 */
+extern LRESULT CALLBACK fn_41f810(int, WPARAM, LPARAM); /* 0x41f810 */
+
+/* 0x41f770: install WH_KEYBOARD hook and initialize key state table */
+void fn_41f770(void)
+{
+    int i;
+
+    kbd_hook_453788 = SetWindowsHookExA(WH_KEYBOARD, (HOOKPROC)fn_41f810, 0, GetCurrentThreadId());
+    if (!kbd_hook_453788)
+        error_dialog("Could not obtain keyboard hook!");
+    memset(keys_4db2c0, 0, 0x203);
+    for (i = 2; i < 256; i++)
+        keys_4db2c0[i] = (char)(((unsigned int)GetAsyncKeyState(i) >> 15) & 1);
+    keys_4db2c0[0x200] = (char)(GetKeyState(VK_CAPITAL) & 1);
+    keys_4db2c0[0x202] = (char)(GetKeyState(VK_SCROLL) & 1);
+    keys_4db2c0[0x201] = (char)(GetKeyState(VK_NUMLOCK) & 1);
+}
+
+/* 0x4162a0: spawn type-5 particle slot */
+void fn_4162a0(int x, int y)
+{
+    int idx = slots_advance();
+    Slot *s;
+
+    if (idx >= 512)
+        return;
+    s = &slots[idx];
+    s->x = x;
+    s->y = y;
+    s->field_16 = 1;
+    s->used = 5;
+    s->field_15 = 0;
+    s->field_17 = 0x28;
+    s->vy = -(rnd() & 0x7fff) * 4;
+    s->vx = (rnd() & 0x7fff) * 4 - 0xfffc;
+}
+
+/* 0x429610: IDirectDrawSurface::Lock (vtable +0x64) with DDLOCK_NOSYSLOCK fallback and inlined ddraw_check */
+unsigned char fn_429610(SurfaceWrap *s)
+{
+    void *surf = s->ddsurf;
+    DdSurfaceDesc ddsd;
+    int hr;
+    unsigned int i;
+
+    memset(&ddsd, 0, sizeof(ddsd));
+    ddsd.dwSize = sizeof(ddsd);
+    hr = ((int (__stdcall **)(void *, void *, DdSurfaceDesc *, int, void *))(*(void ***)surf))[0x19](
+        surf, 0, &ddsd, 0x801, 0);
+    if (hr == (int)0x80070057)
+        hr = ((int (__stdcall **)(void *, void *, DdSurfaceDesc *, int, void *))(*(void ***)surf))[0x19](
+            surf, 0, &ddsd, 1, 0);
+    if (hr != 0) {
+        if (!ddraw_err_silent) {
+            for (i = 0; i < 96; i++)
+                if (ddraw_errors[i].code == hr)
+                    break;
+            if (i == 96) {
+                sprintf(ddraw_err_buf, "Unknown DirectDraw error code %08X", hr);
+                ddraw_err_str = ddraw_err_buf;
+                return 0;
+            }
+            ddraw_err_str = ddraw_errors[i].msg;
+        }
+        return 0;
+    }
+    s->pixels = ddsd.lpSurface;
+    s->pitch = ddsd.lPitch;
+    return 1;
+}
+
+extern int dword_4daba8;                /* 0x4daba8 */
+
+/* 0x409e30: handle player 0 death / respawn */
+void fn_409e30(int flag)
+{
+    players[0].xspeed = 0;
+    players[0].yspeed = 0;
+    players[0].field_01c = 0;
+    players[0].field_020 = 0;
+    if (players[0].field_060 < 0 && (players[0].field_104 || !flag) && (players[0].field_1d1 & 8)) {
+        if (players[0].field_118 < 0) {
+            dword_4daba8 = 5;
+            return;
+        }
+        if (players[0].field_041 == 0xe) {
+            fn_409880(&players[0], 0xf, 0);
+            return;
+        }
+        if (players[0].field_041 == 0xc) {
+            fn_409880(&players[0], 0xd, 0);
+            return;
+        }
+        players[0].x = players[0].start_x;
+        players[0].y = players[0].start_y;
+        players[0].field_150 = 0;
+        players[0].field_060 = 7000;
+        players[0].in_water = 0;
+        fn_409880(&players[0], 0x3e, 0);
+    }
+}
+
+extern unsigned char *img_452204;       /* 0x452204 */
+extern void fn_40c2f0(int, int, int);   /* 0x40c2f0 */
+
+/* 0x40c430: blit 640-wide background image + 4 overlay layers to backbuffer and present */
+void fn_40c430(int a, int b)
+{
+    extern int screen_height;           /* 0x4db258 */
+    int y;
+
+    if (fn_40ef40(0)) {
+        for (y = 0; y < screen_height; y++)
+            memcpy((unsigned char *)dword_4db264 + y * dword_4db260,
+                   img_452204 + y * 640 + 0x40c, screen_width);
+        fn_40c2f0(a, 0, b);
+        fn_40c2f0(a, 1, b);
+        fn_40c2f0(a, 2, b);
+        fn_40c2f0(a, 3, b);
+        fn_40efe0(0);
+        fn_40f060(0);
+    }
+}
+
+/* 0x4164f0: spawn type-6 score popup particle slot */
+void fn_4164f0(int x, int y, unsigned int score)
+{
+    int idx = slots_advance();
+    Slot *s;
+
+    if (idx >= 512)
+        return;
+    s = &slots[idx];
+    s->x = x;
+    s->y = y;
+    s->vx = -0x8000 - (rnd() & 0x3fff);
+    s->vy = -0x10000 - (rnd() & 0x7fff);
+    s->field_16 = 1;
+    s->used = 6;
+    s->field_15 = 0;
+    sprintf(&s->field_17, "%u", score);
+}
+
+extern unsigned int ss_timeout_453a24;  /* 0x453a24 */
+extern unsigned int pwr_timeout_4537b8; /* 0x4537b8 */
+extern int dword_4539c8;                /* 0x4539c8 */
+extern unsigned int ss_next_453760;     /* 0x453760 */
+extern unsigned int pwr_next_452c6c;    /* 0x452c6c */
+
+/* 0x424cd0: query screensaver and power-off timeouts and schedule next deadlines */
+void fn_424cd0(void)
+{
+    LARGE_INTEGER cnt;
+    unsigned int now;
+
+    ss_timeout_453a24 = 300;
+    SystemParametersInfoA(SPI_GETSCREENSAVETIMEOUT, 0, &ss_timeout_453a24, 0);
+    pwr_timeout_4537b8 = ss_timeout_453a24 * 2;
+    SystemParametersInfoA(SPI_GETLOWPOWERTIMEOUT, 0, &pwr_timeout_4537b8, 0);
+    dword_4539c8 = 0;
+    ss_timeout_453a24 *= 1000;
+    pwr_timeout_4537b8 *= 1000;
+    if (timer_qpc_ok) {
+        QueryPerformanceCounter(&cnt);
+        __asm {
+            mov edx, cnt.HighPart
+            mov eax, cnt.LowPart
+            div timer_freq_452e74
+            mov cnt.LowPart, eax
+        }
+        now = cnt.LowPart;
+    } else {
+        now = timeGetTime();
+    }
+    now -= timer_base_4539d0;
+    ss_next_453760 = now + ss_timeout_453a24;
+    pwr_next_452c6c = now + pwr_timeout_4537b8;
+}
+
+extern HINSTANCE hinst_453b60;          /* 0x453b60 */
+extern void __fastcall fn_428650(unsigned char); /* 0x428650 */
+extern void fn_4289c0(void);            /* 0x4289c0 */
+
+/* 0x424f00: show modal dialog, suspending DirectDraw and pausing game timer */
+int fn_424f00(unsigned short res_id, DLGPROC proc, LPARAM param)
+{
+    LARGE_INTEGER cnt;
+    int ret;
+    unsigned int now, t0;
+    unsigned char was_dd;
+
+    if (timer_qpc_ok) {
+        QueryPerformanceCounter(&cnt);
+        __asm {
+            mov edx, cnt.HighPart
+            mov eax, cnt.LowPart
+            div timer_freq_452e74
+            mov cnt.LowPart, eax
+        }
+        now = cnt.LowPart;
+    } else {
+        now = timeGetTime();
+    }
+    t0 = now - timer_base_4539d0;
+    was_dd = (unsigned char)(video_system == 5);
+    if (was_dd)
+        fn_428650(0);
+    ret = DialogBoxParamA(hinst_453b60, MAKEINTRESOURCEA(res_id), main_window, proc, param);
+    if (was_dd)
+        fn_4289c0();
+    if (timer_qpc_ok) {
+        QueryPerformanceCounter(&cnt);
+        __asm {
+            mov edx, cnt.HighPart
+            mov eax, cnt.LowPart
+            div timer_freq_452e74
+            mov cnt.LowPart, eax
+        }
+        now = cnt.LowPart;
+    } else {
+        now = timeGetTime();
+    }
+    timer_pause_453b80 += (now - t0) - timer_base_4539d0;
+    return ret;
+}
+
+extern unsigned char pal_4d7900[256][4]; /* 0x4d7900 */
+extern void fn_427000(void *, int);     /* 0x427000 */
+extern unsigned int fade_tick_4c57c0;   /* 0x4c57c0 */
+extern void fn_420420(void);            /* 0x420420 */
+
+/* 0x40c200: fade palette in (dir > 0) or out (dir < 0) over 32 steps */
+void fn_40c200(int dir)
+{
+    unsigned char tmp[256][4];
+    int step = (dir > 0) ? 0 : 32;
+    int i;
+
+    for (;;) {
+        fn_420420();
+        fade_tick_4c57c0 = timer_get();
+        for (i = 0; i < 256; i++) {
+            tmp[i][0] = (unsigned char)((pal_4d7900[i][0] * step) / 32);
+            tmp[i][1] = (unsigned char)((pal_4d7900[i][1] * step) / 32);
+            tmp[i][2] = (unsigned char)((pal_4d7900[i][2] * step) / 32);
+        }
+        fn_4277a0();
+        fn_427000(tmp, 1);
+        fn_40f060(0);
+        while (fade_tick_4c57c0 == timer_get())
+            fn_420420();
+        if (dir > 0) {
+            step++;
+            if (step > 32)
+                break;
+        } else if (dir < 0) {
+            step--;
+            if (step < 0)
+                break;
+        }
+    }
+}
+
+typedef struct ScaleEntry {             /* 8 bytes at 0x453660 */
+    unsigned int dim;                   /* 0x00: MAKELONG(w, h) */
+    unsigned int scale;                 /* 0x04: MAKELONG(sx, sy) */
+} ScaleEntry;
+
+extern int dword_4548c0;                /* 0x4548c0 */
+extern int dword_44c910;                /* 0x44c910 */
+extern unsigned int scale_count_453bd8; /* 0x453bd8 */
+extern ScaleEntry scales_453660[];      /* 0x453660 */
+
+/* 0x41fb80: resize main_window to match screen_width/screen_height and scale table */
+void fn_41fb80(void)
+{
+    extern int screen_height;           /* 0x4db258 */
+    RECT rc;
+    unsigned int sx = 1, sy = 1;
+
+    if (dword_4548c0 == 1)
+        return;
+    if (!main_window)
+        return;
+    if (IsZoomed(main_window))
+        return;
+    if (IsIconic(main_window))
+        return;
+    if (dword_44c910 == 2 || (dword_44c910 == 3 && !dword_4548c0)) {
+        unsigned int i;
+        for (i = 0; i < scale_count_453bd8; i++) {
+            if (MAKELONG(screen_width, screen_height) == scales_453660[i].dim) {
+                sx = LOWORD(scales_453660[i].scale);
+                sy = HIWORD(scales_453660[i].scale);
+            }
+        }
+    }
+    GetWindowRect(main_window, &rc);
+    MoveWindow(main_window, rc.left, rc.top,
+               sx * screen_width + win_border_w,
+               sy * screen_height + win_border_h, 1);
+    RedrawWindow(main_window, 0, 0, RDW_INVALIDATE);
+}
+
+extern int dword_44b8a0;                /* 0x44b8a0 */
+extern HWND hwnd_453c84;                /* 0x453c84 */
+extern int dword_44c620;                /* 0x44c620 */
+extern unsigned char byte_45b2d0;       /* 0x45b2d0 */
+extern void galaxy_4351f0(void *, void *, void *); /* 0x4351f0 */
+extern int galaxy_435770(void);         /* 0x435770 */
+extern void galaxy_438e4f(char **, int *); /* 0x438e4f */
+extern int galaxy_435850(int, int);     /* 0x435850 */
+extern void galaxy_438df0(void *);      /* 0x438df0 */
+extern void galaxy_4383a0(int);         /* 0x4383a0 */
+
+/* 0x424fe0: initialize GALAXY sound system */
+void fn_424fe0(void)
+{
+    int info[2];
+
+    if (!music_on)
+        return;
+    galaxy_4351f0((void *)music_malloc, (void *)music_realloc, (void *)music_free);
+    if (dword_44b8a0 == -1)
+        dword_44b8a0 = 1;
+    hwnd_453c84 = main_window;
+    if (galaxy_435770()) {
+        log_printf("SND: Error initialising Sound System - Sound disabled");
+        music_on = 0;
+        return;
+    }
+    galaxy_438e4f((char **)&info[0], &info[1]);
+    log_printf("SND: %s", (char *)info[0]);
+    music_result = galaxy_438e83(music_param);
+    if (galaxy_435850(0, 0) || byte_45b2d0 == 0xe) {
+        log_printf("SND: Sound card autodection failed - Sound disabled");
+        music_on = 0;
+        return;
+    }
+    if (byte_45b2d0 == 0xc)
+        log_printf("SND: Detected DirectSound driver");
+    else if (byte_45b2d0 == 0xd)
+        log_printf("SND: Detected Windows Multimedia sound driver");
+    galaxy_438df0((void *)sound_callback);
+    galaxy_4383a0(dword_44c620);
+}
+
+static __inline void reg_open_inline(const char *subkey)
+{
+    extern char reg_default_453c14[];       /* 0x453c14 */
+    extern char reg_cur_453c18[];           /* 0x453c18 */
+    extern HKEY reg_root_44b878;            /* 0x44b878 */
+    extern char reg_path_453298[];          /* 0x453298 */
+    extern char reg_class_4522bc[];         /* 0x4522bc */
+    extern const char *app_company_449ad4;  /* 0x449ad4 */
+    extern const char *app_name_449ad8;     /* 0x449ad8 */
+    extern const char *app_ver_449adc;      /* 0x449adc */
+    DWORD disp;
+
+    if (!subkey)
+        subkey = reg_default_453c14;
+    if (reg_key && strcmp(subkey, reg_cur_453c18) == 0)
+        return;
+    reg_root_44b878 = HKEY_CURRENT_USER;
+    strcpy(reg_cur_453c18, subkey);
+    if (reg_key)
+        RegCloseKey(reg_key);
+    if (_strnicmp(subkey, "HKEY_LOCAL_MACHINE:", 19) == 0) {
+        reg_root_44b878 = HKEY_LOCAL_MACHINE;
+        subkey += 19;
+    }
+    if (subkey[0] == '\\')
+        strcpy(reg_path_453298, subkey + 1);
+    else
+        sprintf(reg_path_453298, "Software\\%s\\%s\\%s\\%s",
+                app_company_449ad4, app_name_449ad8, app_ver_449adc, subkey);
+    RegCreateKeyExA(reg_root_44b878, reg_path_453298, 0, reg_class_4522bc,
+                    0, KEY_ALL_ACCESS, 0, &reg_key, &disp);
+}
+
+/* 0x424b80: write 4-byte REG_BINARY value to registry subkey */
+void fn_424b80(const char *subkey, const char *name, int val)
+{
+    reg_open_inline(subkey);
+    RegSetValueExA(reg_key, name, 0, REG_BINARY, (const BYTE *)&val, 4);
+}
+
+extern unsigned char reg_enabled_44b880; /* 0x44b880 */
+
+/* 0x4249f0: read 4-byte REG_BINARY value from registry subkey, or return defval */
+int fn_4249f0(const char *subkey, const char *name, int defval)
+{
+    DWORD cb = 4;
+    int val;
+    DWORD type;
+
+    if (!reg_enabled_44b880)
+        return defval;
+    reg_open_inline(subkey);
+    if (RegQueryValueExA(reg_key, name, 0, &type, (BYTE *)&val, &cb) == 0 && cb == 4 && type == REG_BINARY)
+        return val;
+    return defval;
+}
+
+extern unsigned int rmask_src_44c8c8;   /* 0x44c8c8 */
+extern unsigned int gmask_src_44c8cc;   /* 0x44c8cc */
+extern unsigned int bmask_src_44c8d0;   /* 0x44c8d0 */
+extern unsigned int rmask_44c8b0;       /* 0x44c8b0 */
+extern unsigned int gmask_44c8a4;       /* 0x44c8a4 */
+extern unsigned int bmask_44c898;       /* 0x44c898 */
+extern unsigned int rshift_44c8a8;      /* 0x44c8a8 */
+extern unsigned int rbits_44c8ac;       /* 0x44c8ac */
+extern unsigned int gshift_44c89c;      /* 0x44c89c */
+extern unsigned int gbits_44c8a0;       /* 0x44c8a0 */
+extern unsigned int bshift_454868;      /* 0x454868 */
+extern unsigned int bbits_44c894;       /* 0x44c894 */
+extern unsigned int rgb_mode_44c890;    /* 0x44c890 */
+
+/* 0x427640: compute RGB shift/bit-width fields from r/g/b masks */
+void fn_427640(void)
+{
+    if (dword_4db224 == 8) {
+        rmask_44c8b0 = 0;
+        gmask_44c8a4 = 0;
+        bmask_44c898 = 0;
+        rshift_44c8a8 = 0;
+        rbits_44c8ac = 0;
+        gshift_44c89c = 0;
+        gbits_44c8a0 = 0;
+        bshift_454868 = 0;
+        bbits_44c894 = 0;
+        rgb_mode_44c890 = 0;
+    } else if (dword_4db224 > 8) {
+        unsigned int rm = rmask_src_44c8c8;
+        unsigned int gm = gmask_src_44c8cc;
+        unsigned int bm = bmask_src_44c8d0;
+        unsigned int i, bit;
+
+        rmask_44c8b0 = rm;
+        gmask_44c8a4 = gm;
+        bmask_44c898 = bm;
+        for (i = 0, bit = 1; i < 32; i++, bit <<= 1) {
+            if ((rm & bit) == bit) {
+                rshift_44c8a8 = i;
+                break;
+            }
+        }
+        for (; i < 32; i++, bit <<= 1) {
+            if ((rm & bit) == 0) {
+                rbits_44c8ac = i - rshift_44c8a8;
+                break;
+            }
+        }
+        for (i = 0, bit = 1; i < 32; i++, bit <<= 1) {
+            if ((gm & bit) == bit) {
+                gshift_44c89c = i;
+                break;
+            }
+        }
+        for (; i < 32; i++, bit <<= 1) {
+            if ((gm & bit) == 0) {
+                gbits_44c8a0 = i - gshift_44c89c;
+                break;
+            }
+        }
+        for (i = 0, bit = 1; i < 32; i++, bit <<= 1) {
+            if ((bm & bit) == bit) {
+                bshift_454868 = i;
+                break;
+            }
+        }
+        for (; i < 32; i++, bit <<= 1) {
+            if ((bm & bit) == 0) {
+                bbits_44c894 = i - bshift_454868;
+                break;
+            }
+        }
+        rgb_mode_44c890 = (rbits_44c8ac << 8) + (gbits_44c8a0 << 4) + bbits_44c894;
+    }
+}
+
+extern HMENU hmenu_453b94;              /* 0x453b94 */
+extern HICON hicon_453b68;              /* 0x453b68 */
+extern LRESULT CALLBACK fn_41e610(HWND, UINT, WPARAM, LPARAM); /* 0x41e610 */
+extern LRESULT CALLBACK fn_42cb90(HWND, UINT, WPARAM, LPARAM); /* 0x42cb90 */
+
+/* 0x41d9f0: register DDWndClass and DDWinSock window classes */
+void fn_41d9f0(void)
+{
+    WNDCLASSA wc;
+
+    memset(&wc, 0, sizeof(wc));
+    hmenu_453b94 = CreateMenu();
+    hicon_453b68 = LoadIconA(hinst_453b60, MAKEINTRESOURCEA(0x66));
+    wc.style = CS_HREDRAW | CS_VREDRAW;
+    wc.lpfnWndProc = fn_41e610;
+    wc.hInstance = hinst_453b60;
+    wc.hIcon = hicon_453b68;
+    wc.lpszClassName = "DDWndClass";
+    if (!RegisterClassA(&wc))
+        error_dialog("Could not register window class");
+    memset(&wc, 0, sizeof(wc));
+    wc.lpfnWndProc = fn_42cb90;
+    wc.hInstance = hinst_453b60;
+    wc.lpszClassName = "DDWinSock";
+    if (!RegisterClassA(&wc))
+        error_dialog("Could not register window class");
+}
+
+/* 0x429380: attach DirectDraw backbuffer surfaces (1 and 2) to primary surface */
+void fn_429380(VideoMode38 *m)
+{
+    void *primary = surface_454900->ddsurf;
+    void *back1 = 0;
+    void *back2 = 0;
+    unsigned int caps;
+    int hr;
+    unsigned int i;
+
+    if (m->flag_1e > 1) {
+        caps = 4;
+        hr = ((int (__stdcall **)(void *, unsigned int *, void **))(*(void ***)primary))[0xc](
+            primary, &caps, &back1);
+        if (hr != 0 && !ddraw_err_silent) {
+            for (i = 0; i < 96; i++)
+                if (ddraw_errors[i].code == hr)
+                    break;
+            if (i == 96) {
+                sprintf(ddraw_err_buf, "Unknown DirectDraw error code %08X", hr);
+                ddraw_err_str = ddraw_err_buf;
+            } else {
+                ddraw_err_str = ddraw_errors[i].msg;
+            }
+        }
+        (&surface_454900)[1]->ddsurf = back1;
+        if (m->flag_1e > 2) {
+            caps = 0x10;
+            hr = ((int (__stdcall **)(void *, unsigned int *, void **))(*(void ***)back1))[0xc](
+                back1, &caps, &back2);
+            if (hr != 0 && !ddraw_err_silent) {
+                for (i = 0; i < 96; i++)
+                    if (ddraw_errors[i].code == hr)
+                        break;
+                if (i == 96) {
+                    sprintf(ddraw_err_buf, "Unknown DirectDraw error code %08X", hr);
+                    ddraw_err_str = ddraw_err_buf;
+                } else {
+                    ddraw_err_str = ddraw_errors[i].msg;
+                }
+            }
+            (&surface_454900)[2]->ddsurf = back2;
+        }
+    }
+}
+
+extern char reg_default_453c14[];       /* 0x453c14 */
+extern char reg_cur_453c18[];           /* 0x453c18 */
+extern HKEY reg_root_44b878;            /* 0x44b878 */
+extern char reg_path_453298[];          /* 0x453298 */
+extern char reg_class_4522bc[];         /* 0x4522bc */
+extern const char *app_company_449ad4;  /* 0x449ad4 */
+extern const char *app_name_449ad8;     /* 0x449ad8 */
+extern const char *app_ver_449adc;      /* 0x449adc */
+
+/* 0x4248a0: open/create registry subkey (cached by path) */
+void fn_4248a0(const char *subkey)
+{
+    DWORD disp;
+
+    if (!subkey)
+        subkey = reg_default_453c14;
+    if (reg_key && strcmp(subkey, reg_cur_453c18) == 0)
+        return;
+    reg_root_44b878 = HKEY_CURRENT_USER;
+    strcpy(reg_cur_453c18, subkey);
+    if (reg_key)
+        RegCloseKey(reg_key);
+    if (_strnicmp(subkey, "HKEY_LOCAL_MACHINE:", 19) == 0) {
+        reg_root_44b878 = HKEY_LOCAL_MACHINE;
+        subkey += 19;
+    }
+    if (subkey[0] == '\\')
+        strcpy(reg_path_453298, subkey + 1);
+    else
+        sprintf(reg_path_453298, "Software\\%s\\%s\\%s\\%s",
+                app_company_449ad4, app_name_449ad8, app_ver_449adc, subkey);
+    RegCreateKeyExA(reg_root_44b878, reg_path_453298, 0, reg_class_4522bc,
+                    0, KEY_ALL_ACCESS, 0, &reg_key, &disp);
+}
+
+/* 0x427cd0: unlock, release, unlink, zero, and free a SurfaceWrap */
+unsigned char fn_427cd0(void *arg)
+{
+    SurfaceWrap *s = (SurfaceWrap *)arg;
+    int hr;
+    unsigned int i;
+
+    if (!s)
+        return 0;
+    if (!s->kind)
+        return 0;
+    if (s->pixels) {
+        if (s->kind == 5) {
+            void *surf = s->ddsurf;
+            hr = ((int (__stdcall **)(void *, void *))(*(void ***)surf))[0x20](surf, s->pixels);
+            if (hr != 0 && !ddraw_err_silent) {
+                for (i = 0; i < 96; i++)
+                    if (ddraw_errors[i].code == hr)
+                        break;
+                if (i == 96) {
+                    sprintf(ddraw_err_buf, "Unknown DirectDraw error code %08X", hr);
+                    ddraw_err_str = ddraw_err_buf;
+                } else {
+                    ddraw_err_str = ddraw_errors[i].msg;
+                }
+            }
+        }
+        s->pixels = 0;
+        s->pitch = 0;
+    }
+    switch (s->kind) {
+    case 4:
+        break;
+    case 5: {
+        void *surf = s->ddsurf;
+        hr = ((int (__stdcall **)(void *))(*(void ***)surf))[2](surf);
+        if (hr != 0 && !ddraw_err_silent) {
+            for (i = 0; i < 96; i++)
+                if (ddraw_errors[i].code == hr)
+                    break;
+            if (i == 96) {
+                sprintf(ddraw_err_buf, "Unknown DirectDraw error code %08X", hr);
+                ddraw_err_str = ddraw_err_buf;
+            } else {
+                ddraw_err_str = ddraw_errors[i].msg;
+            }
+        }
+        break;
+    }
+    }
+    if (s->extra_buf)
+        mem_release(s->extra_buf);
+    if ((ListNode *)s == list_4548f8) {
+        list_4548f8 = (ListNode *)s->next;
+        if (list_4548f8)
+            list_4548f8->prev = 0;
+    } else {
+        s->prev->next = s->next;
+        if (s->next)
+            s->next->prev = s->prev;
+    }
+    memset(s, 0, sizeof(SurfaceWrap));
+    mem_release(s);
+    return 1;
 }

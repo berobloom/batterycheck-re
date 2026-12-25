@@ -528,3 +528,79 @@
 0x4af3e4 dword_4af3e4                 # LIKELY: running total of loaded frames (reset to 1 in fn_4100c0)
 0x449ac4 title_449ac4                 # CONFIRMED: default window title string pointer passed to window_set_title by fn_4100c0
 0x4100c0 fn_4100c0                    # CONFIRMED: resets frames, anim sets, pools, objects, slots, and window title (byte-matched in src/battery.c)
+0x40e2e0 fn_40e2e0                    # CONFIRMED: fills backbuffer with byte color (byte-matched in src/battery.c)
+0x453788 kbd_hook_453788              # CONFIRMED: HHOOK from SetWindowsHookExA(WH_KEYBOARD, ...) (fn_41f770)
+0x41f810 fn_41f810                    # CONFIRMED: WH_KEYBOARD hook callback installed by fn_41f770
+0x41f770 fn_41f770                    # CONFIRMED: installs WH_KEYBOARD hook and initializes keys_4db2c0 (byte-matched in src/battery.c)
+0x4162a0 fn_4162a0                    # CONFIRMED: spawns type-5 particle slot (byte-matched in src/battery.c)
+0x429610 fn_429610                    # CONFIRMED: IDirectDrawSurface::Lock (vtable +0x64) with DDLOCK_NOSYSLOCK fallback and inlined ddraw_check (byte-matched in src/battery.c)
+0x4daba8 dword_4daba8                 # LIKELY: game/level exit state (set to 5 when player 0 runs out of lives in fn_409e30)
+0x409e30 fn_409e30                    # CONFIRMED: handles player 0 death / respawn (byte-matched in src/battery.c)
+0x452204 img_452204                   # LIKELY: 640-wide screen image buffer (+0x40c pixel offset) blitted by fn_40c430
+0x40c2f0 fn_40c2f0                    # LIKELY: draws menu/HUD layer 0..3 in fn_40c430
+0x40c430 fn_40c430                    # CONFIRMED: blits 640-wide background image + 4 layers to backbuffer and presents (byte-matched in src/battery.c)
+0x4164f0 fn_4164f0                    # CONFIRMED: spawns type-6 score popup particle slot (byte-matched in src/battery.c)
+0x453a24 ss_timeout_453a24            # CONFIRMED: screensaver timeout in ms (fn_424cd0)
+0x4537b8 pwr_timeout_4537b8           # CONFIRMED: low-power timeout in ms (fn_424cd0)
+0x4539c8 dword_4539c8                 # LIKELY: screensaver/power state zeroed by fn_424cd0
+0x453760 ss_next_453760               # CONFIRMED: next screensaver deadline timestamp (fn_424cd0)
+0x452c6c pwr_next_452c6c              # CONFIRMED: next low-power deadline timestamp (fn_424cd0)
+0x424cd0 fn_424cd0                    # CONFIRMED: queries screensaver/power timeouts via SystemParametersInfoA (byte-matched in src/battery.c)
+0x453b60 hinst_453b60                 # CONFIRMED: HINSTANCE passed to DialogBoxParamA in fn_424f00
+0x428650 fn_428650                    # LIKELY: __fastcall DirectDraw suspend helper called by fn_424f00
+0x4289c0 fn_4289c0                    # LIKELY: DirectDraw resume helper called by fn_424f00
+0x424f00 fn_424f00                    # CONFIRMED: shows modal dialog, suspending DirectDraw and pausing game timer (byte-matched in src/battery.c)
+0x4d7900 pal_4d7900                   # CONFIRMED: 256-entry RGBA palette used by fn_40c200
+0x427000 fn_427000                    # LIKELY: sets hardware/DirectDraw palette (fn_40c200)
+0x4c57c0 fade_tick_4c57c0             # CONFIRMED: tick timestamp polled by palette fade fn_40c200
+0x420420 fn_420420                    # LIKELY: message pump / yield polled while waiting
+0x40c200 fn_40c200                    # CONFIRMED: fades palette in or out over 32 steps (byte-matched in src/battery.c)
+0x4548c0 dword_4548c0                 # LIKELY: fullscreen/window mode flag checked by fn_41fb80
+0x44c910 dword_44c910                 # LIKELY: window scaling mode (2 or 3) checked by fn_41fb80
+0x453bd8 scale_count_453bd8           # CONFIRMED: entry count in scales_453660 (fn_41fb80)
+0x453660 scales_453660                # CONFIRMED: array of {MAKELONG(w,h), sx, sy} window scale entries (fn_41fb80)
+0x41fb80 fn_41fb80                    # CONFIRMED: resizes main_window to match screen dimensions and scale table (byte-matched in src/battery.c)
+0x44b8a0 dword_44b8a0                 # LIKELY: sound driver preference initialized to 1 if -1 (fn_424fe0)
+0x453c84 hwnd_453c84                  # CONFIRMED: main_window copy stored for GALAXY sound init (fn_424fe0)
+0x44c620 dword_44c620                 # LIKELY: GALAXY mixer parameter passed to galaxy_4383a0 (fn_424fe0)
+0x45b2d0 byte_45b2d0                  # CONFIRMED: detected GALAXY sound driver type (0xc=DirectSound, 0xd=WinMM, 0xe=none)
+0x4351f0 galaxy_4351f0                # CONFIRMED: GALAXY allocator registration (malloc, realloc, free)
+0x435770 galaxy_435770                # CONFIRMED: GALAXY init entry point
+0x438e4f galaxy_438e4f                # CONFIRMED: GALAXY version/banner query
+0x435850 galaxy_435850                # CONFIRMED: GALAXY sound card autodetect
+0x438df0 galaxy_438df0                # CONFIRMED: GALAXY sound callback registration
+0x4383a0 galaxy_4383a0                # CONFIRMED: GALAXY mixer/config call
+0x424fe0 fn_424fe0                    # CONFIRMED: initializes GALAXY sound system (byte-matched in src/battery.c)
+0x424b80 fn_424b80                    # CONFIRMED: writes 4-byte REG_BINARY value to cached registry subkey (byte-matched in src/battery.c)
+0x44b880 reg_enabled_44b880           # CONFIRMED: registry read enable flag checked by fn_4249f0
+0x4249f0 fn_4249f0                    # CONFIRMED: reads 4-byte REG_BINARY value from cached registry subkey (byte-matched in src/battery.c)
+0x44c8c8 rmask_src_44c8c8             # CONFIRMED: source red bitmask (fn_427640)
+0x44c8cc gmask_src_44c8cc             # CONFIRMED: source green bitmask (fn_427640)
+0x44c8d0 bmask_src_44c8d0             # CONFIRMED: source blue bitmask (fn_427640)
+0x44c8b0 rmask_44c8b0                 # CONFIRMED: active red bitmask (fn_427640)
+0x44c8a4 gmask_44c8a4                 # CONFIRMED: active green bitmask (fn_427640)
+0x44c898 bmask_44c898                 # CONFIRMED: active blue bitmask (fn_427640)
+0x44c8a8 rshift_44c8a8                # CONFIRMED: red bit shift (fn_427640)
+0x44c8ac rbits_44c8ac                 # CONFIRMED: red bit width (fn_427640)
+0x44c89c gshift_44c89c                # CONFIRMED: green bit shift (fn_427640)
+0x44c8a0 gbits_44c8a0                 # CONFIRMED: green bit width (fn_427640)
+0x454868 bshift_454868                # CONFIRMED: blue bit shift (fn_427640)
+0x44c894 bbits_44c894                 # CONFIRMED: blue bit width (fn_427640)
+0x44c890 rgb_mode_44c890              # CONFIRMED: packed RGB bit widths (rbits<<8)+(gbits<<4)+bbits (fn_427640)
+0x427640 fn_427640                    # CONFIRMED: computes RGB shift/bit-width fields from r/g/b masks (byte-matched in src/battery.c)
+0x453b94 hmenu_453b94                 # CONFIRMED: HMENU created by fn_41d9f0
+0x453b68 hicon_453b68                 # CONFIRMED: HICON loaded from resource 0x66 by fn_41d9f0
+0x41e610 fn_41e610                    # CONFIRMED: DDWndClass WndProc registered by fn_41d9f0
+0x42cb90 fn_42cb90                    # CONFIRMED: DDWinSock WndProc registered by fn_41d9f0
+0x41d9f0 fn_41d9f0                    # CONFIRMED: registers DDWndClass and DDWinSock window classes (byte-matched in src/battery.c)
+0x429380 fn_429380                    # CONFIRMED: attaches DirectDraw backbuffer surfaces to primary surface (byte-matched in src/battery.c)
+0x453c14 reg_default_453c14           # CONFIRMED: default empty subkey string for fn_4248a0
+0x453c18 reg_cur_453c18               # CONFIRMED: currently open registry subkey name cache (fn_4248a0)
+0x44b878 reg_root_44b878              # CONFIRMED: root HKEY (HKCU or HKLM) used by fn_4248a0
+0x453298 reg_path_453298              # CONFIRMED: formatted full registry path buffer (fn_4248a0)
+0x4522bc reg_class_4522bc             # CONFIRMED: lpClass string passed to RegCreateKeyExA (fn_4248a0)
+0x449ad4 app_company_449ad4           # CONFIRMED: company name string for Software\%s\%s\%s\%s (fn_4248a0)
+0x449ad8 app_name_449ad8              # CONFIRMED: app name string for Software\%s\%s\%s\%s (fn_4248a0)
+0x449adc app_ver_449adc               # CONFIRMED: version string for Software\%s\%s\%s\%s (fn_4248a0)
+0x4248a0 fn_4248a0                    # CONFIRMED: opens/creates cached registry subkey via RegCreateKeyExA (byte-matched in src/battery.c)
+0x427cd0 fn_427cd0                    # CONFIRMED: unlocks, releases, unlinks, zeroes, and frees a SurfaceWrap (byte-matched in src/battery.c)
