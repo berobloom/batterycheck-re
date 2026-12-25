@@ -430,3 +430,6 @@
 0x4db260 dword_4db260                 # LIKELY: locked backbuffer pointer/pitch zeroed on unlock in fn_40efe0
 0x427a80 fn_427a80                    # LIKELY: surface unlock helper called by fn_40efe0
 0x40efe0 fn_40efe0                    # CONFIRMED: unlocks backbuffer surface, logs "Could not unlock backbuffer" on failure (byte-matched in src/battery.c)
+0x454970 pool_454970                  # STRONGLY SUPPORTED: array of 0x184-byte memory pool structs {count, free[32], total[32], ptr[32]}
+0x42a530 fn_42a530                    # LIKELY: heap block resize helper called by fn_42aab0
+0x42aab0 fn_42aab0                    # CONFIRMED: shrinks all blocks in pool_454970[idx] to used size and resets count (byte-matched in src/battery.c)
