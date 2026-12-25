@@ -665,3 +665,108 @@
 0x44aadc plib_name_44aadc             # CONFIRMED: pointer to PLIB archive filename (fn_40faf0)
 0x452288 plib_hdr_452288              # CONFIRMED: 0x1c-byte PLIB archive header (fn_40faf0)
 0x40faf0 fn_40faf0                    # CONFIRMED: opens and validates PLIB archive and loads entry directory (byte-matched in src/battery.c)
+0x4091c0 fn_4091c0                    # LIKELY: game subsystem init called by fn_401c80
+0x40c4f0 fn_40c4f0                    # LIKELY: main menu loop called by fn_401c80
+0x41fde0 fn_41fde0                    # LIKELY: engine shutdown called at end of fn_401c80
+0x45488c byte_45488c                  # CONFIRMED: preferred video driver byte passed in VideoMode.driver (fn_401c80)
+0x4c5424 dword_4c5424                 # CONFIRMED: skip-menu flag checked in fn_401c80 and cleared in fn_401ad0
+0x453bd0 quit_flag_453bd0             # CONFIRMED: application quit flag checked in fn_401c80 and fn_401ad0
+0x401c80 fn_401c80                    # CONFIRMED: top-level game entry (video init, menu/level loop, shutdown) (byte-matched in src/battery.c)
+0x4daba0 dword_4daba0                 # CONFIRMED: cleared at start of level loop fn_401ad0
+0x4d8384 dword_4d8384                 # CONFIRMED: in-level active flag set/cleared by fn_401ad0
+0x4b12e8 dword_4b12e8                 # CONFIRMED: network/download mode flag checked on level load error in fn_401ad0
+0x4b00f8 dword_4b00f8                 # CONFIRMED: saved-game event/slot parameter checked in fn_401ad0
+0x4dabac dword_4dabac                 # CONFIRMED: cleared after level init in fn_401ad0
+0x44c618 byte_44c618                  # CONFIRMED: sound/music enabled flag checked in fn_401ad0
+0x40e9f0 fn_40e9f0                    # LIKELY: viewport/splitscreen setup called by fn_401ad0
+0x407670 fn_407670                    # LIKELY: level/object setup called by fn_401ad0
+0x41b450 fn_41b450                    # LIKELY: loads saved events when dword_4b00f8 >= 256 (fn_401ad0)
+0x401860 fn_401860                    # LIKELY: main in-level gameplay loop called by fn_401ad0
+0x415220 fn_415220                    # LIKELY: level teardown called at end of fn_401ad0
+0x401ad0 fn_401ad0                    # CONFIRMED: loads and runs levels until exit or quit (byte-matched in src/battery.c)
+0x4106a0 fn_4106a0                    # LIKELY: parses .j2l level stream (called by fn_410290)
+0x410290 fn_410290                    # CONFIRMED: opens .j2l level file, parses via fn_4106a0, logs errors (byte-matched in src/battery.c)
+0x40bbe0 fn_40bbe0                    # CONFIRMED: checks solid floor ahead of player 0 and no nearby platforms (byte-matched in src/battery.c)
+0x4af440 dword_4af440                 # CONFIRMED: sound handle played on Picture.credits screen (fn_40c840)
+0x40c840 fn_40c840                    # CONFIRMED: displays Picture.credits screen for up to 8s or until keypress (byte-matched in src/battery.c)
+0x4527e0 cache_tick_4527e0            # CONFIRMED: tile cache timestamp clock (fn_415710)
+0x4527e8 cache_free_4527e8            # CONFIRMED: free slot stack for hardware tile cache (fn_415710)
+0x4527f4 cache_free_cnt_4527f4        # CONFIRMED: free slot count for hardware tile cache (fn_415710)
+0x4527fc cache_cnt_4527fc             # CONFIRMED: total entries in cache_tbl_452800 (fn_415710)
+0x452800 cache_tbl_452800             # CONFIRMED: array of 0x1c-byte hardware tile cache entries (fn_415710)
+0x415840 fn_415840                    # LIKELY: uploads tile into hardware tile cache slot (called by fn_415710)
+0x4a87c8 dword_4a87c8                 # CONFIRMED: byte size of layer_words / section count*8 (fn_415a30)
+0x44ae98 max_cache_44ae98             # CONFIRMED: max VRAM section cache entries (fn_415a30)
+0x4527f8 cache_total_4527f8           # CONFIRMED: total allocated VRAM section cache entries (fn_415a30)
+0x415a30 fn_415a30                    # CONFIRMED: allocates hardware tile-cache and section-cache surfaces in VRAM (byte-matched in src/battery.c)
+0x46ef28 layer_tex_flag_46ef28        # CONFIRMED: 8-byte layer flag bit 3 (textured bg)
+0x4c55c0 dword_4c55c0                 # CONFIRMED: local player count (1..4) checked by fn_40e9f0
+0x4d7d00 dword_4d7d00                 # CONFIRMED: cleared in 1-player mode by fn_40e9f0
+0x4d58e0 dword_4d58e0                 # CONFIRMED: cleared in 1-player mode by fn_40e9f0
+0x4b0104 vp_w_4b0104                  # CONFIRMED: viewport width set by fn_40e9f0
+0x4b0100 vp_h_4b0100                  # CONFIRMED: viewport height set by fn_40e9f0
+0x4d8328 split_vert_4d8328            # CONFIRMED: 2-player vertical splitscreen flag checked by fn_40e9f0
+0x40e9f0 fn_40e9f0                    # CONFIRMED: configures 1/2/3/4-player splitscreen viewport rectangles (byte-matched in src/battery.c)
+0x4548d0 fnptr_4548d0                 # CONFIRMED: video mode filter callback set by fn_426ce0
+0x4548e4 modes_4548e4                 # CONFIRMED: filtered/sorted VideoMode38 array built by fn_4265b0
+0x4548e8 mode_cnt_4548e8              # CONFIRMED: count of modes in modes_4548e4 (fn_4265b0)
+0x4548f0 mode_cap_4548f0              # CONFIRMED: capacity of modes_4548e4 (fn_4265b0)
+0x44c904 dd_ok_44c904                 # CONFIRMED: DirectDraw available flag (fn_4265b0)
+0x44c8fc dd_alt_44c8fc                # CONFIRMED: alternate DirectDraw flag (fn_4265b0)
+0x44c900 gdi_ok_44c900                # CONFIRMED: GDI modes available flag (fn_4265b0)
+0x4548ac flag_4548ac                  # CONFIRMED: fullscreen-only flag disabling GDI modes (fn_4265b0, fn_426ce0)
+0x44cd20 gdi_res_44cd20               # CONFIRMED: zero-terminated packed (w | h<<16) GDI resolution table (fn_4265b0)
+0x426560 fn_426560                    # LIKELY: qsort comparator for VideoMode38 passed by fn_4265b0
+0x4265b0 fn_4265b0                    # CONFIRMED: enumerates, filters, and sorts DirectDraw and GDI video modes (byte-matched in src/battery.c)
+0x4548b4 flag_4548b4                  # CONFIRMED: VideoCfg byte +2 (fn_426ce0)
+0x4548b8 flag_4548b8                  # CONFIRMED: VideoCfg byte +3 (fn_426ce0)
+0x4548d8 flag_4548d8                  # CONFIRMED: VideoCfg byte +4 (fn_426ce0)
+0x4548bc flag_4548bc                  # CONFIRMED: VideoCfg byte +5 (fn_426ce0)
+0x4548c4 dword_4548c4                 # CONFIRMED: VideoCfg field_08 (fn_426ce0)
+0x4548c8 dword_4548c8                 # CONFIRMED: VideoCfg field_0c (fn_426ce0)
+0x4548d4 fnptr_4548d4                 # CONFIRMED: VideoCfg fn_14 callback (fn_426ce0)
+0x4548cc fnptr_4548cc                 # CONFIRMED: VideoCfg fn_1c callback (fn_426ce0)
+0x426ce0 fn_426ce0                    # CONFIRMED: applies VideoCfg settings and enumerates video modes (byte-matched in src/battery.c)
+0x4b00e4 object_cap_4b00e4            # CONFIRMED: max object slots (512) allocated by fn_407670
+0x4b00e8 dword_4b00e8                 # CONFIRMED: initialized to 1 in fn_407670
+0x4d82e0 dword_4d82e0                 # CONFIRMED: initialized to 0x2000 in fn_407670
+0x46ef0c layer3_w_46ef0c              # CONFIRMED: layer 3 tile width used for level bounds (fn_407670)
+0x470f4c layer3_h_470f4c              # CONFIRMED: layer 3 tile height used for level bounds (fn_407670)
+0x4d82f4 level_px_w_4d82f4            # CONFIRMED: level width in pixels - 1 (fn_407670)
+0x4d82f8 level_px_h_4d82f8            # CONFIRMED: level height in pixels - 1 (fn_407670)
+0x4d82fc level_fx_w_4d82fc            # CONFIRMED: level width in 16.16 fixed point - 1px (fn_407670)
+0x4d8300 level_fx_h_4d8300            # CONFIRMED: level height in 16.16 fixed point - 1px (fn_407670)
+0x4c1408 dword_4c1408                 # CONFIRMED: cleared in fn_407670
+0x407670 fn_407670                    # CONFIRMED: allocates objects, computes level bounds, preloads anim sets (byte-matched in src/battery.c)
+0x4b1120 dword_4b1120                 # CONFIRMED: initialized to 4 at start of gameloop fn_401860
+0x4d8388 dword_4d8388                 # CONFIRMED: frameskip flag (ticks > 0) set in gameloop fn_401860
+0x4521f0 dword_4521f0                 # CONFIRMED: paused-audio state flag toggled in gameloop fn_401860
+0x401650 fn_401650                    # LIKELY: renders one gameplay frame for viewport (called by fn_401860)
+0x41abf0 fn_41abf0                    # LIKELY: draws animated waving bitmap-font string (called for "PAUZE" by fn_401860)
+0x401860 fn_401860                    # CONFIRMED: main in-level gameplay loop (70Hz logic + render + pause/menu) (byte-matched in src/battery.c)
+0x4533f4 buf_4533f4                   # LIKELY: LocalAlloc buffer for tile/data strip (0x41c040)
+0x4533ec count_4533ec                 # LIKELY: count of 128-byte blocks in buf_4533f4 (0x41c040)
+0x41c1d0 fn_41c1d0                    # LIKELY: OOM retry DialogProc passed to DialogBoxParamA (0x41c040)
+0x41abf0 fn_41abf0                    # CONFIRMED: draw sine-waving sprite-font text string (byte-matched in src/battery.c)
+0x418a00 fn_418a00                    # CONFIRMED: write 8-bit RLE-compressed PCX image with optional palette (byte-matched in src/battery.c)
+0x4283d0 fn_4283d0                    # CONFIRMED: alt-tab / minimize suspend and restore of DirectDraw and audio (byte-matched in src/battery.c)
+0x4548e0 flags_4548e0                 # LIKELY: bitmask of suspend/restore state in fn_4283d0
+0x427240 fn_427240                    # LIKELY: set video mode fallback called by fn_4283d0
+0x428e60 fn_428e60                    # LIKELY: restore surfaces after alt-tab (called by fn_4283d0)
+0x4242b0 fn_4242b0                    # CONFIRMED: DialogProc for message/asterisk dialog with custom title bar (byte-matched in src/battery.c)
+0x4533f8 dlg_state_4533f8             # LIKELY: 40-byte TitleState for fn_4242b0
+0x453b88 cursor_cnt_453b88            # LIKELY: ShowCursor return count saved by dialogs
+0x453b64 hdc_453b64                   # LIKELY: screen HDC passed to GetDeviceCaps(BITSPIXEL)
+0x453b7c bpp_453b7c                   # LIKELY: desktop BITSPIXEL from GetDeviceCaps
+0x452c68 icon_452c68                  # LIKELY: cached IDI_ASTERISK HICON for fn_4242b0
+0x42ba30 fn_42ba30                    # LIKELY: custom title bar painter called by DialogProcs
+0x4229f0 fn_4229f0                    # CONFIRMED: DialogProc for simple info/about dialog with custom title bar (byte-matched in src/battery.c)
+0x422ea0 fn_422ea0                    # CONFIRMED: DialogProc for command-line options help dialog (byte-matched in src/battery.c)
+0x422430 fn_422430                    # CONFIRMED: DialogProc for Fatal Application Error dialog (byte-matched in src/battery.c)
+0x453a28 dlg_state_453a28             # LIKELY: 40-byte TitleState shared by DialogProcs (0x4229f0, 0x422ea0)
+0x453790 dlg_state_453790             # LIKELY: 40-byte TitleState for fn_422430
+0x449acc str_449acc                   # LIKELY: command-line usage suffix string (0x422ea0)
+0x449aec str_449aec                   # LIKELY: executable name string (0x422ea0)
+0x44b9d8 str_44b9d8                   # CONFIRMED: "Fatal Application Error" string (0x422430)
+0x423a80 fn_423a80                    # CONFIRMED: poll joystick via joyGetPosEx and reset idle timers on activity (byte-matched in src/battery.c)
+0x453018 joy_prev_453018              # LIKELY: array of previous 20-byte JoyState structs per joystick (0x423a80)

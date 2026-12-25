@@ -40,7 +40,9 @@ typedef struct Player {                 /* 0x1e0 bytes */
     int field_070;                      /* 0x070 */
     char pad_074[0xa0 - 0x74];
     int field_0a0;                      /* 0x0a0 */
-    char pad_0a4[0xc0 - 0xa4];
+    char pad_0a4[0xb0 - 0xa4];
+    int field_0b0;                      /* 0x0b0 */
+    char pad_0b4[0xc0 - 0xb4];
     int field_0c0;                      /* 0x0c0: 0 after events_init */
     int field_0c4;                      /* 0x0c4 */
     char pad_0c8[0xd4 - 0xc8];
@@ -77,7 +79,12 @@ typedef struct Player {                 /* 0x1e0 bytes */
     int field_1a0;                      /* 0x1a0: 1 at reset */
     char pad_1a4[0x1a8 - 0x1a4];
     int field_1a8;                      /* 0x1a8 */
-    char pad_1ac[0x1c4 - 0x1ac];
+    char pad_1ac[0x1b0 - 0x1ac];
+    int vp_x;                           /* 0x1b0 */
+    int vp_y;                           /* 0x1b4 */
+    int vp_x0;                          /* 0x1b8 */
+    int vp_y0;                          /* 0x1bc */
+    char pad_1c0[0x1c4 - 0x1c0];
     int field_1c4;                      /* 0x1c4 */
     int field_1c8;                      /* 0x1c8 */
     int field_1cc;                      /* 0x1cc */
@@ -167,7 +174,9 @@ typedef struct Slot {                   /* 0x20 bytes, 512 of them at 0x4c1420 *
     char field_15;                      /* 0x15 */
     char field_16;                      /* 0x16 */
     char field_17;                      /* 0x17 */
-    char pad_18[0x20 - 0x18];
+    char field_18;                      /* 0x18 */
+    char field_19;                      /* 0x19 */
+    char pad_1a[0x20 - 0x1a];
 } Slot;
 
 /* ---- functions not written yet (addresses: analysis/battery_names.txt) */
@@ -3691,7 +3700,7 @@ typedef struct VideoCfg {               /* 0x20 bytes */
 } VideoCfg;
 
 int fn_40ec40(void *m);                 /* 0x40ec40 */
-void fn_426ce0(VideoCfg *cfg);          /* 0x426ce0 */
+unsigned char fn_426ce0(VideoCfg *cfg); /* 0x426ce0 */
 void fn_4265b0(void);                   /* 0x4265b0 */
 
 /* 0x40ed10: register video callbacks and initialize video subsystem */
@@ -4485,7 +4494,11 @@ typedef struct VideoMode38 {            /* 0x38 bytes */
     int width;                          /* 0x04 */
     int height;                         /* 0x08 */
     unsigned char bpp;                  /* 0x0c */
-    char pad_0d[0x1c - 0x0d];
+    unsigned char has_masks;            /* 0x0d */
+    char pad_0e[2];
+    unsigned int r_mask;                /* 0x10 */
+    unsigned int g_mask;                /* 0x14 */
+    unsigned int b_mask;                /* 0x18 */
     unsigned char kind;                 /* 0x1c */
     unsigned char flag_1d;              /* 0x1d */
     unsigned char flag_1e;              /* 0x1e */
@@ -4911,7 +4924,7 @@ void fn_41f770(void)
 }
 
 /* 0x4162a0: spawn type-5 particle slot */
-void fn_4162a0(int x, int y)
+void fn_4162a0(int x, int y, int unused)
 {
     int idx = slots_advance();
     Slot *s;
@@ -6344,4 +6357,1458 @@ void fn_408460(void)
         key_binds_4c5440[i * 16 + 10] = 0x804;
         key_binds_4c5440[i * 16 + 14] = 0x840;
     }
+}
+
+extern void fn_40ed10(int);             /* 0x40ed10 */
+extern void fn_40e980(void);            /* 0x40e980 */
+extern void fn_4091c0(void);            /* 0x4091c0 */
+extern void fn_40c4f0(int);             /* 0x40c4f0 */
+extern void fn_401ad0(void);            /* 0x401ad0 */
+extern void fn_41fde0(void);            /* 0x41fde0 */
+extern unsigned char byte_45488c;       /* 0x45488c */
+extern int dword_4c5424;                /* 0x4c5424 */
+extern int dword_4daba8;                /* 0x4daba8 */
+extern unsigned char quit_flag_453bd0;  /* 0x453bd0 */
+
+/* 0x401c80: top-level game entry (video init, menu/level loop, shutdown) */
+int fn_401c80(void)
+{
+    VideoMode mode;
+
+    fn_420420();
+    fn_40ed10(-1);
+    memset(&mode, 0, sizeof(mode));
+    mode.width = 640;
+    mode.height = 480;
+    mode.bpp = 8;
+    mode.driver = byte_45488c;
+    mode.pad_1d[0] = 0;
+    if (!video_try_mode(&mode)) {
+        mode.width = 640;
+        mode.height = 400;
+        if (!video_try_mode(&mode))
+            video_mode_error(&mode);
+    }
+    fn_40e980();
+    fn_4085c0();
+    fn_4091c0();
+    flag_452210 = 0;
+    do {
+        if (!dword_4c5424)
+            fn_40c4f0(1);
+        if (dword_4daba8 != 4) {
+            if (!quit_flag_453bd0)
+                fn_401ad0();
+        }
+    } while (dword_4daba8 != 4 && !quit_flag_453bd0);
+    reg_flush();
+    log_printf("total memory %u, largest block %u", mem_free_largest(), mem_free_total());
+    log_printf("Normally exiting program");
+    fn_408700();
+    fn_40e390();
+    fn_41fde0();
+    return 0;
+}
+
+extern int dword_4daba0;                /* 0x4daba0 */
+extern int dword_4d8384;                /* 0x4d8384 */
+extern int dword_4b12e8;                /* 0x4b12e8 */
+extern int dword_4b00f8;                /* 0x4b00f8 */
+extern int dword_4dabac;                /* 0x4dabac */
+extern unsigned char byte_44c618;       /* 0x44c618 */
+extern int fn_410290(char *);           /* 0x410290 */
+extern void fn_40e9f0(void);            /* 0x40e9f0 */
+extern void fn_407670(void);            /* 0x407670 */
+extern void fn_41b450(int);             /* 0x41b450 */
+extern void fn_401860(void);            /* 0x401860 */
+extern void fn_415220(void);            /* 0x415220 */
+
+/* 0x401ad0: load and run levels until exit or quit */
+void fn_401ad0(void)
+{
+    int err;
+
+    player_reset(0);
+    dword_4daba0 = 0;
+    dword_4d8384 = 1;
+    dword_4c5424 = 0;
+    do {
+        dword_4daba8 = 0;
+        ((void (*)(int))fn_41b010)(0);
+        fn_4100c0();
+        err = fn_410290(level_name_4d8340);
+        if (err != 0) {
+            switch (err) {
+            case -1:
+                if (dword_4b12e8 > 0)
+                    error_dialog("Downloading from changed content not supported yet!");
+                else
+                    error_reinstall("Could not find level file or tileset for level \"%s\".", level_name_4d8340);
+                break;
+            case -3:
+            case -5:
+            case -6:
+            case -8:
+            case -9:
+                error_reinstall("Could not load level file \"%s\" because the level file or tileset has been damaged.", level_name_4d8340);
+                break;
+            case -4:
+                error_reinstall("The level file \"%s\" cannot be loaded because of a version conflict.", level_name_4d8340);
+                break;
+            case -7:
+                error_fixable("There is not enough memory to load the level file \"%s\".", level_name_4d8340);
+                break;
+            }
+        }
+        fn_41b140();
+        music_load_level();
+        fn_40e9f0();
+        fn_407670();
+        fn_420420();
+        fn_408b50(0);
+        fn_409510(0);
+        if (dword_4b00f8 >= 256) {
+            log_printf("load events");
+            fn_41b450(dword_4b00f8);
+        } else {
+            events_init(0);
+        }
+        dword_4b00f8 = 0;
+        dword_4dabac = 0;
+        music_play_level();
+        fn_40e390();
+        fn_40e8f0();
+        fn_401860();
+        fn_40e390();
+        if (byte_44c618)
+            fn_4194f0();
+        fn_4100c0();
+        if (dword_4daba8 == 6)
+            dword_4daba8 = 0;
+    } while (dword_4daba8 == 0 && !quit_flag_453bd0);
+    dword_4d8384 = 0;
+    if (!quit_flag_453bd0)
+        dword_4daba8 = 0;
+    fn_415220();
+}
+
+extern int fn_4106a0(File *, char *, int); /* 0x4106a0 */
+
+/* 0x410290: open .j2l level file, parse via fn_4106a0, and log any error */
+int fn_410290(char *name)
+{
+    char path[260];
+    File *f;
+    int err;
+
+    strcpy(path, name);
+    if (strrchr(path, '.') && strrchr(path, '.') > strrchr(path, '\\'))
+        *strrchr(path, '.') = '\0';
+    strcat(path, ".j2l");
+    f = fn_42ab10(path);
+    if (!f)
+        error_reinstall("Could not find the level file %s.", path);
+    err = fn_4106a0(f, path, file_size(f));
+    file_close(f);
+    switch (err) {
+    case -1:
+        log_printf("Warning! LoadLevel(%s): File not found", name);
+        break;
+    case -3:
+        log_printf("Warning! LoadLevel(%s): Header corrupt", name);
+        break;
+    case -4:
+        log_printf("Warning! LoadLevel(%s): Incorrect version", name);
+        break;
+    case -5:
+        log_printf("Warning! LoadLevel(%s): Premature end of file", name);
+        break;
+    case -6:
+        log_printf("Warning! LoadLevel(%s): CRC error, file corrupt", name);
+        break;
+    case -7:
+        log_printf("Warning! LoadLevel(%s): Out of memory", name);
+        break;
+    case -8:
+        log_printf("Warning! LoadLevel(%s): Decompression error", name);
+        break;
+    case -9:
+        log_printf("Warning! LoadLevel(%s): File corrupt", name);
+        break;
+    }
+    return err;
+}
+
+/* 0x40bbe0: check solid floor ahead of player 0 and no nearby platform objects */
+int fn_40bbe0(void)
+{
+    int ok = 0;
+    int px, py, step, i;
+
+    if (players[0].field_0b0 == 0 && players[0].field_164 == 0) {
+        px = (players[0].x / 65536 - 20) << 16;
+        py = (players[0].y / 65536 + 46) << 16;
+        step = (-players[0].field_045) << 16;
+        for (i = 0; i < 88; i++) {
+            if (!fn_407990(px, py))
+                goto done;
+            px += step;
+        }
+        for (i = 1; i < object_count; i++) {
+            if (objects[i].behavior == obj_405db0 || objects[i].behavior == obj_4029f0) {
+                int dx = (players[0].x - objects[i].x) / 65536;
+                int dx2 = dx * dx;
+                if (dx2 < 0x10000) {
+                    int dy = (players[0].y - objects[i].y) / 65536;
+                    if (dy * dy + dx2 < 0x10000)
+                        goto done;
+                }
+            }
+        }
+        ok = 1;
+    }
+done:
+    return ok;
+}
+
+
+
+extern int dword_4af440;                /* 0x4af440 */
+
+/* 0x40c840: display Picture.credits screen for up to 8s or until keypress */
+void fn_40c840(void)
+{
+    extern int screen_height;           /* 0x4db258 */
+    int faded = 0;
+    unsigned int deadline;
+
+    fn_40e390();
+    img_452204 = (unsigned char *)fn_40fa70((int)"Picture.credits", 10);
+    memcpy(pal_4d7900, img_452204 + 12, 1024);
+    while (key2_queue_pop())
+        fn_420420();
+    while (key_queue_pop())
+        fn_420420();
+    deadline = fn_41fcd0() + 8000;
+    if (byte_44c618)
+        sound_425da0(dword_4af440, -1, 0xff, 32, 0);
+    do {
+        fn_420420();
+        if (fn_40ef40(0)) {
+            int y;
+            for (y = 0; y < screen_height; y++)
+                memcpy((unsigned char *)dword_4db264 + y * dword_4db260,
+                       img_452204 + y * 640 + 0x40c, screen_width);
+            fn_40efe0(0);
+            fn_40f060(0);
+        }
+        if (!faded) {
+            fn_40c200(1);
+            faded = 1;
+        }
+    } while (!key_queue_pop() && fn_41fcd0() <= deadline && !quit_flag_453bd0);
+    fn_42a970(10);
+    dword_4daba0 = 0;
+}
+
+typedef struct TileCache1c {            /* 0x1c bytes */
+    int field_00;                       /* 0x00 */
+    int field_04;                       /* 0x04 */
+    unsigned int timestamp;             /* 0x08 */
+    int field_0c;                       /* 0x0c */
+    int slot_a;                         /* 0x10 */
+    int slot_b;                         /* 0x14 */
+    unsigned char flag_18;              /* 0x18 */
+    unsigned char pad[3];
+} TileCache1c;
+
+typedef struct TileFree8 {              /* 8 bytes */
+    int slot_a;                         /* 0x00 */
+    int slot_b;                         /* 0x04 */
+} TileFree8;
+
+extern unsigned int cache_tick_4527e0;  /* 0x4527e0 */
+extern TileFree8 *cache_free_4527e8;    /* 0x4527e8 */
+extern int cache_free_cnt_4527f4;       /* 0x4527f4 */
+extern int cache_cnt_4527fc;            /* 0x4527fc */
+extern TileCache1c *cache_tbl_452800;   /* 0x452800 */
+extern void __fastcall fn_415840(int, int); /* 0x415840 */
+
+
+
+extern unsigned int dword_4a87c8;       /* 0x4a87c8 */
+extern int max_cache_44ae98;            /* 0x44ae98 */
+typedef struct SurfDescInit {           /* 0x1c bytes */
+    unsigned char mem_type;             /* 0x00 */
+    char pad_01[3];
+    int width;                          /* 0x04 */
+    int height;                         /* 0x08 */
+    unsigned char bpp;                  /* 0x0c */
+    unsigned char flags;                /* 0x0d */
+    char pad_0e[2];
+    unsigned int r_mask;                /* 0x10 */
+    unsigned int g_mask;                /* 0x14 */
+    unsigned int b_mask;                /* 0x18 */
+} SurfDescInit;
+
+extern int cache_total_4527f8;          /* 0x4527f8 */
+
+typedef struct CacheState1c {           /* 0x1c bytes, at 0x4527e8 */
+    TileFree8 *free_slots;              /* 0x00: 0x4527e8 */
+    void **surfaces;                    /* 0x04: 0x4527ec */
+    int surf_count;                     /* 0x08: 0x4527f0 */
+    int free_count;                     /* 0x0c: 0x4527f4 */
+    int total;                          /* 0x10: 0x4527f8 */
+    int count;                          /* 0x14: 0x4527fc */
+    TileCache1c *tbl;                   /* 0x18: 0x452800 */
+} CacheState1c;
+
+/* 0x415a30: allocate hardware tile-cache and section-cache surfaces in VRAM */
+void fn_415a30(void)
+{
+    extern int screen_height;           /* 0x4db258 */
+    CacheState1c *st = (CacheState1c *)&cache_free_4527e8;
+    SurfDescInit tile_desc;
+    SurfDescInit sect_desc;
+    int rows_per_surf;
+    int sections;
+    int i;
+
+    sect_desc.mem_type = 1;
+    sect_desc.width = 128;
+    sect_desc.height = 0;
+    sect_desc.bpp = 0;
+    sect_desc.flags = 0;
+    sect_desc.r_mask = 0;
+    sect_desc.g_mask = 0;
+    sect_desc.b_mask = 0;
+
+    tile_desc.mem_type = 1;
+    tile_desc.width = 256;
+    tile_desc.height = 32;
+    tile_desc.bpp = 0;
+    tile_desc.flags = 0;
+    tile_desc.r_mask = 0;
+    tile_desc.g_mask = 0;
+    tile_desc.b_mask = 0;
+
+    sections = dword_4a87c8 >> 3;
+    rows_per_surf = screen_height / 32;
+
+    surface_4527e4 = (void *)fn_427b60(&tile_desc);
+    if (!surface_4527e4)
+        error_fixable("Cannot create a tiles cache surface sized 256x32 in the video memory");
+    for (i = 0; i < 8; i++)
+        tile_cache_452808[i] = -1;
+    memset(st, 0, sizeof(CacheState1c));
+    st->count = sections;
+    st->total = 0;
+    st->surf_count = 0;
+    st->tbl = (TileCache1c *)(((unsigned int)fn_42a830(3, sections * sizeof(TileCache1c) + 0x3c) + 0x1f) & ~0x1f);
+    st->free_slots = (TileFree8 *)fn_42a830(3, max_cache_44ae98 * sizeof(TileFree8));
+    st->surfaces = (void **)fn_42a830(3, max_cache_44ae98 * sizeof(void *));
+    for (i = 0; i < sections; i++)
+        st->tbl[i].slot_b = -1;
+    ddraw_err_silent = 1;
+    sect_desc.height = rows_per_surf << 5;
+    while (st->total < max_cache_44ae98) {
+        void *surf = (void *)fn_427b60(&sect_desc);
+        if (!surf)
+            break;
+        st->surfaces[st->surf_count] = surf;
+        st->surf_count++;
+        for (i = 0; i < rows_per_surf; i++) {
+            st->free_slots[st->total].slot_b = i << 5;
+            st->free_slots[st->total].slot_a = (int)surf;
+            st->total++;
+            if (st->total == max_cache_44ae98)
+                break;
+        }
+        fn_427e30(surf, 0);
+    }
+    ddraw_err_silent = 0;
+    flag_452828 = 1;
+    st->free_count = st->total;
+    log_printf("CACHE: Created section cache with %u entries", st->total);
+}
+
+extern unsigned char layer_tex_flag_46ef28[8]; /* 0x46ef28 */
+extern int dword_4c55c0;                /* 0x4c55c0 */
+extern int dword_4d7d00;                /* 0x4d7d00 */
+extern int dword_4d58e0;                /* 0x4d58e0 */
+extern int vp_w_4b0104;                 /* 0x4b0104 */
+extern int vp_h_4b0100;                 /* 0x4b0100 */
+extern int split_vert_4d8328;           /* 0x4d8328 */
+
+/* 0x40e9f0: configure 1/2/3/4-player splitscreen viewport rectangles */
+void fn_40e9f0(void)
+{
+    extern int screen_height;           /* 0x4db258 */
+    int p;
+
+    if (dword_4c55c0 == 1) {
+        dword_4d7d00 = 0;
+        dword_4d58e0 = 0;
+        vp_w_4b0104 = screen_width;
+        vp_h_4b0100 = screen_height;
+        p = ((int (*)(int))zero_40e970)(1);
+        players[p].vp_x = 0;
+        players[p].vp_x0 = 0;
+        players[p].vp_y = 0;
+        players[p].vp_y0 = 0;
+    } else if (dword_4c55c0 == 2) {
+        if (!split_vert_4d8328) {
+            vp_w_4b0104 = screen_width;
+            vp_h_4b0100 = screen_height / 2;
+            p = ((int (*)(int))zero_40e970)(1);
+            players[p].vp_x = 0;
+            players[p].vp_x0 = 0;
+            players[p].vp_y = 0;
+            players[p].vp_y0 = 0;
+            p = ((int (*)(int))zero_40e970)(2);
+            players[p].vp_x = 0;
+            players[p].vp_x0 = 0;
+            players[p].vp_y = screen_height / 2;
+            players[p].vp_y0 = screen_height / 2;
+        } else {
+            vp_w_4b0104 = screen_width / 2;
+            vp_h_4b0100 = screen_height;
+            p = ((int (*)(int))zero_40e970)(1);
+            players[p].vp_x = 0;
+            players[p].vp_x0 = 0;
+            players[p].vp_y = 0;
+            players[p].vp_y0 = 0;
+            p = ((int (*)(int))zero_40e970)(2);
+            players[p].vp_x = screen_width / 2;
+            players[p].vp_x0 = screen_width / 2;
+            players[p].vp_y = 0;
+            players[p].vp_y0 = 0;
+        }
+    } else {
+        vp_w_4b0104 = screen_width / 2;
+        vp_h_4b0100 = screen_height / 2;
+        p = ((int (*)(int))zero_40e970)(1);
+        players[p].vp_x = 0;
+        players[p].vp_x0 = 0;
+        players[p].vp_y = 0;
+        players[p].vp_y0 = 0;
+        p = ((int (*)(int))zero_40e970)(2);
+        players[p].vp_x = vp_w_4b0104;
+        players[p].vp_x0 = vp_w_4b0104;
+        players[p].vp_y = 0;
+        players[p].vp_y0 = 0;
+        p = ((int (*)(int))zero_40e970)(3);
+        players[p].vp_x = 0;
+        players[p].vp_x0 = 0;
+        players[p].vp_y = screen_height / 2;
+        players[p].vp_y0 = screen_height / 2;
+        if (dword_4c55c0 > 3) {
+            p = ((int (*)(int))zero_40e970)(4);
+            players[p].vp_x = vp_w_4b0104;
+            players[p].vp_x0 = vp_w_4b0104;
+            players[p].vp_y = screen_height / 2;
+            players[p].vp_y0 = screen_height / 2;
+        }
+    }
+}
+
+extern int (__cdecl *fnptr_4548d0)(VideoMode38 *); /* 0x4548d0 */
+extern VideoMode38 *modes_4548e4;       /* 0x4548e4 */
+extern int mode_cnt_4548e8;             /* 0x4548e8 */
+extern int mode_cap_4548f0;             /* 0x4548f0 */
+extern int dd_ok_44c904;                /* 0x44c904 */
+extern int dd_alt_44c8fc;               /* 0x44c8fc */
+extern int gdi_ok_44c900;               /* 0x44c900 */
+extern unsigned char flag_4548ac;       /* 0x4548ac */
+extern unsigned int gdi_res_44cd20[];   /* 0x44cd20 */
+extern int __cdecl fn_426560(const void *, const void *); /* 0x426560 */
+
+static __inline void enum_video_modes_inline(int (__cdecl *filter)(VideoMode38 *))
+{
+    int (__cdecl *fn)(VideoMode38 *) = (int (__cdecl *)(VideoMode38 *))one_4264e0;
+    int i;
+    VideoMode38 mode;
+
+    if (filter)
+        fn = filter;
+    if (modes_4548e4)
+        mem_release(modes_4548e4);
+    modes_4548e4 = 0;
+    mode_cnt_4548e8 = 0;
+    mode_cap_4548f0 = 0;
+    if (dd_ok_44c904 || dd_alt_44c8fc) {
+        if (!modes_45492c) {
+            mode_count_454928 = 0;
+            ((void (__stdcall **)(void *, int, void *, void *, void *))(*(void ***)ddraw_454934))[8](
+                ddraw_454934, 0, 0, 0, fn_429760);
+        }
+        for (i = 0; i < mode_count_454928; i++) {
+            if (fn(&modes_45492c[i])) {
+                VideoMode38 *src = &modes_45492c[i];
+                mode_cnt_4548e8++;
+                if (mode_cnt_4548e8 > mode_cap_4548f0) {
+                    mode_cap_4548f0 = mode_cap_4548f0 > 0 ? mode_cap_4548f0 * 2 : 16;
+                    modes_4548e4 = (VideoMode38 *)mem_resize(modes_4548e4, mode_cap_4548f0 * sizeof(VideoMode38));
+                }
+                modes_4548e4[mode_cnt_4548e8 - 1] = *src;
+            }
+        }
+    }
+    if (gdi_ok_44c900 && !flag_4548ac) {
+        memset(&mode, 0, sizeof(mode));
+        mode.flag_1d = 0;
+        mode.flag_1e = 0;
+        mode.flag_1f = 0;
+        mode.kind = 4;
+        for (mode.bpp = 8; mode.bpp <= 32; mode.bpp += mode.bpp) {
+            for (i = 0; gdi_res_44cd20[i]; i++) {
+                mode.width = (unsigned short)gdi_res_44cd20[i];
+                mode.height = gdi_res_44cd20[i] >> 16;
+                if (fn(&mode)) {
+                    mode_cnt_4548e8++;
+                    if (mode_cnt_4548e8 > mode_cap_4548f0) {
+                        mode_cap_4548f0 = mode_cap_4548f0 > 0 ? mode_cap_4548f0 * 2 : 16;
+                        modes_4548e4 = (VideoMode38 *)mem_resize(modes_4548e4, mode_cap_4548f0 * sizeof(VideoMode38));
+                    }
+                    modes_4548e4[mode_cnt_4548e8 - 1] = mode;
+                }
+            }
+        }
+    }
+    qsort(modes_4548e4, mode_cnt_4548e8, sizeof(VideoMode38), fn_426560);
+}
+
+/* 0x4265b0: enumerate, filter, and sort available DirectDraw and GDI video modes */
+void fn_4265b0(void)
+{
+    enum_video_modes_inline(fnptr_4548d0);
+}
+
+extern unsigned char flag_4548b4;       /* 0x4548b4 */
+extern unsigned char flag_4548b8;       /* 0x4548b8 */
+extern unsigned char flag_4548d8;       /* 0x4548d8 */
+extern unsigned char flag_4548bc;       /* 0x4548bc */
+extern int dword_4548c4;                /* 0x4548c4 */
+extern int dword_4548c8;                /* 0x4548c8 */
+extern void *fnptr_4548d4;              /* 0x4548d4 */
+extern void *fnptr_4548cc;              /* 0x4548cc */
+
+/* 0x426ce0: apply VideoCfg settings and enumerate video modes */
+unsigned char fn_426ce0(VideoCfg *cfg)
+{
+    unsigned char *b = (unsigned char *)cfg;
+
+    flag_4548ac = b[0];
+    flag_4548b0 = b[1];
+    flag_4548b4 = b[2];
+    flag_4548b8 = b[3];
+    flag_4548d8 = b[4];
+    flag_4548bc = b[5];
+    dword_4548c4 = cfg->field_08;
+    dword_4548c8 = cfg->field_0c;
+    dword_44c910 = cfg->field_10;
+    fnptr_4548d0 = (int (__cdecl *)(VideoMode38 *))cfg->fn_18;
+    fnptr_4548d4 = cfg->fn_14;
+    fnptr_4548cc = cfg->fn_1c;
+    dword_4548c0 = 0;
+    if (dword_44c910 == 1)
+        dword_4548c0 = 1;
+    enum_video_modes_inline(fnptr_4548d0);
+    fn_41dc90();
+    fn_41fc90();
+    fn_41fb80();
+    return 1;
+}
+
+extern int object_cap_4b00e4;           /* 0x4b00e4 */
+extern int dword_4b00e8;                /* 0x4b00e8 */
+extern int dword_4d82e0;                /* 0x4d82e0 */
+extern int layer3_w_46ef0c;             /* 0x46ef0c */
+extern int layer3_h_470f4c;             /* 0x470f4c */
+extern int level_px_w_4d82f4;           /* 0x4d82f4 */
+extern int level_px_h_4d82f8;           /* 0x4d82f8 */
+extern int level_fx_w_4d82fc;           /* 0x4d82fc */
+extern int level_fx_h_4d8300;           /* 0x4d8300 */
+extern int dword_4c1408;                /* 0x4c1408 */
+extern void event_info_setup(void);     /* 0x407170 */
+
+/* 0x407670: allocate objects array, compute level bounds, preload needed anim sets */
+void fn_407670(void)
+{
+    int x, y, total;
+    int lw, lh;
+    int i;
+
+    object_cap_4b00e4 = 512;
+    objects = (Object *)fn_42a830(0, 0x10000);
+    memset(objects, 0, object_cap_4b00e4 * sizeof(Object));
+    dword_4d82e0 = 0x2000;
+    dword_4b00e8 = 1;
+    object_count = 1;
+    lw = layer3_w_46ef0c;
+    level_px_w_4d82f4 = (lw << 5) - 1;
+    lh = layer3_h_470f4c;
+    level_px_h_4d82f8 = (lh << 5) - 1;
+    event_map_width = lw - 1;
+    event_map_height = lh - 1;
+    level_fx_w_4d82fc = (lw << 21) - 0x10000;
+    level_fx_h_4d8300 = (lh << 21) - 0x10000;
+    fn_40fc60(9, 0);
+    fn_40fc60(0xd, 0);
+    fn_40fc60(0x10, 0);
+    fn_40fc60(5, 0);
+    fn_40fc60(0x17, 0);
+    if (byte_44c618)
+        fn_40fc60(0x14, 0);
+    total = 0;
+    for (y = 0; y <= event_map_height; y++) {
+        for (x = 0; x <= event_map_width; x++) {
+            unsigned int raw = event_map_rows[y][x];
+            if ((unsigned char)raw)
+                total++;
+            if ((unsigned char)raw > 0x1f && (unsigned char)raw < 0x50 && event_info[(unsigned char)raw].behavior) {
+                if ((unsigned char)raw == 0x42 || (unsigned char)raw == 0x38 || (unsigned char)raw == 0x44)
+                    log_printf("BAAS found at %i,%i", x, y);
+                if (!anim_sets[event_info[(unsigned char)raw].anim_set])
+                    fn_40fc60(event_info[(unsigned char)raw].anim_set, 0);
+            }
+        }
+    }
+    log_printf("Total objects in level %i", total);
+    fn_420420();
+    dword_4c1408 = 0;
+    fn_42aab0(0);
+    event_info_setup();
+    for (i = 0; i < 80; i++) {
+        event_info[i].event = (unsigned char)i;
+        event_info[i].frame = anims[event_info[i].anim].frames[0];
+    }
+}
+
+extern int dword_4b1120;                /* 0x4b1120 */
+extern int dword_4dac48;                /* 0x4dac48 */
+extern int frame_count;                 /* 0x4d58e8 */
+extern int dword_4d8388;                /* 0x4d8388 */
+extern int dword_4d58e4;                /* 0x4d58e4 */
+extern int dword_4521f0;                /* 0x4521f0 */
+extern void fn_401650(int);             /* 0x401650 */
+extern void fn_41abf0(int, int, int, int, const char *, int); /* 0x41abf0 */
+
+/* 0x401860: main in-level gameplay loop (fixed 70Hz logic + render + pause/menu) */
+void fn_401860(void)
+{
+    extern int screen_height;           /* 0x4db258 */
+    int arr1[5], arr2[5];
+    int i;
+    int ticks;
+
+    fn_41fcd0();
+    for (i = 0; i < 5; i++) {
+        arr1[i] = 0;
+        arr2[i] = 0;
+    }
+    joystick_init();
+    dword_4b1120 = 4;
+    dword_4dac48 = 0;
+    dword_4daba8 = 0;
+    game_ticks = 0;
+    frame_count = 0;
+    rnd_seed(0);
+    nothing_401560(0);
+    fade_tick_4c57c0 = timer_get() - 1;
+    fn_414e50();
+    log_printf("***gameloop started***");
+    do {
+        fn_420420();
+        ticks = timer_get() - fade_tick_4c57c0;
+        if (ticks > 35) {
+            log_printf("Timer SYNC: AIFrames %d RenderFrame %d", ticks, fade_tick_4c57c0);
+            ticks = 1;
+        }
+        while (ticks > 0) {
+            fn_420420();
+            ticks--;
+            if ((!byte_453bcc && !dword_4d58e4 && !dword_4dac48 && !dword_4daba0) || dword_4b12e8 > 0) {
+                game_ticks++;
+                dword_4d8388 = (ticks > 0) ? 1 : 0;
+                fn_4015b0();
+            }
+            if (dword_4d58e4)
+                fn_40f570(0);
+        }
+        if (dword_4daba0) {
+            if (byte_44c618) {
+                music_425e80();
+                sound_stop_all();
+            }
+            fn_40c4f0(0);
+            if (dword_4daba8)
+                break;
+            if (byte_44c618)
+                music_start();
+        }
+        fade_tick_4c57c0 = timer_get();
+        if (fn_40ef40(0)) {
+            frame_count++;
+            fn_401650(0);
+            if ((dword_4d58e4 || byte_453bcc) && !dword_4b12e8) {
+                fn_41abf0(0x8000, screen_height / 2, fade_tick_4c57c0 << 3, 0x2000, "PAUZE", anim_sets[9] + 1);
+                if (!dword_4521f0) {
+                    music_425e80();
+                    sound_425400();
+                }
+                dword_4521f0 = 1;
+            } else if (dword_4521f0) {
+                music_start();
+                music_4252b0(1);
+                dword_4521f0 = 0;
+            }
+            if (dword_4c1404)
+                fn_418d00();
+            fn_40efe0(0);
+            fn_40f060(0);
+        }
+    } while ((dword_4daba8 == 0 || (dword_4daba8 & 0x8000)) && !quit_flag_453bd0);
+    log_printf("***gameloop ended after %u gameticks", game_ticks);
+}
+
+
+
+extern void *buf_4533f4;                /* 0x4533f4 */
+extern int count_4533ec;                /* 0x4533ec */
+extern BOOL CALLBACK fn_41c1d0(HWND, UINT, WPARAM, LPARAM); /* 0x41c1d0 */
+
+/* 0x41c040: allocate tile/data buffer with OOM dialog retry and copy via fnptr_44b860 */
+void fn_41c040(int a, int b)
+{
+    unsigned int size;
+    void *ptr;
+
+    if (buf_4533f4) {
+        LocalFree(buf_4533f4);
+        buf_4533f4 = 0;
+    }
+    if (a && b) {
+        size = (unsigned int)b << 7;
+        ptr = LocalAlloc(LPTR, size);
+        if (!ptr) {
+            unsigned int t0, now;
+            LARGE_INTEGER cnt1, cnt2;
+            unsigned char was_dd;
+            int ret;
+
+            log_printf("WIN: Could not allocate %u KB memory block, negotiating with user");
+            if (timer_qpc_ok) {
+                QueryPerformanceCounter(&cnt1);
+                __asm {
+                    mov edx, cnt1.HighPart
+                    mov eax, cnt1.LowPart
+                    div timer_freq_452e74
+                    mov cnt1.LowPart, eax
+                }
+                now = cnt1.LowPart;
+            } else {
+                now = timeGetTime();
+            }
+            t0 = now - timer_base_4539d0;
+            was_dd = (unsigned char)(video_system == 5);
+            if (was_dd)
+                fn_428650(0);
+            ret = DialogBoxParamA(hinst_453b60, MAKEINTRESOURCEA(0x8f), main_window, fn_41c1d0, size);
+            if (was_dd)
+                fn_4289c0();
+            if (timer_qpc_ok) {
+                QueryPerformanceCounter(&cnt2);
+                __asm {
+                    mov edx, cnt2.HighPart
+                    mov eax, cnt2.LowPart
+                    div timer_freq_452e74
+                    mov cnt2.LowPart, eax
+                }
+                now = cnt2.LowPart;
+            } else {
+                now = timeGetTime();
+            }
+            timer_pause_453b80 += (now - t0) - timer_base_4539d0;
+            if (ret) {
+                log_printf("WIN: Memory block succesfully allocated");
+                ptr = (void *)ret;
+            } else {
+                log_printf("WIN: Amnesia Error: Out of memory, user canceled memory request");
+                fn_41fde0();
+                ptr = 0;
+            }
+        }
+        buf_4533f4 = ptr;
+        count_4533ec = b;
+        fnptr_44b860(ptr, (const void *)a, size);
+    }
+    window_update_title(main_window, window_state);
+}
+
+/* 0x41abf0: draw sine-waving sprite-font text string */
+void fn_41abf0(int x, int y, int phase, int amp, const char *str, int anim)
+{
+    int len = strlen(str);
+    int i;
+
+    if (x > 0x4000) {
+        int w = 0;
+        for (i = 0; i < len; i++) {
+            int ch = (unsigned char)str[i] - 0x20;
+            if (ch > 0 && frames_481f80[anims[anim].frames[ch]].data)
+                w += frames_481f80[anims[anim].frames[ch]].width;
+            else
+                w += 16;
+        }
+        if (x == 0x10000)
+            x = screen_width - w;
+        else
+            x = x - 0x8000 + (screen_width / 2 - w / 2);
+    }
+    y -= 10;
+    for (i = 0; i < len; i++) {
+        int ch = (unsigned char)str[i] - 0x20;
+        if (ch > 0) {
+            int f = anims[anim].frames[ch];
+            if (frames_481f80[f].data) {
+                ((void (*)(void *, int, int))fnptr_46ed90)(
+                    frames_481f80[f].data,
+                    x + frames_481f80[f].pad_08,
+                    y + sine[phase & 0x3ff] / amp + frames_481f80[f].field_0a);
+                x += frames_481f80[f].width;
+            } else {
+                x += 16;
+            }
+        } else {
+            x += 16;
+        }
+        phase += ch * 8;
+    }
+}
+
+typedef struct PcxHdr {                 /* 128 bytes */
+    unsigned char manuf;                /* 0x00 */
+    unsigned char version;              /* 0x01 */
+    unsigned char encoding;             /* 0x02 */
+    unsigned char bpp;                  /* 0x03 */
+    unsigned short xmin;                /* 0x04 */
+    unsigned short ymin;                /* 0x06 */
+    unsigned short xmax;                /* 0x08 */
+    unsigned short ymax;                /* 0x0a */
+    unsigned short hdpi;                /* 0x0c */
+    unsigned short vdpi;                /* 0x0e */
+    unsigned char ega_pal[48];          /* 0x10 */
+    unsigned char reserved;             /* 0x40 */
+    unsigned char planes;               /* 0x41 */
+    unsigned short bytes_per_line;      /* 0x42 */
+    unsigned char pad[128 - 0x44];
+} PcxHdr;
+
+/* 0x418a00: write 8-bit RLE-compressed PCX image with optional 256-color palette */
+void fn_418a00(char *name, void *pixels, int width, int height, int pitch, void *pal)
+{
+    File *f;
+    unsigned char *row_ptr;
+    int rows_left;
+    PcxHdr hdr;
+    unsigned char buf[0x1000];
+    unsigned char *out;
+    unsigned char *p;
+    int rem;
+    int run;
+    int c;
+    int i;
+
+    out = buf;
+    f = ((File *(*)(const char *, int))fn_42ab90)(name, 0);
+    memset(&hdr, 0, sizeof(hdr));
+    hdr.manuf = 10;
+    hdr.version = 5;
+    hdr.encoding = 1;
+    hdr.bpp = 8;
+    hdr.xmax = (unsigned short)(width - 1);
+    hdr.ymax = (unsigned short)(height - 1);
+    hdr.hdpi = (unsigned short)width;
+    hdr.vdpi = (unsigned short)height;
+    hdr.planes = 1;
+    hdr.bytes_per_line = (unsigned short)width;
+    file_write(f, &hdr, sizeof(hdr));
+
+    for (rows_left = 0; rows_left < height; rows_left++) {
+        p = (unsigned char *)pixels + rows_left * pitch;
+        rem = width;
+        while (rem != 0) {
+            c = *p++;
+            rem--;
+            run = 1;
+            while (rem > 0 && *p == c && run < 63) {
+                p++;
+                rem--;
+                run++;
+            }
+            if (run != 1 || c >= 0xc0)
+                *out++ = (unsigned char)(run + 0xc0);
+            *out++ = (unsigned char)c;
+            if (out - buf >= 0xc00) {
+                file_write(f, buf, out - buf);
+                out = buf;
+            }
+        }
+    }
+
+    if (pal) {
+        unsigned char *pp = (unsigned char *)pal;
+        *out++ = 12;
+        for (i = 0; i < 256; i++) {
+            memcpy(out, pp, 3);
+            pp += 4;
+            out += 3;
+        }
+    }
+    file_write(f, buf, out - buf);
+    file_close(f);
+}
+
+extern unsigned int flags_4548e0;       /* 0x4548e0 */
+extern void fn_427240(VideoMode *);     /* 0x427240 */
+extern void fn_428e60(int);             /* 0x428e60 */
+
+/* 0x4283d0: handle alt-tab / minimize suspend and restore of DirectDraw + audio */
+void fn_4283d0(void)
+{
+    unsigned int t0;
+
+    if (fnptr_4548d4) {
+        ((void (*)(int))fnptr_4548d4)(0);
+        return;
+    }
+    if (byte_45488d != 1 && !flag_4548ac) {
+        if (byte_45488d == 0) {
+            VideoMode m = video_mode_default;
+            if (video_system == 4)
+                m.driver = 2;
+            else if (video_system == 5)
+                m.driver = 1;
+            if (fnptr_4548cc)
+                ((void (*)(VideoMode *))fnptr_4548cc)(&m);
+            else
+                fn_427240(&m);
+        }
+        return;
+    }
+    flags_4548e0 |= 1;
+    t0 = fn_41fcd0();
+    flag_453bd4 = 1;
+    if (ddraw_454934 && video_system == 5) {
+        int hr;
+        ShowWindow(main_window, SW_HIDE);
+        SetWindowLongA(main_window, GWL_EXSTYLE, 0x300);
+        hr = ((int (__stdcall **)(void *, HWND, int))(*(void ***)ddraw_454934))[20](ddraw_454934, main_window, 8);
+        if (hr != 0 && !ddraw_err_silent) {
+            unsigned int i;
+            for (i = 0; i < 96; i++)
+                if (ddraw_errors[i].code == hr)
+                    break;
+            if (i == 96) {
+                sprintf(ddraw_err_buf, "Unknown DirectDraw error code %08X", hr);
+                ddraw_err_str = ddraw_err_buf;
+            } else {
+                ddraw_err_str = ddraw_errors[i].msg;
+            }
+        }
+        ((int (__stdcall **)(void *))(*(void ***)ddraw_454934))[10](ddraw_454934);
+    }
+    ShowWindow(main_window, SW_SHOWMINIMIZED);
+    flags_4548e0 &= ~1;
+    flag_4548f4 = flag_45ce9b;
+    if (flag_4548f4)
+        galaxy_436110();
+    fn_420bc0(0x112, 0xf120, 0xfff0, 0, 0, 1);
+    flags_4548e0 |= 2;
+    if (video_system == 5) {
+        SetWindowLongA(main_window, GWL_EXSTYLE, 8);
+        ShowWindow(main_window, SW_RESTORE);
+    }
+    fn_428e60(1);
+    if (flag_4548f4)
+        music_4255b0();
+    flag_453bd4 = 0;
+    flags_4548e0 &= ~2;
+    timer_pause_453b80 += fn_41fcd0() - t0;
+}
+
+typedef struct TitleState {             /* 0x28 bytes (e.g. 0x4533d0, 0x4533f8, 0x453a28) */
+    int field_00;                       /* 0x00 */
+    int field_04;                       /* 0x04 */
+    int pad_08[3];                      /* 0x08..0x13 */
+    int width;                          /* 0x14 */
+    char active_flag;                   /* 0x18 */
+    char field_19;                      /* 0x19 */
+    char pad_1a[0x28 - 0x1a];           /* 0x1a..0x27 */
+} TitleState;
+
+extern TitleState dlg_state_4533f8;     /* 0x4533f8 */
+extern int cursor_cnt_453b88;           /* 0x453b88 */
+extern HDC hdc_453b64;                  /* 0x453b64 */
+extern int bpp_453b7c;                  /* 0x453b7c */
+extern HICON icon_452c68;               /* 0x452c68 */
+extern void fn_42ba30(HWND, void *, int, HRGN); /* 0x42ba30 */
+
+/* 0x4242b0: DialogProc for message/exclamation dialog with custom title bar */
+BOOL CALLBACK fn_4242b0(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
+{
+    switch (msg) {
+    case WM_ACTIVATE:
+        if (dlg_state_4533f8.active_flag) {
+            fn_42ba30(hwnd, &dlg_state_4533f8, (wParam == 1 || wParam == 2) ? 1 : 0, 0);
+            return 1;
+        }
+        break;
+    case WM_CLOSE:
+        EndDialog(hwnd, 0);
+        return 0;
+    case WM_INITDIALOG:
+        SetWindowLongA(hwnd, GWL_EXSTYLE, 0x300);
+        SetForegroundWindow(hwnd);
+        while (cursor_cnt_453b88 < 0)
+            cursor_cnt_453b88 = ShowCursor(1);
+        memset(&dlg_state_4533f8, 0, sizeof(dlg_state_4533f8));
+        dlg_state_4533f8.field_04 = 1;
+        dlg_state_4533f8.field_00 = 0;
+        dlg_state_4533f8.field_19 = 0;
+        window_update_title(hwnd, &dlg_state_4533f8);
+        SendDlgItemMessageA(hwnd, 0x40e, WM_SETTEXT, 0, lParam);
+        if (!icon_452c68)
+            icon_452c68 = LoadIconA(0, IDI_ASTERISK);
+        SendDlgItemMessageA(hwnd, 0x41d, STM_SETICON, (WPARAM)icon_452c68, 0);
+        return 1;
+    case WM_COMMAND:
+        switch (LOWORD(wParam)) {
+        case 1:
+            EndDialog(hwnd, 1);
+            return 0;
+        }
+        break;
+    case WM_SYSCOLORCHANGE:
+    case WM_WININICHANGE:
+    case WM_DEVMODECHANGE:
+        bpp_453b7c = GetDeviceCaps(hdc_453b64, BITSPIXEL);
+        window_update_title(hwnd, &dlg_state_4533f8);
+        return 1;
+    case WM_NCACTIVATE:
+        if (dlg_state_4533f8.active_flag) {
+            fn_42ba30(hwnd, &dlg_state_4533f8, wParam, 0);
+            return wParam;
+        }
+        break;
+    case WM_NCPAINT:
+        if (dlg_state_4533f8.active_flag) {
+            RECT rc;
+            GetWindowRect(hwnd, &rc);
+            if (rc.right - rc.left != dlg_state_4533f8.width) {
+                window_update_title(hwnd, &dlg_state_4533f8);
+                dlg_state_4533f8.width = rc.right - rc.left;
+            }
+            if (wParam <= 1) {
+                HRGN rgn = CreateRectRgnIndirect(&rc);
+                fn_42ba30(hwnd, &dlg_state_4533f8, GetActiveWindow() == hwnd, rgn);
+                DefWindowProcA(hwnd, WM_NCPAINT, (WPARAM)rgn, lParam);
+                DeleteObject(rgn);
+                return 1;
+            } else {
+                fn_42ba30(hwnd, &dlg_state_4533f8, GetActiveWindow() == hwnd, (HRGN)wParam);
+                DefWindowProcA(hwnd, WM_NCPAINT, wParam, lParam);
+                return 1;
+            }
+        }
+        break;
+    case WM_NCLBUTTONDOWN:
+        if (dlg_state_4533f8.active_flag) {
+            DefWindowProcA(hwnd, WM_NCLBUTTONDOWN, wParam, lParam);
+            fn_42ba30(hwnd, &dlg_state_4533f8, GetActiveWindow() == hwnd, 0);
+            return 1;
+        }
+        break;
+    case WM_SETCURSOR:
+        {
+            unsigned short ht = LOWORD(lParam);
+            if (ht == 0x0f || ht == 0x0c)
+                SetCursor(LoadCursorA(0, IDC_SIZENS));
+            else if (ht == 0x0a || ht == 0x0b)
+                SetCursor(LoadCursorA(0, IDC_SIZEWE));
+            else if (ht == 0x0d || ht == 0x11)
+                SetCursor(LoadCursorA(0, IDC_SIZENWSE));
+            else if (ht == 0x0e || ht == 0x10)
+                SetCursor(LoadCursorA(0, IDC_SIZENESW));
+            else
+                SetCursor(LoadCursorA(0, IDC_ARROW));
+            return 1;
+        }
+    }
+    return 0;
+}
+
+extern TitleState dlg_state_453a28;     /* 0x453a28 */
+extern TitleState dlg_state_453790;     /* 0x453790 */
+extern const char *str_449acc;          /* 0x449acc */
+extern const char *str_449aec;          /* 0x449aec */
+
+/* 0x4229f0: DialogProc for simple info/about dialog with custom title bar */
+BOOL CALLBACK fn_4229f0(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
+{
+    switch (msg) {
+    case WM_ACTIVATE:
+        if (dlg_state_453a28.active_flag) {
+            fn_42ba30(hwnd, &dlg_state_453a28, (wParam == 1 || wParam == 2) ? 1 : 0, 0);
+            return 1;
+        }
+        break;
+    case WM_CLOSE:
+        EndDialog(hwnd, 0);
+        return 0;
+    case WM_INITDIALOG:
+        {
+            HWND ctrl;
+            SetWindowLongA(hwnd, GWL_EXSTYLE, 0x300);
+            SetForegroundWindow(hwnd);
+            while (cursor_cnt_453b88 < 0)
+                cursor_cnt_453b88 = ShowCursor(1);
+            memset(&dlg_state_453a28, 0, sizeof(dlg_state_453a28));
+            dlg_state_453a28.field_04 = 1;
+            dlg_state_453a28.field_00 = 0;
+            dlg_state_453a28.field_19 = 0;
+            window_update_title(hwnd, &dlg_state_453a28);
+            ctrl = GetDlgItem(hwnd, 0x41d);
+            if (ctrl) {
+                if (!icon_452c68)
+                    icon_452c68 = LoadIconA(0, IDI_ASTERISK);
+                SendMessageA(ctrl, STM_SETICON, (WPARAM)icon_452c68, 0);
+            }
+            return 1;
+        }
+    case WM_COMMAND:
+        switch (LOWORD(wParam)) {
+        case 1:
+            EndDialog(hwnd, 1);
+            return 0;
+        }
+        break;
+    case WM_SYSCOLORCHANGE:
+    case WM_WININICHANGE:
+    case WM_DEVMODECHANGE:
+        bpp_453b7c = GetDeviceCaps(hdc_453b64, BITSPIXEL);
+        window_update_title(hwnd, &dlg_state_453a28);
+        return 1;
+    case WM_NCACTIVATE:
+        if (dlg_state_453a28.active_flag) {
+            fn_42ba30(hwnd, &dlg_state_453a28, wParam, 0);
+            return wParam;
+        }
+        break;
+    case WM_NCPAINT:
+        if (dlg_state_453a28.active_flag) {
+            RECT rc;
+            GetWindowRect(hwnd, &rc);
+            if (rc.right - rc.left != dlg_state_453a28.width) {
+                window_update_title(hwnd, &dlg_state_453a28);
+                dlg_state_453a28.width = rc.right - rc.left;
+            }
+            if (wParam <= 1) {
+                HRGN rgn = CreateRectRgnIndirect(&rc);
+                fn_42ba30(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, rgn);
+                DefWindowProcA(hwnd, WM_NCPAINT, (WPARAM)rgn, lParam);
+                DeleteObject(rgn);
+                return 1;
+            } else {
+                fn_42ba30(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, (HRGN)wParam);
+                DefWindowProcA(hwnd, WM_NCPAINT, wParam, lParam);
+                return 1;
+            }
+        }
+        break;
+    case WM_NCLBUTTONDOWN:
+        if (dlg_state_453a28.active_flag) {
+            DefWindowProcA(hwnd, WM_NCLBUTTONDOWN, wParam, lParam);
+            fn_42ba30(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, 0);
+            return 1;
+        }
+        break;
+    case WM_SETCURSOR:
+        {
+            unsigned short ht = LOWORD(lParam);
+            if (ht == 0x0f || ht == 0x0c)
+                SetCursor(LoadCursorA(0, IDC_SIZENS));
+            else if (ht == 0x0a || ht == 0x0b)
+                SetCursor(LoadCursorA(0, IDC_SIZEWE));
+            else if (ht == 0x0d || ht == 0x11)
+                SetCursor(LoadCursorA(0, IDC_SIZENWSE));
+            else if (ht == 0x0e || ht == 0x10)
+                SetCursor(LoadCursorA(0, IDC_SIZENESW));
+            else
+                SetCursor(LoadCursorA(0, IDC_ARROW));
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* 0x422ea0: DialogProc for command-line options help dialog */
+BOOL CALLBACK fn_422ea0(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
+{
+    switch (msg) {
+    case WM_ACTIVATE:
+        if (dlg_state_453a28.active_flag) {
+            fn_42ba30(hwnd, &dlg_state_453a28, (wParam == 1 || wParam == 2) ? 1 : 0, 0);
+            return 1;
+        }
+        break;
+    case WM_CLOSE:
+        EndDialog(hwnd, 0);
+        return 0;
+    case WM_INITDIALOG:
+        {
+            char buf[512];
+            SetWindowLongA(hwnd, GWL_EXSTYLE, 0x300);
+            SetForegroundWindow(hwnd);
+            while (cursor_cnt_453b88 < 0)
+                cursor_cnt_453b88 = ShowCursor(1);
+            memset(&dlg_state_453a28, 0, sizeof(dlg_state_453a28));
+            dlg_state_453a28.field_04 = 1;
+            dlg_state_453a28.field_00 = 0;
+            dlg_state_453a28.field_19 = 0;
+            window_update_title(hwnd, &dlg_state_453a28);
+            sprintf(buf, "%s Command-Line Options\n\nUsage: %s [options] %s",
+                    title_449ac4, str_449aec, str_449acc);
+            SendDlgItemMessageA(hwnd, 0x411, WM_SETTEXT, 0, (LPARAM)buf);
+            if (!icon_452c68)
+                icon_452c68 = LoadIconA(0, IDI_ASTERISK);
+            SendDlgItemMessageA(hwnd, 0x41d, STM_SETICON, (WPARAM)icon_452c68, 0);
+            return 1;
+        }
+    case WM_COMMAND:
+        switch (LOWORD(wParam)) {
+        case 1:
+            EndDialog(hwnd, 1);
+            return 0;
+        }
+        break;
+    case WM_SYSCOLORCHANGE:
+    case WM_WININICHANGE:
+    case WM_DEVMODECHANGE:
+        bpp_453b7c = GetDeviceCaps(hdc_453b64, BITSPIXEL);
+        window_update_title(hwnd, &dlg_state_453a28);
+        return 1;
+    case WM_NCACTIVATE:
+        if (dlg_state_453a28.active_flag) {
+            fn_42ba30(hwnd, &dlg_state_453a28, wParam, 0);
+            return wParam;
+        }
+        break;
+    case WM_NCPAINT:
+        if (dlg_state_453a28.active_flag) {
+            RECT rc;
+            GetWindowRect(hwnd, &rc);
+            if (rc.right - rc.left != dlg_state_453a28.width) {
+                window_update_title(hwnd, &dlg_state_453a28);
+                dlg_state_453a28.width = rc.right - rc.left;
+            }
+            if (wParam <= 1) {
+                HRGN rgn = CreateRectRgnIndirect(&rc);
+                fn_42ba30(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, rgn);
+                DefWindowProcA(hwnd, WM_NCPAINT, (WPARAM)rgn, lParam);
+                DeleteObject(rgn);
+                return 1;
+            } else {
+                fn_42ba30(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, (HRGN)wParam);
+                DefWindowProcA(hwnd, WM_NCPAINT, wParam, lParam);
+                return 1;
+            }
+        }
+        break;
+    case WM_NCLBUTTONDOWN:
+        if (dlg_state_453a28.active_flag) {
+            DefWindowProcA(hwnd, WM_NCLBUTTONDOWN, wParam, lParam);
+            fn_42ba30(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, 0);
+            return 1;
+        }
+        break;
+    case WM_SETCURSOR:
+        {
+            unsigned short ht = LOWORD(lParam);
+            if (ht == 0x0f || ht == 0x0c)
+                SetCursor(LoadCursorA(0, IDC_SIZENS));
+            else if (ht == 0x0a || ht == 0x0b)
+                SetCursor(LoadCursorA(0, IDC_SIZEWE));
+            else if (ht == 0x0d || ht == 0x11)
+                SetCursor(LoadCursorA(0, IDC_SIZENWSE));
+            else if (ht == 0x0e || ht == 0x10)
+                SetCursor(LoadCursorA(0, IDC_SIZENESW));
+            else
+                SetCursor(LoadCursorA(0, IDC_ARROW));
+            return 1;
+        }
+    }
+    return 0;
+}
+
+extern char str_44b9d8[];               /* 0x44b9d8: "Fatal Application Error" */
+
+/* 0x422430: DialogProc for Fatal Application Error dialog */
+BOOL CALLBACK fn_422430(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
+{
+    switch (msg) {
+    case WM_ACTIVATE:
+        if (dlg_state_453790.active_flag) {
+            fn_42ba30(hwnd, &dlg_state_453790, (wParam == 1 || wParam == 2) ? 1 : 0, 0);
+            return 1;
+        }
+        break;
+    case WM_CLOSE:
+        EndDialog(hwnd, 0);
+        return 0;
+    case WM_INITDIALOG:
+        {
+            char buf[512];
+            sprintf(buf, "%s signaled the following internal error:\n\n%s",
+                    title_449ac4, (const char *)lParam);
+            SendDlgItemMessageA(hwnd, 0x3ff, WM_SETTEXT, 0, (LPARAM)buf);
+            SetWindowLongA(hwnd, GWL_EXSTYLE, 0x300);
+            SetForegroundWindow(hwnd);
+            while (cursor_cnt_453b88 < 0)
+                cursor_cnt_453b88 = ShowCursor(1);
+            memset(&dlg_state_453790, 0, sizeof(dlg_state_453790));
+            dlg_state_453790.field_04 = 1;
+            dlg_state_453790.field_00 = 0;
+            dlg_state_453790.field_19 = 0;
+            window_update_title(hwnd, &dlg_state_453790);
+            return 1;
+        }
+    case WM_DRAWITEM:
+        if (wParam == 0x42f) {
+            LPDRAWITEMSTRUCT dis = (LPDRAWITEMSTRUCT)lParam;
+            HFONT font = CreateFontA(GetDeviceCaps(dis->hDC, LOGPIXELSY) / 3,
+                                     0, 0, 0, 700, 0, 0, 0, 0, 0, 1, 0, 0x20, "Arial");
+            HGDIOBJ old = SelectObject(dis->hDC, font);
+            DrawTextA(dis->hDC, str_44b9d8, strlen(str_44b9d8),
+                      &dis->rcItem, 0x825);
+            SelectObject(dis->hDC, old);
+            return 1;
+        }
+        break;
+    case WM_COMMAND:
+        if (LOWORD(wParam) == 0x3eb) {
+            EndDialog(hwnd, 0);
+            return 1;
+        }
+        break;
+    case WM_SYSCOLORCHANGE:
+    case WM_WININICHANGE:
+    case WM_DEVMODECHANGE:
+        bpp_453b7c = GetDeviceCaps(hdc_453b64, BITSPIXEL);
+        window_update_title(hwnd, &dlg_state_453790);
+        return 1;
+    case WM_NCACTIVATE:
+        if (dlg_state_453790.active_flag) {
+            fn_42ba30(hwnd, &dlg_state_453790, wParam, 0);
+            return wParam;
+        }
+        break;
+    case WM_NCPAINT:
+        if (dlg_state_453790.active_flag) {
+            RECT rc;
+            GetWindowRect(hwnd, &rc);
+            if (rc.right - rc.left != dlg_state_453790.width) {
+                window_update_title(hwnd, &dlg_state_453790);
+                dlg_state_453790.width = rc.right - rc.left;
+            }
+            if (wParam <= 1) {
+                HRGN rgn = CreateRectRgnIndirect(&rc);
+                fn_42ba30(hwnd, &dlg_state_453790, GetActiveWindow() == hwnd, rgn);
+                DefWindowProcA(hwnd, WM_NCPAINT, (WPARAM)rgn, lParam);
+                DeleteObject(rgn);
+                return 1;
+            } else {
+                fn_42ba30(hwnd, &dlg_state_453790, GetActiveWindow() == hwnd, (HRGN)wParam);
+                DefWindowProcA(hwnd, WM_NCPAINT, wParam, lParam);
+                return 1;
+            }
+        }
+        break;
+    case WM_NCLBUTTONDOWN:
+        if (dlg_state_453790.active_flag) {
+            DefWindowProcA(hwnd, WM_NCLBUTTONDOWN, wParam, lParam);
+            fn_42ba30(hwnd, &dlg_state_453790, GetActiveWindow() == hwnd, 0);
+            return 1;
+        }
+        break;
+    case WM_SETCURSOR:
+        {
+            unsigned short ht = LOWORD(lParam);
+            if (ht == 0x0f || ht == 0x0c)
+                SetCursor(LoadCursorA(0, IDC_SIZENS));
+            else if (ht == 0x0a || ht == 0x0b)
+                SetCursor(LoadCursorA(0, IDC_SIZEWE));
+            else if (ht == 0x0d || ht == 0x11)
+                SetCursor(LoadCursorA(0, IDC_SIZENWSE));
+            else if (ht == 0x0e || ht == 0x10)
+                SetCursor(LoadCursorA(0, IDC_SIZENESW));
+            else
+                SetCursor(LoadCursorA(0, IDC_ARROW));
+            return 1;
+        }
+    }
+    return 0;
+}
+
+typedef struct JoyState {               /* 20 bytes, array at 0x453018 */
+    int x;                              /* 0x00 */
+    int y;                              /* 0x04 */
+    int buttons;                        /* 0x08 */
+    int r;                              /* 0x0c */
+    int z;                              /* 0x10 */
+} JoyState;
+
+extern JoyState joy_prev_453018[];      /* 0x453018 */
+
+/* 0x423a80: poll joystick via joyGetPosEx, reset idle timers on movement/buttons */
+unsigned char fn_423a80(int joy_id, JoyState *out)
+{
+    LARGE_INTEGER cnt;
+    JOYINFOEX ji;
+
+    if (!joystick_enabled)
+        return 0;
+    memset(&ji, 0, sizeof(ji));
+    ji.dwSize = sizeof(ji);
+    ji.dwFlags = 0xcaf;
+    if (joyGetPosEx(joy_id, &ji) != 0)
+        return 0;
+    out->x = ji.dwXpos - 0x8000;
+    out->y = ji.dwYpos - 0x8000;
+    out->r = ji.dwRpos - 0x8000;
+    out->z = ji.dwZpos - 0x8000;
+    out->buttons = ji.dwButtons;
+    if (abs(joy_prev_453018[joy_id].x - out->x) >= 0x800 ||
+        abs(joy_prev_453018[joy_id].y - out->y) >= 0x800 ||
+        joy_prev_453018[joy_id].buttons != out->buttons) {
+        unsigned int now;
+        if (timer_qpc_ok) {
+            QueryPerformanceCounter(&cnt);
+            __asm {
+                mov edx, cnt.HighPart
+                mov eax, cnt.LowPart
+                div timer_freq_452e74
+                mov cnt.LowPart, eax
+            }
+            now = cnt.LowPart;
+        } else {
+            now = timeGetTime();
+        }
+        now -= timer_base_4539d0;
+        ss_next_453760 = now + ss_timeout_453a24;
+        pwr_next_452c6c = now + pwr_timeout_4537b8;
+    }
+    joy_prev_453018[joy_id] = *out;
+    return 1;
 }
