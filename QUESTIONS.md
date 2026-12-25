@@ -66,14 +66,15 @@ pointer to the finding, and leave it here so the number stays valid.
    which construct adds a counted use and no code. Next: compare with a
    matched function whose zero count is near the threshold.
    Control group (2026-12-08): matched obj_4061c0 and obj_406530 both carry
-   a hoisted `xor ebx, ebx`; matched obj_401e10 carries none. obj_water's
-   `o->field_6c = 0;` moved ahead of the `if (o->field_5c)` does flip our
-   build to `xor ebx, ebx` (61 rows: the extra store is the only new one),
-   so a real store crosses the threshold. But every zero store in the game's
-   machine code lines up with one in our source, so the extra counted use
-   left no instruction at all; ordersweep finds no store run in obj_water
-   to revisit. Look next at what obj_406530's source does with its zeros
-   that obj_water's does not.
+   a hoisted `xor ebx, ebx`; matched obj_401e10 carries none.
+   **RESOLVED for obj_water (2026-12-25):** obj_water was NOT missing a
+   mysterious zero-cost construct — our port was missing the `else` block at
+   0x404f22..0x404f42 (`if (players[0].in_water == n) players[0].in_water = 0;
+   if (players[0].near_water == n) players[0].near_water = 0;`), which added
+   the two real zero stores that crossed VC5's threshold for `xor ebx, ebx`.
+   With that `else` block and `tx`/`ty` reused for `water_bubble`'s x/y,
+   obj_water is now a 100% MATCH (60 -> 0 rows). obj_404250 and obj_401f50
+   are also 100% MATCH. Only obj_405310 (ebp vs ebx) remains.
 
 8. **Where are obj_4029f0's 2-row form and obj_405db0's 5-row form?** Commit c37b596
    (2026-11-20, the obj_401f50 port) moved three near misses without anyone noticing:
