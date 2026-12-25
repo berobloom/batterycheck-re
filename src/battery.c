@@ -4068,3 +4068,20 @@ int fn_41b170(File *f, const void *src, unsigned long src_len)
     mem_free1(buf);
     return ret;
 }
+
+extern char *str_4db268;                /* 0x4db268 */
+
+/* 0x409440: finds and removes substring from str_4db268, returns nonzero if found */
+unsigned char fn_409440(const char *sub)
+{
+    char *p = strstr(str_4db268, sub);
+    unsigned int len = strlen(sub);
+
+    if (p) {
+        if (strlen(p) > len + 1)
+            strcpy(p, p + len);
+        else
+            *p = '\0';
+    }
+    return p != 0;
+}

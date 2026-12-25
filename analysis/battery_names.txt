@@ -416,3 +416,5 @@
 0x41b1e0 fn_41b1e0                    # CONFIRMED: reads 4-byte length + compressed block from File and calls zlib uncompress (byte-matched in src/battery.c)
 0x42b8d0 compress                     # CONFIRMED: zlib 1.0.4 compress(dest, destLen, source, sourceLen)
 0x41b170 fn_41b170                    # CONFIRMED: compresses buffer via zlib and writes 4-byte length + payload to File (byte-matched in src/battery.c)
+0x4db268 str_4db268                   # LIKELY: command-line or option string searched/stripped by fn_409440
+0x409440 fn_409440                    # CONFIRMED: finds and strips substring from str_4db268, returns nonzero if found (byte-matched in src/battery.c)
