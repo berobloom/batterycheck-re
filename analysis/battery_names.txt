@@ -372,3 +372,7 @@
 0x4522b0 entries_4522b0               # LIKELY: array of 0x34-byte named entries searched by _stricmp (0x40fa90)
 0x40fa90 fn_40fa90                    # CONFIRMED: case-insensitive lookup in entries_4522b0 via _stricmp, lazy-inits via fn_40faf0 (byte-matched in src/battery.c)
 0x41fd80 info_dialog                  # CONFIRMED: vsprintf + log_printf("WIN: Application notified message: %s") + fn_42ded0 + MessageBoxA("Information") (byte-matched in src/battery.c)
+0x45364c timer_qpc_ok                 # CONFIRMED: nonzero when QueryPerformanceCounter is used by timer_get 0x41fd20
+0x453a1c timer_qpc_div                # CONFIRMED: QPC frequency / 70 divisor used by timer_get 0x41fd20
+0x453440 timer_base                   # CONFIRMED: starting 70 Hz tick subtracted by timer_get 0x41fd20
+0x41fd20 timer_get                    # CONFIRMED: 70 Hz tick count via QueryPerformanceCounter / timer_qpc_div or timeGetTime() / 14 (byte-matched in src/battery.c)
