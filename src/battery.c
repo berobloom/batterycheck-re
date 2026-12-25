@@ -3751,7 +3751,9 @@ unsigned int timer_get(void)
 }
 
 typedef struct SurfaceWrap {
-    char pad_00[0x24];
+    char pad_00[0x1c];
+    void *pixels;                       /* 0x1c: locked surface pointer */
+    char pad_20[4];
     void *ddsurf;                       /* 0x24: IDirectDrawSurface * */
     char pad_28[0x2c - 0x28];
     int kind;                           /* 0x2c: 5 = DirectDraw */
@@ -4131,4 +4133,28 @@ void fn_4264f0(void)
         FreeLibrary(hmod_ddraw_454360);
         hmod_ddraw_454360 = 0;
     }
+}
+
+/* 0x4296e0: call IDirectDrawSurface::Unlock (vtable +0x80) with inlined ddraw_check */
+unsigned char fn_4296e0(SurfaceWrap *s)
+{
+    int hr;
+    unsigned int i;
+
+    hr = ((int (__stdcall **)(void *, void *))(*(void ***)s->ddsurf))[0x20](s->ddsurf, s->pixels);
+    if (hr != 0) {
+        if (!ddraw_err_silent) {
+            for (i = 0; i < 96; i++)
+                if (ddraw_errors[i].code == hr)
+                    break;
+            if (i == 96) {
+                sprintf(ddraw_err_buf, "Unknown DirectDraw error code %08X", hr);
+                ddraw_err_str = ddraw_err_buf;
+                return 0;
+            }
+            ddraw_err_str = ddraw_errors[i].msg;
+        }
+        return 0;
+    }
+    return 1;
 }
