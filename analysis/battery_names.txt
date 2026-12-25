@@ -367,3 +367,7 @@
 0x434ee0 galaxy_434ee0                # LIKELY: GALAXY load song/sample (0x425d30)
 0x425d30 fn_425d30                    # CONFIRMED: installs music file callbacks via galaxy_435240 and calls galaxy_434ee0 (byte-matched in src/battery.c)
 0x40ed10 fn_40ed10                    # CONFIRMED: fills 0x20-byte VideoCfg with video_set_default_mode/fn_40ec40/video_set_mode and calls fn_426ce0/fn_4265b0 (byte-matched in src/battery.c)
+0x4522ac flag_4522ac                  # LIKELY: entries_4522b0 initialized flag (0x40fa90)
+0x4522a4 count_4522a4                 # LIKELY: number of 0x34-byte entries in entries_4522b0 (0x40fa90)
+0x4522b0 entries_4522b0               # LIKELY: array of 0x34-byte named entries searched by _stricmp (0x40fa90)
+0x40fa90 fn_40fa90                    # CONFIRMED: case-insensitive lookup in entries_4522b0 via _stricmp, lazy-inits via fn_40faf0 (byte-matched in src/battery.c)
