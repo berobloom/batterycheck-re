@@ -44,6 +44,13 @@ it can be copied back into DREA.
 - A literal `mov [g], 0` after `rep stosd` (instead of reusing eax): the assignment comes
   before the memset in the source (slots_clear 0x416090).
 - A loop variable in eax: the function returns it.
+- `mov al, [g]` / `and eax, 0xff` / `cmp eax, esi` instead of a byte compare: the global is
+  `volatile` (music_4252b0 0x4252b0 waits on a byte another thread changes; 13 -> 0 rows).
+- A value stored and then re-read through a second pointer (`mov [ecx+edx*4+4], esi`,
+  `cmp [eax], 0x20`): an inlined helper given the array element's address, not the caller's
+  own pointer local (fn_42aa40 0x42aa40: `helper(&pool[idx], slot)`, 23 -> 0 rows).
+- Reusing the parameter (`x >>= 16`) and a new local (`px = x >> 16`) pick different
+  callee-saved registers (fn_407990 0x407990, 16 -> 0 rows).
 - A `push ebp` frame plus a store/reload of the result in a leaf: an `__asm` block (fixmul 0x40d290).
 - Operands of `a->k - b->k` loaded in the other order: VC5's choice depends on what
   came before the function in the same file. compare_byte_0d 0x411090 matches only

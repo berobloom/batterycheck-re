@@ -26,7 +26,7 @@ typedef struct Object {                 /* 0x80 bytes */
     char pad_3f[0x40 - 0x3f];
     char kind;                          /* 0x40: low nibble a class (0, 5, 8 seen) */
     unsigned char state;                /* 0x41 */
-    char pad_42[0x44 - 0x42];
+    unsigned short points;              /* 0x42 */
     unsigned char event;                /* 0x44: the event id it was created from (obj_406f10, 0x40bd00) */
     char direction;                     /* 0x45 */
     char pad_46[0x50 - 0x46];

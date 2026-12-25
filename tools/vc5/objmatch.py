@@ -13,6 +13,8 @@
                                                    function start in the game (from the
                                                    Ghidra dump .work/ghidra/battery.c), with
                                                    its count of differing instruction rows
+    tools/vc5/objmatch.py --list FILE.obj          one function per "NAME 0xVA" line of
+                                                   stdin, in one process (src/check.sh)
     options: --exe PATH (default original/game/Battery.exe), --quiet
 
 Relocated fields (DIR32, REL32) are masked: a function MATCHes when every
@@ -375,17 +377,31 @@ def main(a):
         todo = [obj.func(a[2])] if len(a) > 2 else obj.functions
         near(exe, obj, todo)
         return 0
+    listed = a[0] == "--list"
+    if listed:
+        a = a[1:]
     obj = Obj(a[0])
     known = names()
     todo = obj.functions
-    if len(a) > 1:
+    vas = {}
+    if listed:
+        todo = []
+        for line in sys.stdin:
+            name, addr = line.split()
+            f = obj.func(name)
+            if f is None:
+                print(f"no function {name} in {a[0]}", file=sys.stderr)
+                continue
+            todo.append(f)
+            vas[f["name"]] = int(addr, 16)
+    elif len(a) > 1:
         f = obj.func(a[1]) or sys.exit(f"no function {a[1]} in {a[0]}")
         todo = [f]
     nmatch = 0
     for f in todo:
         code, mask, _ = obj.body(f)
         name = f["name"]
-        va = int(a[2], 16) if len(a) > 2 else known.get(name.lstrip("_")) or known.get(name)
+        va = int(a[2], 16) if len(a) > 2 else vas.get(name) or known.get(name.lstrip("_")) or known.get(name)
         if va:
             r = compare(code, mask, exe.read(va, len(code)))
             if r is None:
