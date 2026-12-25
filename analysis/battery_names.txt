@@ -357,3 +357,4 @@
 0x41fc90 fn_41fc90                    # CONFIRMED: computes win_border_w/h via GetSystemMetrics (byte-matched in src/battery.c)
 0x428390 list_remove_4548f8           # CONFIRMED: unlinks a ListNode from doubly-linked list_4548f8 (byte-matched in src/battery.c)
 0x42aec0 file_size                    # CONFIRMED: returns file size via SetFilePointer(CURRENT/END/BEGIN) (byte-matched in src/battery.c)
+0x424260 fn_424260                    # CONFIRMED: __stdcall clamped file read callback (file_size - file_tell, file_read, *out = n) (byte-matched in src/battery.c)
