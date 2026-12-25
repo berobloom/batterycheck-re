@@ -242,7 +242,7 @@ def main():
     w('every start Ghidra found or a call or stored pointer reaches; it may still miss a few.')
     w('')
     w('To search and filter the functions and see each near miss\'s diff, open')
-    w('[`docs/BATTERYPROGRESS.HTML`](docs/BATTERYPROGRESS.HTML) in a browser.')
+    w('[`docs/BATTERYPROGRESS.HTML`](https://berobloom.github.io/batterycheck-re/BATTERYPROGRESS.HTML) in a browser.')
     w('')
     w('## Battery.exe part by part')
     w('')
