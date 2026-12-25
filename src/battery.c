@@ -3849,3 +3849,24 @@ void *fn_4278e0(int kind, int idx)
     }
     return 0;
 }
+
+extern int key_binds_4c5440[];          /* 0x4c5440 */
+extern char keys_4db2c0[0x400];         /* 0x4db2c0 */
+
+/* 0x40f210: nonzero if either bound key for (flag_4b11d4 - 1, ctrl) is pressed */
+int fn_40f210(int unused, int ctrl)
+{
+    int s;
+    int k;
+
+    if (flag_4b11d4) {
+        s = flag_4b11d4 - 1;
+        k = key_binds_4c5440[(s << 4) + ctrl];
+        if (k != 0 && k < 0x400 && keys_4db2c0[k])
+            return 1;
+        k = key_binds_4c5440[(s << 4) + ctrl + 1];
+        if (k != 0 && k < 0x400 && keys_4db2c0[k])
+            return 1;
+    }
+    return 0;
+}
