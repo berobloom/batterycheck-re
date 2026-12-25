@@ -414,3 +414,5 @@
 0x429a50 fn_429a50                    # CONFIRMED: __fastcall DirectDraw Blt (DDBLT_WAIT | DDBLT_ALPHA, ddbltfx_454100[3]) with inlined ddraw_check (byte-matched in src/battery.c)
 0x42b970 uncompress                   # CONFIRMED: zlib 1.0.4 uncompress(dest, destLen, source, sourceLen)
 0x41b1e0 fn_41b1e0                    # CONFIRMED: reads 4-byte length + compressed block from File and calls zlib uncompress (byte-matched in src/battery.c)
+0x42b8d0 compress                     # CONFIRMED: zlib 1.0.4 compress(dest, destLen, source, sourceLen)
+0x41b170 fn_41b170                    # CONFIRMED: compresses buffer via zlib and writes 4-byte length + payload to File (byte-matched in src/battery.c)
