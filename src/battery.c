@@ -3560,3 +3560,42 @@ void fn_40be70(int n)
     if (fn_407cc0(&players[0], &objects[n]) > 7)
         fn_40bd00(n, 0, 0);
 }
+
+extern unsigned char rnd_seed_table[];                  /* 0x44b8b0 */
+
+/* 0x423bb0: seed the RNG ring from the 256-byte table at 0x44b8b0 */
+void rnd_seed(int seed)
+{
+    int i;
+
+    for (i = 0; i < 0x104; i++)
+        rnd_table[i] = rnd_seed_table[(i + seed) & 0xff];
+    rnd_index = seed & 0xff;
+}
+
+extern int win_border_w;                                /* 0x452c60 */
+extern int win_border_h;                                /* 0x452c64 */
+extern char flag_4548b0;                                /* 0x4548b0 */
+
+/* 0x41fc90: compute window border/chrome width and height via GetSystemMetrics */
+void fn_41fc90(void)
+{
+    win_border_w = GetSystemMetrics(SM_CXFRAME) * 2 + 5;
+    win_border_h = GetSystemMetrics(SM_CYFRAME) * 2 + GetSystemMetrics(SM_CYCAPTION) + 5;
+    if (!flag_4548b0)
+        win_border_h += GetSystemMetrics(SM_CYMENU);
+}
+
+/* 0x428390: unlink n from list_4548f8 */
+void list_remove_4548f8(ListNode *n)
+{
+    if (n == list_4548f8) {
+        list_4548f8 = n->next;
+        if (list_4548f8)
+            list_4548f8->prev = 0;
+    } else {
+        n->prev->next = n->next;
+        if (n->next)
+            n->next->prev = n->prev;
+    }
+}
