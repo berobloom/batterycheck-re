@@ -71,7 +71,9 @@ typedef struct Player {                 /* 0x1e0 bytes */
     char pad_15c[0x160 - 0x15c];
     int standing_on;                    /* 0x160: object the player stands on (obj_404fd0) */
     int field_164;                      /* 0x164 */
-    char pad_168[0x174 - 0x168];
+    int pad_168;
+    int field_16c;                      /* 0x16c: x from the platform stood on (0x40b6b0) */
+    int field_170;                      /* 0x170: minus the platform height, 16.16 (0x40b6b0) */
     int field_174;                      /* 0x174: a conveyor belt sets its speed << 16 here (obj_405aa0) */
     int field_178;                      /* 0x178 */
     char pad_17c[0x188 - 0x17c];
@@ -79,14 +81,14 @@ typedef struct Player {                 /* 0x1e0 bytes */
     int view_y;                         /* 0x18c */
     char pad_190[0x1a0 - 0x190];
     int field_1a0;                      /* 0x1a0: 1 at reset */
-    char pad_1a4[0x1a8 - 0x1a4];
+    int field_1a4;                      /* 0x1a4 */
     int field_1a8;                      /* 0x1a8 */
     char pad_1ac[0x1b0 - 0x1ac];
     int vp_x;                           /* 0x1b0 */
     int vp_y;                           /* 0x1b4 */
     int vp_x0;                          /* 0x1b8 */
     int vp_y0;                          /* 0x1bc */
-    char pad_1c0[0x1c4 - 0x1c0];
+    int field_1c0;                      /* 0x1c0: under 70 the level is drawn (0x401650) */
     int field_1c4;                      /* 0x1c4 */
     int field_1c8;                      /* 0x1c8 */
     int field_1cc;                      /* 0x1cc */
@@ -4706,7 +4708,7 @@ void fn_4015b0(void)
 }
 
 extern int fn_427810(void);             /* 0x427810 */
-extern void fn_428ca0(BltArgs *);       /* 0x428ca0 */
+extern unsigned char fn_428ca0(BltArgs *);       /* 0x428ca0 */
 
 /* 0x40f060: present/flip backbuffer */
 void fn_40f060(int unused)
@@ -5134,7 +5136,7 @@ int fn_424f00(unsigned short res_id, DLGPROC proc, LPARAM param)
 }
 
 extern unsigned char pal_4d7900[256][4]; /* 0x4d7900 */
-extern void fn_427000(void *, int);     /* 0x427000 */
+extern void fn_427000(void *, char);     /* 0x427000 */
 extern unsigned int fade_tick_4c57c0;   /* 0x4c57c0 */
 extern void fn_420420(void);            /* 0x420420 */
 
@@ -7273,8 +7275,8 @@ void fn_418a00(char *name, void *pixels, int width, int height, int pitch, void 
 }
 
 extern unsigned int flags_4548e0;       /* 0x4548e0 */
-extern void fn_427240(VideoMode *);     /* 0x427240 */
-extern void fn_428e60(int);             /* 0x428e60 */
+extern unsigned char fn_427240(VideoMode *);     /* 0x427240 */
+extern void fn_428e60(char);             /* 0x428e60 */
 
 /* 0x4283d0: handle alt-tab / minimize suspend and restore of DirectDraw + audio */
 void fn_4283d0(void)
@@ -9391,23 +9393,6 @@ unsigned int fn_41fcd0(void)
     return timeGetTime() - timer_base_4539d0;
 }
 
-/* 0x426560: qsort order of video modes: by driver, then colour depth, then area, largest first
- *
- * differs: 4 rows: the two operands of each multiply are swapped (they are the
- * game's when the function is compiled in a cut-down file) */
-int __cdecl fn_426560(const void *va, const void *vb)
-{
-    const VideoMode *a = va;
-    const VideoMode *b = vb;
-
-    if (a->driver != b->driver)
-        return b->driver < a->driver ? -1 : 1;
-    if (a->bpp != b->bpp)
-        return b->bpp < a->bpp ? -1 : 1;
-    if (a->width * a->height != b->width * b->height)
-        return b->width * b->height < a->width * a->height ? -1 : 1;
-    return 0;
-}
 
 extern int galaxy_438642(void);         /* 0x438642 */
 
@@ -9485,6 +9470,21 @@ void fn_40e8f0(void)
         pal_lum6_4b1300[i] = pal_lum_4c57e0[i] >> 2;
     }
     fn_427000(pal_4d7900, 1);
+}
+
+/* 0x426560: qsort order of video modes: by driver, then colour depth, then area, largest first */
+int __cdecl fn_426560(const void *va, const void *vb)
+{
+    const VideoMode *a = va;
+    const VideoMode *b = vb;
+
+    if (a->driver != b->driver)
+        return b->driver < a->driver ? -1 : 1;
+    if (a->bpp != b->bpp)
+        return b->bpp < a->bpp ? -1 : 1;
+    if (a->width * a->height != b->width * b->height)
+        return b->width * b->height < a->width * a->height ? -1 : 1;
+    return 0;
 }
 
 /* 0x42a4a0: free a heap block and merge it with free neighbours */
@@ -9679,48 +9679,44 @@ unsigned char fn_427a80(void *surf)
     return 1;
 }
 
-/* 0x427810: note the time of this flip and flip the primary surface
- *
- * differs: 11 rows: the game keeps the result as a byte on the stack */
+/* 0x427810: note the time of this flip and flip the primary surface */
 int fn_427810(void)
 {
     int hr;
-    unsigned int i;
-    unsigned char ok;
+    unsigned int ok;
     flip_times_454468[flip_pos_454358] = fn_41fcd0();
     if (++flip_pos_454358 == 256)
         flip_pos_454358 = 0;
     hr = ((int (__stdcall **)(void *, void *, int))(*(void ***)surface_454900->ddsurf))[11](surface_454900->ddsurf, 0, 1);
-    if (hr == 0) {
-        ok = 1; return ok;
-    }
+    if (hr == 0) { *(unsigned char *)&ok = 1; return ok & 0xff; }
     if (!ddraw_err_silent) {
+        unsigned int i;
         for (i = 0; i < 96; i++)
             if (ddraw_errors[i].code == hr)
                 break;
         if (i == 96) {
             sprintf(ddraw_err_buf, "Unknown DirectDraw error code %08X", hr);
             ddraw_err_str = ddraw_err_buf;
-            ok = 0; return ok;
+            *(unsigned char *)&ok = 0; return ok & 0xff;
         }
         ddraw_err_str = ddraw_errors[i].msg;
+        
     }
-    ok = 0; return ok;
+    *(unsigned char *)&ok = 0; return ok & 0xff;
 }
 
-/* 0x427e30: set a surface's source colour key
- *
- * differs: 11 rows: the game has a second copy of the return after the sprintf */
+/* 0x427e30: set a surface's source colour key */
 unsigned char fn_427e30(void *surf, int key)
 {
+    SurfaceWrap *s = surf;
     unsigned char ok = 0;
-    void *dd = ((SurfaceWrap *)surf)->ddsurf;
+    int hr;
 
-    if (dd != (void *)0xdeadbeaf) {
+    if (s->ddsurf != (void *)0xdeadbeaf) {
         int ck[2];
         ck[0] = key;
         ck[1] = key;
-        ok = ddraw_check_in(((int (__stdcall **)(void *, int, int *))(*(void ***)dd))[29](dd, 8, ck));
+        ok = ddraw_check_in(((int (__stdcall **)(void *, int, int *))(*(void ***)s->ddsurf))[29](s->ddsurf, 8, ck));
     }
     return ok;
 }
@@ -10005,6 +10001,48 @@ void fn_40e210(int x, int y, int a, int b, int n, int c)
     }
 }
 
+/* 0x40e080: queue a sprite frame at (x, y) for a layer when it is on the screen; dir < 0 mirrors it */
+void sprite_draw(int x, int y, int layer, int dir, int a, int b, int frame)
+{
+    Frame *f;
+    int sx, sy;
+    long w, h;
+
+    if (dword_4d8388 || frame <= 0)
+        return;
+    f = &frames_481f80[frame];
+    if (!f->data)
+        return;
+    h = f->height;
+    w = f->width;
+    table_452218[layer] = 1;
+    sx = x / 65536 - players[0].view_x / 65536;
+    sy = f->field_0a - players[0].view_y / 65536 + y / 65536;
+    if (dir < 0) {
+        sx -= f->pad_08;
+        if (sx - w >= screen_width || sy >= screen_height || sx <= 0 || h + sy < 0)
+            return;
+    } else {
+        sx += f->pad_08;
+        if (sx >= screen_width || sy >= screen_height || w + sx < 0 || h + sy < 0)
+            return;
+    }
+    if (table_452218_count < 256) {
+        DrawEnt *e;
+        if (a == 0 && (((unsigned char *)f->data)[1] & 0x80))
+            a = 1;
+        e = &draw_ents_4b0120[table_452218_count++];
+        e->x = sx;
+        e->y = sy;
+        e->layer = layer;
+        e->field_0b = dir;
+        e->field_0c = a;
+        e->field_0f = 0;
+        e->field_0a = b;
+        e->frame = frame;
+    }
+}
+
 typedef struct JoyDev {                 /* 0x20 bytes, at 0x4daba0 */
     char pad_00[0x14];
     int x;                              /* 0x14: -1, 0, 1 */
@@ -10061,4 +10099,1264 @@ int fn_40f100(int player, int action)
         }
     }
     return 0;
+}
+
+extern unsigned int heap_want_449ad0;   /* 0x449ad0 */
+extern unsigned int heap_left_4561c0;   /* 0x4561c0 */
+extern MemBlock *heap_first_4561b8;     /* 0x4561b8 */
+extern MemBlock *heap_last_454968;      /* 0x454968 */
+
+/* 0x42a230: allocate the game's memory pool: one free block and an end block that is always used
+ *
+ * differs: 9 rows: scheduling where the end block's address is made from the size */
+void mem_init(void)
+{
+    mem_heap = mem_alloc_zero(heap_want_449ad0);
+    if (!mem_heap)
+        error_dialog("Cannot allocate %u.%u MB memory pool", heap_want_449ad0 >> 20, heap_want_449ad0 / 104858 % 10);
+    heap_left_4561c0 = heap_want_449ad0;
+    heap_mutex_4561b0 = CreateMutexA(0, TRUE, 0);
+    heap_left_4561c0 -= 16;
+    mem_heap_size = heap_left_4561c0;
+    mem_blocks = heap_first_4561b8 = (MemBlock *)(((unsigned int)mem_heap + 15) & ~15);
+    heap_end_45495c = (char *)mem_blocks + mem_heap_size;
+    heap_last_454968 = (MemBlock *)((char *)heap_end_45495c - 16);
+    mem_blocks->next = heap_last_454968;
+    mem_blocks->prev = 0;
+    mem_blocks->size = (char *)heap_last_454968 - (char *)mem_blocks - sizeof(MemBlock);
+    mem_blocks->tag = 0;
+    heap_last_454968->next = 0;
+    heap_last_454968->prev = mem_blocks;
+    heap_last_454968->size = 0;
+    heap_last_454968->tag = 0x7f;
+    memset(pool_454970, 0, 0x1840);
+    ReleaseMutex(heap_mutex_4561b0);
+}
+
+extern int galaxy_434c70(File *, int);  /* 0x434c70 */
+
+/* 0x4250f0: load a music file (.am unless the name has an extension) */
+char music_open(const char *name)
+{
+    char path[260];
+    char *ext;
+    File *f;
+    int err;
+
+    if (!byte_44c618)
+        return 0;
+    galaxy_435100();
+    strcpy(path, name);
+    ext = strrchr(path, '.');
+    if (ext <= strrchr(path, '\\'))
+        strcat(path, ".am");
+    f = fn_42ab10(path);
+    if (!f)
+        return 0;
+    galaxy_435240(music_fread, music_fseek, music_ftell, music_fwrite);
+    err = galaxy_434c70(f, 4);
+    if (err)
+        error_dialog("Could not load music - %s", galaxy_err_str_4255b0(err));
+    file_close(f);
+    return 1;
+}
+
+#pragma pack(push, 1)
+typedef struct AnimTile {               /* 0x89 bytes, at 0x4a32b4 */
+    unsigned char fps;                  /* 0x00 */
+    unsigned char count;                /* 0x01 */
+    unsigned short *frames;             /* 0x02: tile numbers */
+    char pad_06[0x89 - 6];
+} AnimTile;
+#pragma pack(pop)
+
+#pragma pack(push, 1)
+typedef struct LvlHdr {                 /* the level header from 0x49f44b on */
+    unsigned short anim_count;          /* 0x0000: 0x49f44b */
+    char pad_0002[0x2260 - 2];
+    unsigned short anim_first;          /* 0x2260: 0x4a16ab: tile number of the first animated tile */
+    char pad_2262[0x3662 - 0x2262];
+    unsigned char tile_type[1024];      /* 0x3662: 0x4a2aad */
+    char pad_3a62[0x3e69 - 0x3a62];
+    AnimTile anim[128];                 /* 0x3e69: 0x4a32b4 */
+} LvlHdr;
+#pragma pack(pop)
+
+extern LvlHdr lvl_hdr_49f44b;           /* 0x49f44b */
+extern unsigned short anim_tile_now_470f80[]; /* 0x470f80 */
+extern void *tile_alt_4ab3e4[];         /* 0x4ab3e4 */
+extern unsigned char tile_flag_4a8be4[]; /* 0x4a8be4 */
+
+typedef struct TsetInfo {               /* 0x6c04 bytes: a tileset's first part, as in the file */
+    unsigned char pal[0x400];           /* 0x0000 */
+    unsigned int count;                 /* 0x0400: 0x4a8be0 */
+    unsigned char flag[0x400];          /* 0x0404: 0x4a8be4 */
+    unsigned char pad_0804[0x400];
+    int gfx[0x800];                     /* 0x0c04: 0x4a93e4, the second half mirrored */
+    int alt[0x800];                     /* 0x2c04: 0x4ab3e4 */
+    int mask[0x800];                    /* 0x4c04: 0x4ad3e4 */
+} TsetInfo;
+
+extern TsetInfo tset_info_4a87e0;       /* 0x4a87e0 */
+
+/* 0x414e50: point each animated tile at the frame of this moment
+ *
+ * differs: 27 rows, registers and the order of the AnimTile field loads */
+void fn_414e50(void)
+{
+    unsigned int now = fn_41fcd0();
+    unsigned int i;
+    int t = lvl_hdr_49f44b.anim_first;
+
+    for (i = 0; i < lvl_hdr_49f44b.anim_count; t++, i++) {
+        unsigned int s = lvl_hdr_49f44b.anim[i].frames[now * lvl_hdr_49f44b.anim[i].fps / 1000 % lvl_hdr_49f44b.anim[i].count];
+        anim_tile_now_470f80[i] = s;
+        lvl_hdr_49f44b.tile_type[t] = lvl_hdr_49f44b.tile_type[s];
+        tset_info_4a87e0.gfx[t] = tset_info_4a87e0.gfx[s];
+        tset_info_4a87e0.gfx[t | 0x400] = tset_info_4a87e0.gfx[s | 0x400];
+        tset_info_4a87e0.alt[t] = tset_info_4a87e0.alt[s];
+        tset_info_4a87e0.alt[t | 0x400] = tset_info_4a87e0.alt[s | 0x400];
+        tset_info_4a87e0.mask[t] = tset_info_4a87e0.mask[s];
+        tset_info_4a87e0.mask[t | 0x400] = tset_info_4a87e0.mask[s | 0x400];
+        tset_info_4a87e0.flag[t] = tset_info_4a87e0.flag[s];
+    }
+}
+
+/* 0x415710: give cache entry n a free slot, taking back those of the oldest entries when none is left
+ *
+ * differs: 6 rows: base and index swapped in one load, and two stores the other way round */
+void __fastcall fn_415710(int n)
+{
+    TileCache1c *e = &cache_tbl_452800[n];
+
+    if (cache_free_cnt_4527f4 == 0) {
+        unsigned int old = cache_tick_4527e0 - 4000;
+        unsigned char found = 0;
+        do {
+            int i;
+            for (i = 0; i < cache_cnt_4527fc; i++) {
+                if (cache_tbl_452800[i].slot_b != -1 && cache_tbl_452800[i].timestamp <= old) {
+                    found = 1;
+                    cache_free_4527e8[cache_free_cnt_4527f4].slot_b = cache_tbl_452800[i].slot_b;
+                    cache_free_4527e8[cache_free_cnt_4527f4].slot_a = cache_tbl_452800[i].slot_a;
+                    cache_tbl_452800[i].slot_a = 0;
+                    cache_tbl_452800[i].slot_b = -1;
+                    cache_free_cnt_4527f4++;
+                }
+            }
+            old += 750;
+        } while (!found);
+    }
+    cache_free_cnt_4527f4--;
+    e->slot_b = cache_free_4527e8[cache_free_cnt_4527f4].slot_b;
+    e->slot_a = cache_free_4527e8[cache_free_cnt_4527f4].slot_a;
+    e->timestamp = cache_tick_4527e0;
+    e->field_0c = -1;
+    e->flag_18 = 0;
+    e->field_00 = -1;
+    e->field_04 = -1;
+    fn_415840(n, 0xf);
+}
+
+/* 0x427940: lock a surface (0: the screen) and note its pixels and pitch */
+unsigned char fn_427940(void *surf)
+{
+    SurfaceWrap *s = surf;
+    DdSurfaceDesc sd;
+    void *dd;
+    int hr;
+
+    if (!s) {
+        if (dword_4db264)
+            return 0;
+        fn_427940(surfaces_454910[0]);
+        dword_4db264 = (int)((SurfaceWrap *)surfaces_454910[0])->pixels;
+        dword_4db260 = ((SurfaceWrap *)surfaces_454910[0])->pitch;
+        return 1;
+    }
+    if (s->pixels)
+        return 0;
+    if (s->kind == 5) {
+        dd = s->ddsurf;
+        memset(&sd, 0, sizeof(sd));
+        sd.dwSize = sizeof(sd);
+        hr = ((int (__stdcall **)(void *, RECT *, DdSurfaceDesc *, int, HANDLE))(*(void ***)dd))[25](dd, 0, &sd, 0x801, 0);
+        if (hr == E_INVALIDARG)
+            hr = ((int (__stdcall **)(void *, RECT *, DdSurfaceDesc *, int, HANDLE))(*(void ***)dd))[25](dd, 0, &sd, 1, 0);
+        if (hr != 0) {
+    if (!ddraw_err_silent) {
+        unsigned int i;
+        for (i = 0; i < 96; i++)
+            if (ddraw_errors[i].code == hr)
+                break;
+        if (i == 96) {
+            sprintf(ddraw_err_buf, "Unknown DirectDraw error code %08X", hr);
+            ddraw_err_str = ddraw_err_buf;
+            
+        } else {
+        ddraw_err_str = ddraw_errors[i].msg;
+        return 0;
+    } }
+    return 0;
+        }
+        s->pixels = sd.lpSurface;
+        s->pitch = sd.lPitch;
+        return 1;
+    }
+    s->pixels = s->ddsurf;
+    s->pitch = s->sw_pitch;
+    return 1;
+}
+
+extern char triple_ok_44a764;           /* 0x44a764 */
+extern unsigned char byte_45488e;       /* 0x45488e */
+
+
+/* 0x42a620: free a heap block and take the best fit again, moving the bytes and zeroing what is new */
+void *mem_realloc(void *p, unsigned int size)
+{
+    MemBlock *b = mem_blocks;
+    MemBlock *best = 0;
+    unsigned int best_size = 0xffffffff;
+    MemBlock *old = (MemBlock *)p - 1;
+    unsigned int n = (size + 7) & ~7;
+    unsigned int old_size;
+    unsigned char grow;
+
+    if (!p)
+        error_dialog("memReAlloc() can't resize NULL memory block");
+    old_size = old->size;
+    if (old_size == size)
+        return p;
+    grow = old_size < size;
+    WaitForSingleObject(heap_mutex_4561b0, INFINITE);
+    mem_free_tagged(1, p, 0);
+    while (b) {
+        if (b->tag == 0 && b->size >= n && b->size < best_size) {
+            best_size = b->size;
+            best = b;
+        }
+        b = b->next;
+    }
+    if (best) {
+        best->tag = 1;
+        best->size = size;
+        if ((char *)best->next - (char *)best - n - sizeof(MemBlock) >= 0x18) {
+            MemBlock *r = (MemBlock *)((char *)best + n + sizeof(MemBlock));
+            r->next = best->next;
+            r->prev = best;
+            best->next->prev = r;
+            r->tag = 0;
+            r->size = (char *)best->next - (char *)r - sizeof(MemBlock);
+            best->next = r;
+        }
+        if (old != best) {
+            if (grow) {
+                fnptr_44b860(best + 1, old + 1, old_size);
+                memset((char *)(best + 1) + old_size, 0, size - old_size);
+            } else {
+                fnptr_44b860(best + 1, old + 1, size);
+            }
+        } else if (grow) {
+            memset((char *)(best + 1) + old_size, 0, size - old_size);
+        }
+        ReleaseMutex(heap_mutex_4561b0);
+        return best + 1;
+    }
+    ReleaseMutex(heap_mutex_4561b0);
+    error_dialog("Amnesia Error: Out of memory");
+    return 0;
+}
+
+/* 0x40b6b0: object n is a platform w pixels wide, h above its place: player 0 stands on it (standing_on) or steps off */
+void object_platform(int n, int w, int h, int a)
+{
+    Object *o = &objects[n];
+    int dx, dy;
+
+    if (players[0].field_10c == 0) {
+        dx = (players[0].x - o->x) / 65536;
+        dy = (players[0].y - o->y) / 65536;
+        if (players[0].standing_on == n) {
+            if (dx > -(w / 2) && dx < w / 2 && dy > -4 - h && dy < 0) {
+                players[0].field_170 = -h << 16;
+                players[0].field_174 = 0;
+                players[0].field_178 = 0;
+            } else {
+                players[0].standing_on = 0;
+                players[0].field_164 = 0;
+                players[0].field_174 = 0;
+                players[0].field_178 = 0;
+            }
+        } else if (dx > -(w / 2) && dx < w / 2 && dy > -4 - h && dy < 4 - h && players[0].yspeed > o->vy - 0x10000) {
+            players[0].field_170 = -h << 16;
+            players[0].field_16c = players[0].x - o->x;
+            players[0].field_164 = a;
+            players[0].standing_on = n;
+            players[0].field_174 = 0;
+            players[0].field_178 = 0;
+        }
+    }
+}
+
+#pragma pack(push, 1)
+typedef struct TgaHdr {                 /* 0x12 bytes */
+    unsigned char id_len;
+    unsigned char map_type;
+    unsigned char type;                 /* 0x02: 2 = true colour */
+    unsigned char map[5];
+    unsigned short x;
+    unsigned short y;
+    unsigned short width;               /* 0x0c */
+    unsigned short height;              /* 0x0e */
+    unsigned char bpp;                  /* 0x10 */
+    unsigned char desc;
+} TgaHdr;
+#pragma pack(pop)
+
+/* 0x418ba0: write 16-bit pixels as a 24-bit Targa file */
+void fn_418ba0(char *path, void *pixels, int w, int h, int pitch)
+{
+    File *f = ((File *(*)(const char *, int))fn_42ab90)(path, 0);
+    TgaHdr hdr;
+    unsigned char *line, *p;
+    unsigned short *s;
+    int x, y;
+
+    memset(&hdr, 0, sizeof(hdr));
+    hdr.type = 2;
+    hdr.width = w;
+    hdr.height = h;
+    hdr.bpp = 24;
+    file_write(f, &hdr, sizeof(hdr));
+    line = malloc(w * 3);
+    for (y = 0; y < h; y++) {
+        s = (unsigned short *)((char *)pixels + (h - y - 1) * pitch);
+        p = line;
+        for (x = 0; x < w; x++) {
+            unsigned int c = *s++;
+            *p++ = (c >> bshift_454868) << (8 - bbits_44c894);
+            *p++ = (c >> gshift_44c89c) << (8 - gbits_44c8a0);
+            *p++ = (c >> rshift_44c8a8) << (8 - rbits_44c8ac);
+        }
+        file_write(f, line, w * 3);
+    }
+    free(line);
+    file_close(f);
+}
+
+extern BltArgs flip_blt_44cda0;         /* 0x44cda0 */
+extern int (*fnptr_453cd4)(void);       /* 0x453cd4 */
+
+static __inline void flip_note_in(void)
+{
+    flip_times_454468[flip_pos_454358] = fn_41fcd0();
+    if (++flip_pos_454358 == 256)
+        flip_pos_454358 = 0;
+}
+
+static __inline int flip_in(void)
+{
+    int hr;
+    unsigned int ok;
+    flip_note_in();
+    hr = ((int (__stdcall **)(void *, void *, int))(*(void ***)surface_454900->ddsurf))[11](surface_454900->ddsurf, 0, 1);
+    if (hr == 0) { *(unsigned char *)&ok = 1; return ok & 0xff; }
+    if (!ddraw_err_silent) {
+        unsigned int i;
+        for (i = 0; i < 96; i++)
+            if (ddraw_errors[i].code == hr)
+                break;
+        if (i == 96) {
+            sprintf(ddraw_err_buf, "Unknown DirectDraw error code %08X", hr);
+            ddraw_err_str = ddraw_err_buf;
+            *(unsigned char *)&ok = 0; return ok & 0xff;
+        }
+        ddraw_err_str = ddraw_errors[i].msg;
+        
+    }
+    *(unsigned char *)&ok = 0; return ok & 0xff;
+}
+
+static __inline SurfaceWrap *surface_get_in(int i)
+{
+    if (i == 0 && video_system == 4)
+        return surface_454900;
+    if (i >= count_44c8d6)
+        return 0;
+    return (&surface_454900)[i];
+}
+
+/* 0x428ca0: do blit b; 0: bring the back buffer to the screen, flipping when the system is 5
+ *
+ * differs: 9 rows: the game ands two results as bytes, ours as ints */
+unsigned char fn_428ca0(BltArgs *b)
+{
+    if (!b) {
+        unsigned char flip;
+        flip = video_system == 5;
+        flip_blt_44cda0.src = surfaces_454910[0];
+        flip_blt_44cda0.dst = surface_get_in(flip);
+        if (flip) {
+            int a = ((unsigned char (__fastcall *)(BltArgs *))fn_ptr_4db244)(&flip_blt_44cda0);
+            a &= flip_in();
+            return a;
+        }
+        flip_note_in();
+        b = &flip_blt_44cda0;
+    }
+    if (b->dst->ddsurf == (void *)0xdeadbeaf)
+        return ((unsigned char (__fastcall *)(BltArgs *))fnptr_453cd4)(b);
+    if (!(&val_4db240)[b->field_10])
+        return 0;
+    return ((unsigned char (__fastcall *)(BltArgs *))(&val_4db240)[b->field_10])(b);
+}
+
+/* 0x416360: spawn a type-9 particle: a < 0 upward and fast, else downward with a random frame */
+void fn_416360(int x, int y, int a)
+{
+    int idx = slots_advance();
+    Slot *s;
+
+    if (idx >= 512)
+        return;
+    s = &slots[idx];
+    s->x = x;
+    s->y = y;
+    s->field_16 = 1;
+    s->used = 9;
+    s->field_15 = 0;
+    s->field_17 = 0;
+    if (a < 0) {
+        s->vy = -(rnd() & 0x7fff) * 4;
+        s->vx = (rnd() & 0x7fff) * 4 - 0xfffc;
+    } else {
+        s->vy = (rnd() & 0x7fff) * 4;
+        s->vx = (rnd() & 0x7fff) - 0x3fff;
+        s->field_17 = rnd() & 7;
+    }
+}
+
+extern int val_4db220;                  /* 0x4db220 */
+
+
+extern LOGPALETTE log_pal_44c918;       /* 0x44c918 */
+
+/* 0x427000: set the 256 colours; the 20 system colours keep their places (system 4, or with keep = 1) */
+void fn_427000(void *colours, char keep)
+{
+    unsigned char (*pal)[4] = colours;
+    HDC dc;
+    HPALETTE old;
+    int i;
+
+    if (dword_4db264)
+        return;
+    for (i = 0; i < 256; i++) {
+        log_pal_44c918.palPalEntry[i].peRed = pal[i][0];
+        log_pal_44c918.palPalEntry[i].peGreen = pal[i][1];
+        log_pal_44c918.palPalEntry[i].peBlue = pal[i][2];
+    }
+    if (video_system == 4 || keep == 1) {
+        dc = GetDC(main_window);
+        GetSystemPaletteEntries(dc, 0, 10, dd_pal_entries_44c91c);
+        GetSystemPaletteEntries(dc, 246, 10, &dd_pal_entries_44c91c[246]);
+        ReleaseDC(main_window, dc);
+    }
+    if (video_system == 4) {
+        dc = GetDC(main_window);
+        SetSystemPaletteUse(dc, SYSPAL_NOSTATIC);
+        SetSystemPaletteUse(dc, SYSPAL_STATIC);
+        ReleaseDC(main_window, dc);
+        for (i = 0; i < 256; i++)
+            dd_pal_entries_44c91c[i].peFlags = i < 10 || i > 245 ? 0 : PC_NOCOLLAPSE;
+        if (video_system == 4) {
+            RGBQUAD rgb[256];
+            SelectPalette(gdi_dc_45494c, 0, TRUE);
+            if (gdi_pal_454948)
+                DeleteObject(gdi_pal_454948);
+            gdi_pal_454948 = CreatePalette(&log_pal_44c918);
+            old = SelectPalette(gdi_dc_45494c, gdi_pal_454948, FALSE);
+            RealizePalette(gdi_dc_45494c);
+            SelectPalette(gdi_dc_45494c, old, TRUE);
+            for (i = 0; (unsigned int)i < 256; i++) {
+                rgb[i].rgbRed = dd_pal_entries_44c91c[i].peRed;
+                rgb[i].rgbGreen = dd_pal_entries_44c91c[i].peGreen;
+                rgb[i].rgbBlue = dd_pal_entries_44c91c[i].peBlue;
+                rgb[i].rgbReserved = 0;
+            }
+            SetDIBColorTable(gdi_dc_45494c, 0, 256, rgb);
+        }
+    } else if (video_system == 5) {
+        fn_4294d0();
+    }
+}
+
+#pragma pack(push, 1)
+typedef struct TsetHdr {                /* 0x52 bytes */
+    char magic[8];                      /* 0x00 */
+    char pad_08[0x2a - 8];
+    int file_len;                       /* 0x2a */
+    int crc;                            /* 0x2e: of the rest */
+    int info_comp;                      /* 0x32 */
+    int info_len;                       /* 0x36 */
+    int gfx_comp;                       /* 0x3a */
+    int gfx_len;                        /* 0x3e */
+    int alt_comp;                       /* 0x42 */
+    int alt_len;                        /* 0x46 */
+    int mask_comp;                      /* 0x4a */
+    int mask_len;                       /* 0x4e */
+} TsetHdr;
+#pragma pack(pop)
+
+extern char tset_magic_44ae0c[8];       /* 0x44ae0c */
+
+/* 0x4104c0: load a tileset of len bytes: palette, tile pictures, masks; 0 or an error */
+int fn_4104c0(File *f, int len)
+{
+    int *gfx = tset_info_4a87e0.gfx;
+    int *alt = tset_info_4a87e0.alt;
+    int *mask = tset_info_4a87e0.mask;
+    TsetHdr hdr;
+    unsigned int i;
+    int gfx_buf, alt_buf, mask_buf, err;
+
+    file_read(f, &hdr, sizeof(hdr));
+    if (memcmp(hdr.magic, tset_magic_44ae0c, 8) != 0)
+        return -3;
+    if (hdr.file_len != len)
+        return -5;
+    if (hdr.crc != fn_410170(f, len - sizeof(hdr)))
+        return -6;
+    err = fn_410200(f, &tset_info_4a87e0, 0x6c04, hdr.info_comp);
+    if (err)
+        return err;
+    gfx_buf = ((int)fn_42a830(0, hdr.gfx_len + 32) + 31) & ~31;
+    alt_buf = ((int)fn_42a830(0, hdr.alt_len + 32) + 31) & ~31;
+    mask_buf = ((int)fn_42a830(0, hdr.mask_len + 32) + 31) & ~31;
+    err = fn_410200(f, (void *)gfx_buf, hdr.gfx_len, hdr.gfx_comp);
+    if (err)
+        return err;
+    err = fn_410200(f, (void *)alt_buf, hdr.alt_len, hdr.alt_comp);
+    if (err)
+        return err;
+    err = fn_410200(f, (void *)mask_buf, hdr.mask_len, hdr.mask_comp);
+    if (err)
+        return err;
+    fnptr_44b860(pal_4d7900, tset_info_4a87e0.pal, 0x400);
+    for (i = 0; i < tset_info_4a87e0.count; i++)
+        *gfx++ += gfx_buf;
+    for (i = 0; i < tset_info_4a87e0.count; i++)
+        *alt++ += alt_buf;
+    for (i = 0; i < 0x800; i++)
+        *mask++ += mask_buf;
+    return 0;
+}
+
+
+extern void fn_414cb0(char *, int, int, int, int, int, int); /* 0x414cb0 */
+extern void fn_411c80(int, int, char *, int); /* 0x411c80 */
+extern void fn_411b60(int, char *, int); /* 0x411b60 */
+extern void fn_411dc0(int, int, char *, int); /* 0x411dc0 */
+extern void fn_411ee0(int, int, int, int, char *, int); /* 0x411ee0 */
+extern void fn_412040(int, int, int, int, char *, int); /* 0x412040 */
+
+/* 0x411960: draw the four tiles of a layer word, clipped at the left (xclip -1), right (1), top (yclip -1) or bottom (1) */
+void fn_411960(int *word, int *masks, char *dst, int xclip, int xoff, int yclip, int yoff, int y)
+{
+    unsigned short *cell;
+    int i;
+
+    if (*word == 0)
+        return;
+    cell = &layer_words[*word * 4];
+    for (i = 0; i < 4; i++, dst += 32, cell++, masks++) {
+        if (yclip != 0 && y >= vp_w_471080)
+            return;
+        if (yclip != 0 && y <= -32) {
+            yoff -= 32;
+            y += 32;
+            continue;
+        }
+        {
+            int mask = *masks;
+            if (mask) {
+                int tile = *cell;
+                if (tile) {
+                    if (tile_type_4a2aad[tile & 0x3ff] == 1 && byte_452748 == 0) {
+                        fn_414cb0(dst, xclip, xoff, yclip, yoff, y, tile);
+                    } else if (yclip == 0 || (yclip == -1 && yoff <= 0) || (yclip == 1 && yoff >= 32)) {
+                        if (xclip == -1)
+                            fn_411c80(xoff, tile, dst, mask);
+                        else if (xclip == 0)
+                            fn_411b60(tile, dst, mask);
+                        else if (xclip == 1)
+                            fn_411dc0(xoff, tile, dst, mask);
+                    } else if (yclip == -1) {
+                        if (xclip == -1)
+                            fn_411ee0(xoff, 32 - xoff, yoff, tile, dst, mask);
+                        else if (xclip == 0)
+                            fn_411ee0(0, 32, yoff, tile, dst, mask);
+                        else if (xclip == 1)
+                            fn_411ee0(0, xoff, yoff, tile, dst, mask);
+                    } else if (yclip == 1) {
+                        if (xclip == -1)
+                            fn_412040(xoff, 32 - xoff, yoff, tile, dst, mask);
+                        else if (xclip == 0)
+                            fn_412040(0, 32, yoff, tile, dst, mask);
+                        else if (xclip == 1)
+                            fn_412040(0, xoff, yoff, tile, dst, mask);
+                    }
+                }
+            }
+        }
+        if (yclip != 0) {
+            yoff -= 32;
+            y += 32;
+        }
+    }
+}
+
+/* 0x40dec0: queue object n's frame for drawing on layer 3 when it is on the screen */
+void object_draw(int n)
+{
+    Object *o;
+    Frame *f;
+    int sx, sy;
+    long w, h;
+    int frame;
+
+    if (dword_4d8388)
+        return;
+    o = &objects[n];
+    frame = o->frame;
+    if (frame <= 0 || frame >= 5000)
+        return;
+    f = &frames_481f80[frame];
+    if (!f->data)
+        return;
+    h = f->height;
+    w = f->width;
+    table_452218[3] = 1;
+    sx = o->x / 65536 - players[0].view_x / 65536;
+    sy = f->field_0a + (o->y / 65536 - players[0].view_y / 65536);
+    if (o->direction < 0) {
+        sx -= f->pad_08;
+        if (sx - w >= screen_width || sy >= screen_height || sx <= 0 || (int)(h + sy) < 0)
+            return;
+    } else {
+        sx += f->pad_08;
+        if (sx >= screen_width || sy >= screen_height || (int)(w + sx) < 0 || (int)(h + sy) < 0)
+            return;
+    }
+    if (table_452218_count < 256) {
+        DrawEnt *e = &draw_ents_4b0120[table_452218_count++];
+        e->x = sx;
+        e->y = sy;
+        e->layer = 3;
+        e->field_0b = o->direction;
+        e->frame = frame;
+        e->field_0f = 0;
+        if (o->field_46) {
+            e->field_0a = 15;
+            e->field_0c = 5;
+        } else if (((unsigned char *)f->data)[1] & 0x80) {
+            e->field_0c = 1;
+        } else {
+            e->field_0c = 0;
+        }
+    }
+}
+
+/* 0x40edf0: set video mode m, with two buffers or, if the card has the memory, three; no change when it is set already */
+char video_try_mode(VideoMode *vm)
+{
+    VideoMode38 *m = (VideoMode38 *)vm;
+    unsigned int mem[4];
+    int ok;
+    unsigned int caps;
+
+    fn_415c50();
+    if (m->kind == 5 || m->kind == 2) {
+        m->flag_1d = 1;
+    } else {
+        m->flag_1d = 0;
+        m->flag_1f = 0;
+        m->flag_1e = 0;
+    }
+    if (screen_width == m->width && screen_height == m->height && dword_4db224 == m->bpp && byte_45488c == m->kind
+        && byte_45488d == m->flag_1d && byte_45488e == m->flag_1e) {
+        ok = 1;
+    } else if (m->flag_1d == 1) {
+        m->flag_1e = 2;
+        m->flag_1f = 1;
+        if (triple_ok_44a764 && fn_429800(mem)
+            && ((unsigned int)(m->bpp * m->height * m->width * 3) >> 2 & ~1) < (mem[0] & ~1))
+            m->flag_1e = 3;
+        if (!fn_427240(vm)) {
+            log_printf("Could not set Mode!");
+            ok = 0;
+        } else {
+            ok = 1;
+        }
+    } else {
+        m->flag_1e = 0;
+        ok = fn_427240(vm);
+    }
+    caps = fn_4267f0(5);
+    byte_45274c = 1;
+    if ((caps & 2) || !(caps & 1) || !(caps & 8))
+        byte_45274c = 0;
+    if (!flag_452210)
+        fn_40e8f0();
+    return ok;
+}
+
+extern int save_w_4dac40;               /* 0x4dac40 */
+extern int save_h_4dabb0;               /* 0x4dabb0 */
+extern int save_pixels_4c1400;          /* 0x4c1400 */
+extern int vp_bytes_4c5428;             /* 0x4c5428 */
+extern int vp_end_4b12e0;               /* 0x4b12e0 */
+extern void __fastcall fn_414b80(int, int, int, RECT *); /* 0x414b80 */
+extern void fn_40beb0(int);             /* 0x40beb0 */
+
+/* 0x401650: draw player n's view into the screen: layers, sprites, then what lies over them */
+void fn_401650(int n)
+{
+    Player *p = &players[n];
+    RECT r;
+
+    save_w_4dac40 = screen_width;
+    save_h_4dabb0 = screen_height;
+    save_pixels_4c1400 = dword_4db264;
+    fn_4195d0(dword_4db224);
+    r.left = p->vp_x0;
+    r.top = p->vp_y0;
+    r.right = r.left + vp_w_4b0104;
+    r.bottom = r.top + vp_h_4b0100;
+    if (dword_4d7d00) {
+        p->vp_x = p->vp_x0 + dword_4d7d00 / 2;
+        p->vp_y = p->vp_y0 + dword_4d7d00 / 4;
+        screen_width = vp_w_4b0104 - dword_4d7d00;
+        screen_height = (vp_h_4b0100 - dword_4d7d00 / 2) & ~1;
+        dword_4db264 += dword_4db260 * p->vp_y + p->vp_x;
+        vp_bytes_4c5428 = (screen_height - 1) * dword_4db260 + screen_width;
+        vp_end_4b12e0 = vp_bytes_4c5428 + dword_4db264 - 1;
+    } else {
+        p->vp_x = p->vp_x0;
+        p->vp_y = p->vp_y0;
+        screen_width = vp_w_4b0104;
+        screen_height = vp_h_4b0100;
+        dword_4db264 += dword_4db260 * p->vp_y + p->vp_x;
+        vp_bytes_4c5428 = (screen_height - 1) * dword_4db260 + screen_width;
+        vp_end_4b12e0 = vp_bytes_4c5428 + dword_4db264 - 1;
+    }
+    if (dword_4d8308 < 0x8000 && p->field_1c0 < 70) {
+        dword_4db264 += (p->vp_x << val_4db220) - p->vp_x;
+        fn_414b80(n, p->view_x, p->view_y, &r);
+        fn_411450(n, &r);
+        fn_40beb0(n);
+        if (p->field_1a4)
+            nothing_401560(n);
+    }
+    dword_4db264 = save_pixels_4c1400;
+    screen_height = save_h_4dabb0;
+    screen_width = save_w_4dac40;
+}
+
+typedef struct QuadVert {
+    int x, y;                           /* screen, 8 bits of fraction */
+    int u, v;                           /* picture, 16.16 */
+} QuadVert;
+
+typedef struct Quad {                   /* 0x50 bytes */
+    int dx;                             /* 0x00 */
+    int dy;                             /* 0x04 */
+    int colour;                         /* 0x08 */
+    void *data;                         /* 0x0c */
+    QuadVert v[4];                      /* 0x10 */
+} Quad;
+
+extern void fn_418230(Quad *);          /* 0x418230 */
+extern void fn_417cc0(Quad *);          /* 0x417cc0 */
+
+/* 0x4187f0: draw queued sprite n turned by field_0b / 256 of a circle and scaled by field_0a / 64
+ *
+ * differs: 186 rows: a first draft, the corner products are ordered differently */
+void fn_4187f0(int n)
+{
+    DrawEnt *e = &draw_ents_4b0120[n];
+    Frame *f = &frames_481f80[e->frame];
+    int s = sine[((signed char)e->field_0b * 4) & 0x3ff];
+    int c = sine[((signed char)e->field_0b * 4 + 0x100) & 0x3ff];
+    int ex = e->x;
+    int ey = e->y;
+    int w = f->width;
+    int h = f->height;
+    int x0 = f->pad_08;
+    int y0 = f->field_0a;
+    int scale = e->field_0a * 1024 / 256;
+    int x1, y1;
+    Quad q;
+
+    w--;
+    h--;
+    q.dx = scale * c / 256;
+    q.dy = scale * s / 256;
+    c = (c << 8) / scale;
+    s = (s << 8) / scale;
+    x1 = x0 + w;
+    y1 = y0 + h;
+    q.v[0].x = ex + s * y0 + c * x0;
+    q.v[0].y = ey - s * x0 + c * y0;
+    q.v[0].u = 0;
+    q.v[0].v = 0;
+    q.v[1].x = ex + s * y0 + c * x1;
+    q.v[1].y = ey - s * x1 + c * y0;
+    q.v[1].u = w << 16;
+    q.v[1].v = 0;
+    q.v[2].x = ex + s * y1 + c * x1;
+    q.v[2].y = ey - s * x1 + c * y1;
+    q.v[2].u = w << 16;
+    q.v[2].v = h << 16;
+    q.v[3].x = ex + s * y1 + c * x0;
+    q.v[3].y = ey - s * x0 + c * y1;
+    q.v[3].u = 0;
+    q.v[3].v = h << 16;
+    q.data = f->data;
+    if (((unsigned char *)e)[0xd] & 1) {
+        q.colour = 15;
+        fn_418230(&q);
+    } else {
+        fn_417cc0(&q);
+    }
+}
+
+extern char busy_453bf4;                /* 0x453bf4 */
+extern char lost_453ba4;                /* 0x453ba4 */
+extern char lost_453ba8;                /* 0x453ba8 */
+extern char in_error_453b70;            /* 0x453b70 */
+
+static __inline unsigned int timer_now_in(void)
+{
+    unsigned int now;
+
+    if (timer_qpc_ok) {
+        LARGE_INTEGER cnt;
+        QueryPerformanceCounter(&cnt);
+        __asm {
+            mov edx, cnt.HighPart
+            mov eax, cnt.LowPart
+            div timer_freq_452e74
+            mov cnt.LowPart, eax
+        }
+        now = cnt.LowPart;
+    } else {
+        now = timeGetTime();
+    }
+    return now - timer_base_4539d0;
+}
+
+/* 0x420420: idle work: sound, the periodic callback, window messages, lost surfaces */
+void fn_420420(void)
+{
+    MSG msg;
+
+    if (busy_453bf4)
+        return;
+    busy_453bf4 = 1;
+    fn_425350();
+    fn_42d050();
+    if (timer_cb_453b98) for (;;) {
+        unsigned int now = timer_now_in();
+        if (now <= timer_last_453010 + timer_period_453b9c)
+            break;
+        ((void (*)(unsigned int))timer_cb_453b98)(timer_last_453010);
+        if (timer_flag_453ba0) {
+            timer_last_453010 += (now - timer_last_453010) / timer_period_453b9c * timer_period_453b9c;
+            break;
+        }
+        timer_last_453010 += timer_period_453b9c;
+    }
+    while (PeekMessageA(&msg, 0, 0, 0, PM_REMOVE)) {
+        TranslateMessage(&msg);
+        DispatchMessageA(&msg);
+    }
+    if (lost_453ba8)
+        fn_4285f0();
+    else if (lost_453ba4 || fn_428e20())
+        fn_4283d0();
+    lost_453ba4 = 0;
+    lost_453ba8 = 0;
+    busy_453bf4 = 0;
+}
+
+/* 0x41ce20: get size bytes of zeroed memory from Windows; when there is none a dialog lets the user free some */
+void *mem_alloc_zero(unsigned int size)
+{
+    void *p = LocalAlloc(LPTR, size);
+    unsigned int t;
+    unsigned char full;
+
+    if (p)
+        return p;
+    log_printf("WIN: Could not allocate %u KB memory block, negotiating with user");
+    t = timer_now_in();
+    full = video_system == 5;
+    if (full)
+        fn_428650(0);
+    size = DialogBoxParamA(hinst_453b60, MAKEINTRESOURCE(0x8f), main_window, fn_41c1d0, size);
+    if (full)
+        fn_4289c0();
+    timer_pause_453b80 += timer_now_in() - t;
+    if (size) {
+        log_printf("WIN: Memory block succesfully allocated");
+        return (void *)size;
+    }
+    log_printf("WIN: Amnesia Error: Out of memory, user canceled memory request");
+    fn_41fde0();
+    return 0;
+}
+
+/* 0x41fa50: leave full screen, show an error in a dialog, and quit */
+void error_dialog(const char *fmt, ...)
+{
+    char text[0x200];
+    va_list va;
+    unsigned int t;
+
+    if (in_error_453b70)
+        return;
+    in_error_453b70 = 1;
+    va_start(va, fmt);
+    vsprintf(text, fmt, va);
+    log_printf("WIN: Application notified error: %s", text);
+    if (video_system == 5)
+        fn_427f60(0);
+    fn_42ded0();
+    ShowWindow(main_window, SW_HIDE);
+    t = timer_now_in();
+    fn_427f60(0);
+    ShowWindow(main_window, SW_HIDE);
+    DialogBoxParamA(hinst_453b60, MAKEINTRESOURCE(0x7b), 0, (DLGPROC)fn_422430, (LPARAM)text);
+    timer_pause_453b80 += timer_now_in() - t;
+    fn_41fde0();
+}
+
+/* 0x41aa50: write text in font anims[set]; x > 0x4000 centres it (0x8000 = middle of the screen), 0x10000 aligns it right;
+ * the section sign and a digit change the letter spacing
+ *
+ * differs: 65 rows: the game keeps x in ebp and s on the stack, ours the other way round */
+void fn_41aa50(int x, int y, const char *s, int set)
+{
+    int len = strlen(s);
+    int spacing = 1;
+    int g, c, w, i;
+    Frame *f;
+
+    if (x > 0x4000) {
+        w = 0;
+        for (i = 0; i < len; i++) {
+            if ((unsigned char)s[i] == 0xa7) {
+                i++;
+                spacing = '0' - (unsigned char)s[i];
+            } else {
+                c = (unsigned char)s[i] - 32;
+                if (c > 0) {
+                    f = &frames_481f80[anims[set].frames[c]];
+                    if (f->data)
+                        w += f->pad_08 + spacing + f->width - 6;
+                    else
+                        w += spacing + 7;
+                } else {
+                    w += spacing + 7;
+                }
+            }
+        }
+        if (x == 0x10000)
+            x = screen_width - w;
+        else
+            x += screen_width / 2 - w / 2 - 0x8000;
+    }
+    y -= 10;
+    i = 0;
+    spacing = 1;
+    if (s[0] == '#')
+        i = 1;
+    for (; i < len; i++) {
+        if ((unsigned char)s[i] == 0xa7) {
+            i++;
+            spacing = '0' - (unsigned char)s[i];
+        } else {
+            c = (unsigned char)s[i] - 32;
+            if (c > 0 && (f = &frames_481f80[anims[set].frames[c]])->data) {
+
+                ((void (*)(void *, int, int))fnptr_46ed90)(f->data, x + f->pad_08, f->field_0a + y);
+                x = x + f->pad_08 + (f->width + spacing) - 6;
+            } else {
+                x += spacing + 7;
+            }
+        }
+    }
+}
+
+extern char luts_todo_44ae74;           /* 0x44ae74 */
+
+extern int __cdecl compare_byte_0d(const void *, const void *); /* 0x411090 */
+
+/* 0x410e60: make the luminance tables and the candidate lists that fn_4110b0 searches */
+void fn_410e60(void)
+{
+    unsigned char t[2][64];
+    int i, c, n, a;
+    unsigned char *p = pal_4d7900[0];
+    PalCand *q;
+    int last = -1;
+
+    log_printf("MakePaletteTables");
+    *(int *)pal_4d7900[0] = 0;
+    *(int *)pal_4d7900[15] = -1;
+    *(int *)pal_4d7900[255] = -1;
+    for (i = 0; i < 256; i++, p += 4) {
+        pal_lum_4c57e0[i] = (p[0] * 19591 + p[1] * 38446 + p[2] * 7499) >> 16;
+        pal_lum6_4b1300[i] = pal_lum_4c57e0[i] >> 2;
+    }
+    memset(t[1], 0, sizeof(t[1]));
+    memset(t[0], 0xff, sizeof(t[0]));
+    memset(rgb555_lut_4790a0, 1, 0x8000);
+    for (i = 0; i < 237; i++) {
+        c = i == 0 ? 0 : i + 9;
+        pal_cand_4810a0[i].r = pal_4d7900[c][0];
+        pal_cand_4810a0[i].g = pal_4d7900[c][1];
+        pal_cand_4810a0[i].b = pal_4d7900[c][2];
+        pal_cand_4810a0[i].pad_d[0] = pal_lum6_4b1300[c];
+        pal_cand_4810a0[i].index = c;
+    }
+    qsort(pal_cand_4810a0, 237, sizeof(PalCand), compare_byte_0d);
+    for (i = 0, q = pal_cand_4810a0; i < 237; q++, i++) {
+        c = (unsigned char)q->pad_d[0];
+        while (c > last)
+            t[0][++last] = i;
+        t[1][c]++;
+    }
+    for (i = 0; i < 64; i++) {
+        n = t[1][i];
+        c = t[0][i];
+        if (n < 48) {
+            c = t[0][i] + n / 2 - 24;
+            c = c <= 0 ? 0 : c;
+            n = 48;
+        }
+        if (n + c > 237)
+            c = 237 - n;
+        lum_first_4522c0[i] = c;
+        lum_count_452600[i] = n;
+    }
+    if (luts_todo_44ae74) {
+        for (a = 0, i = 0; i < 256; i++, a += 19591)
+            lut_r_452400[i] = a >> 16;
+        for (a = 0, i = 0; i < 256; i++, a += 38446)
+            lut_g_452500[i] = a >> 16;
+        for (a = 0, i = 0; i < 256; i++, a += 7499)
+            lut_b_452300[i] = a >> 16;
+        luts_todo_44ae74 = 0;
+    }
+}
+
+/* 0x41b450: read a saved game; -1 SAVEGAME.TMP, 256 and up also the level's state; 0, or -1 when there is none */
+int fn_41b450(int slot)
+{
+    int ver = *(int *)(ver_str_449ac8 + 2);
+    char fname[40];
+    File *f;
+    int i, v;
+
+    if (slot < 0)
+        memcpy(fname, str_44afc8, 13);
+    else if (slot >= 256)
+        sprintf(fname, "SAVEGAME.%03u", slot - 256);
+    else
+        sprintf(fname, "SAVEGAME.%03u", slot);
+    f = fn_42ab10(fname);
+    if (!f)
+        return -1;
+    file_read(f, &v, 4);
+    if (v != ver) {
+        file_close(f);
+        return -1;
+    }
+    file_read(f, save_name_4d8340, 32);
+    file_read(f, lvl_name_49f453, 32);
+    file_read(f, &game_ticks, 4);
+    fn_41b1e0(f, &players[0], sizeof(Player));
+    fn_41b1e0(f, &dword_4d82e0, 0xa0);
+    if (slot >= 256 || slot < -1) {
+        file_read(f, &object_count, 4);
+        for (i = 1; i < object_count; i++) {
+            int rel;
+            file_read(f, &rel, 4);
+            if (rel) {
+                objects[i].behavior = (void (*)(int))((char *)nothing_401560 + rel);
+                file_read(f, (char *)&objects[i] + 4, sizeof(Object) - 4);
+            }
+        }
+        fn_41b1e0(f, event_map_rows[0], event_map_size_470f60);
+        fn_41b1e0(f, layer_words, dword_4a87c8);
+        fn_41b1e0(f, flags_4b11e0, 0x100);
+        fn_41b1e0(f, triggers_4d7dc0, 0x100);
+        fn_41b1e0(f, id_objects, 0x400);
+        fn_41b1e0(f, water_ids, 0x80);
+    }
+    if (file_take_flag6(f))
+        log_printf("Warning: file load error");
+    file_close(f);
+    return 0;
+}
+
+extern int mode_w_44c8bc;               /* 0x44c8bc */
+extern int mode_h_44c8c0;               /* 0x44c8c0 */
+
+static __inline int lost1_in(SurfaceWrap *s)
+{
+    return s->kind == 5 && ((int (__stdcall **)(void *))(*(void ***)s->ddsurf))[24](s->ddsurf);
+}
+
+static __inline void rest_dd_i(void *dd, char *f)
+{
+    if (((int (__stdcall **)(void *))(*(void ***)dd))[24](dd)) {
+        *f = 1;
+        ddraw_check_in(((int (__stdcall **)(void *))(*(void ***)dd))[27](dd));
+    }
+}
+
+static __inline void rest_dd_c(void *dd, char *f)
+{
+    if (((int (__stdcall **)(void *))(*(void ***)dd))[24](dd)) {
+        *f = 1;
+        ddraw_check(((int (__stdcall **)(void *))(*(void ***)dd))[27](dd));
+    }
+}
+
+/* restore DirectDraw surface x (IDirectDrawSurface IsLost, Restore) and mark it as lost */
+#define SURF_RESTORE(x, check) \
+    { \
+        SurfaceWrap *q = x; \
+        if ((x)->kind == 5) { \
+            void *dd = (x)->ddsurf; \
+            if (((int (__stdcall **)(void *))(*(void ***)dd))[24](dd)) { \
+                *(char *)&q->pad_38 = 1; \
+                check(((int (__stdcall **)(void *))(*(void ***)dd))[27](dd)); \
+            } \
+        } \
+    }
+
+/* 0x4289c0: back to full screen after 0x428650: window, mode, lost surfaces, palette, music */
+void fn_4289c0(void)
+{
+    SurfaceWrap *s;
+
+    flags_4548e0 |= 2;
+    if (video_system == 5) {
+        SetWindowLongA(main_window, GWL_EXSTYLE, 8);
+        ShowWindow(main_window, SW_RESTORE);
+    }
+    s = (SurfaceWrap *)list_4548f8;
+    if (ddraw_454934 && video_system == 5) {
+        {
+            int flags = 0x11;
+            if (!flag_4548d8)
+                flags = 0x13;
+            ddraw_check_in(((int (__stdcall **)(void *, HWND, int))(*(void ***)ddraw_454934))[20](ddraw_454934, main_window, flags));
+            ddraw_check_in(((int (__stdcall **)(void *, int, int, int, int, int))(*(void ***)ddraw_454934))[21](ddraw_454934, mode_w_44c8bc, mode_h_44c8c0, dd_fmt_44c8c4.bpp, 0, 0));
+        }
+        SURF_RESTORE(surface_454900, ddraw_check_in)
+        fn_4294d0();
+        for (; s; s = s->next)
+            SURF_RESTORE(s, ddraw_check_in)
+        if ((&surface_454900)[1])
+            SURF_RESTORE((&surface_454900)[1], ddraw_check)
+        if ((&surface_454900)[2])
+            SURF_RESTORE((&surface_454900)[2], ddraw_check)
+    }
+    if (flag_4548f4)
+        music_4255b0();
+    flags_4548e0 &= ~2;
+    flag_453bd4 = 0;
+}
+
+/* 0x428e60: take the screen back when DirectDraw had lost it: mode (with set), surfaces, palette */
+void fn_428e60(char set)
+{
+    SurfaceWrap *s = (SurfaceWrap *)list_4548f8;
+
+    if (ddraw_454934 && video_system == 5) {
+        if (set) {
+            int flags = 0x11;
+            if (!flag_4548d8)
+                flags = 0x13;
+            ddraw_check_in(((int (__stdcall **)(void *, HWND, int))(*(void ***)ddraw_454934))[20](ddraw_454934, main_window, flags));
+            ddraw_check_in(((int (__stdcall **)(void *, int, int, int, int, int))(*(void ***)ddraw_454934))[21](ddraw_454934, mode_w_44c8bc, mode_h_44c8c0, dd_fmt_44c8c4.bpp, 0, 0));
+        }
+        SURF_RESTORE(surface_454900, ddraw_check_in)
+        fn_4294d0();
+        for (; s; s = s->next)
+            SURF_RESTORE(s, ddraw_check_in)
+        if ((&surface_454900)[1])
+            SURF_RESTORE((&surface_454900)[1], ddraw_check_in)
+        if ((&surface_454900)[2])
+            SURF_RESTORE((&surface_454900)[2], ddraw_check_in)
+    }
+}
+
+/* 0x428650: leave the full screen; with back, wait until the window is opened again and restore it */
+void __fastcall fn_428650(unsigned char back)
+{
+    unsigned int t0;
+    SurfaceWrap *s;
+
+    flags_4548e0 |= 1;
+    t0 = fn_41fcd0();
+    flag_453bd4 = 1;
+    if (ddraw_454934 && video_system == 5) {
+        ShowWindow(main_window, SW_HIDE);
+        SetWindowLongA(main_window, GWL_EXSTYLE, 0x300);
+        ddraw_check_in(((int (__stdcall **)(void *, HWND, int))(*(void ***)ddraw_454934))[20](ddraw_454934, main_window, 8));
+        ((int (__stdcall **)(void *))(*(void ***)ddraw_454934))[10](ddraw_454934);
+    }
+    ShowWindow(main_window, SW_SHOWMINIMIZED);
+    flags_4548e0 &= ~1;
+    flag_4548f4 = flag_45ce9b;
+    if (flag_4548f4)
+        galaxy_436110();
+    if (back) {
+        fn_420bc0(0x112, 0xf120, 0xfff0, 0, 0, 1);
+        flags_4548e0 |= 2;
+        if (video_system == 5) {
+            SetWindowLongA(main_window, GWL_EXSTYLE, 8);
+            ShowWindow(main_window, SW_RESTORE);
+        }
+        s = (SurfaceWrap *)list_4548f8;
+        if (ddraw_454934 && video_system == 5) {
+            {
+                int flags = 0x11;
+                if (!flag_4548d8)
+                    flags = 0x13;
+                ddraw_check_in(((int (__stdcall **)(void *, HWND, int))(*(void ***)ddraw_454934))[20](ddraw_454934, main_window, flags));
+                ddraw_check_in(((int (__stdcall **)(void *, int, int, int, int, int))(*(void ***)ddraw_454934))[21](ddraw_454934, mode_w_44c8bc, mode_h_44c8c0, dd_fmt_44c8c4.bpp, 0, 0));
+            }
+            SURF_RESTORE(surface_454900, ddraw_check)
+            fn_4294d0();
+            for (; s; s = s->next)
+                SURF_RESTORE(s, ddraw_check)
+            if ((&surface_454900)[1])
+                SURF_RESTORE((&surface_454900)[1], ddraw_check)
+            if ((&surface_454900)[2])
+                SURF_RESTORE((&surface_454900)[2], ddraw_check)
+        }
+        if (flag_4548f4)
+            music_4255b0();
+        flags_4548e0 &= ~2;
+        flag_453bd4 = 0;
+    }
+    timer_pause_453b80 += fn_41fcd0() - t0;
 }

@@ -128,7 +128,11 @@ VC5's code for a function depends on what came before it in the same file
    `tools/vc5/cart.py [--apply] SPEC.py`: it tries every combination, packed
    as renamed copies into a few compiles (1,000 spellings in about ten
    seconds). Its files are cut down, so a score of 0 there can still be a
-   near miss in the full file (0x426560): only check.sh counts.
+   near miss in the full file (0x426560): only check.sh counts. `FULL=1`
+   keeps the other functions whole; `tools/vc5/fullcart.py` builds the
+   unchanged file once per spelling and names the matches each one loses.
+   A function that stays a few rows off can match at another place in the
+   file (0x426560, 0x42a620, 0x40dec0, 0x40edf0): moving it is cheap to try.
 6. **Write down what you learned.** A near miss keeps a `differs:` note in
    its comment in `src/battery.c` with the causes and the spellings tried,
    and its `src/nearmiss.txt` line the count and the status. A

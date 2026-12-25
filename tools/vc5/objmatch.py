@@ -250,12 +250,23 @@ def padded_starts(exe):
 
 
 def table_start(code, mask, rels):
-    """offset of the first switch table: two DIR32 fields 4 bytes apart"""
+    """offset of the first switch table: two DIR32 fields 4 bytes apart that are not the
+    address and the value of one instruction (mov [global], offset other)"""
+    from capstone import Cs, CS_ARCH_X86, CS_MODE_32
     offs = sorted(off for off, _n, typ in rels if typ != IMAGE_REL_I386_REL32)
-    for x, y in zip(offs, offs[1:]):
-        if y == x + 4:
-            return x
-    return None
+    pairs = [x for x, y in zip(offs, offs[1:]) if y == x + 4]
+    if not pairs:
+        return None
+    cs = Cs(CS_ARCH_X86, CS_MODE_32)
+    cs.skipdata = True
+    for ins in cs.disasm(bytes(code), 0):
+        if pairs[0] <= ins.address:
+            return pairs[0]
+        if pairs[0] + 8 <= ins.address + ins.size:
+            pairs.pop(0)
+        if not pairs:
+            return None
+    return pairs[0]
 
 
 def table_start_game(code, va):
