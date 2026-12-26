@@ -26,7 +26,7 @@ keep a session diary here.
   0x404f22..0x404f42 fixed, resolving QUESTIONS 7), `obj_406f10` 0x406f10,
   `obj_404250` 0x404250 (2573 bytes), `obj_401f50` 0x401f50 (2529 bytes),
   and `video_driver_name` 0x426fb0.
-  30 near misses remain (`src/nearmiss.txt`; the open ones have 2-103 rows). The older 7:
+  30 near misses remain (`src/nearmiss.txt`; the open ones have 2-109 rows). The older 7:
   `obj_405890` 0x405890 (6 rows, registers), `obj_402db0` 0x402db0 (7 rows,
   two registers swapped), `event_param` 0x408950 (9 rows, registers),
   `obj_403580` 0x403580 (21 rows, registers), `obj_406890` 0x406890 (22 rows,
