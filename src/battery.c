@@ -16447,20 +16447,21 @@ extern char num_buf_453420[];           /* 0x453420 */
 static __inline char *num_kb_in(int bytes)
 {
     char *p = num_buf_453420;
+    int k = bytes;
     unsigned int n, div = 1;
 
-    if (bytes < 0) {
+    if (k < 0) {
         *p++ = '-';
-        bytes = -bytes;
+        k = -k;
     }
-    n = (bytes + 512) >> 10;
+    n = (k + 512) >> 10;
     while (n / (div * 1000))
         div *= 1000;
     while (div) {
-        if (p > num_buf_453420 + 1)
-            sprintf(p, "%03u", n / div);
-        else
+        if (p <= num_buf_453420 + 1)
             sprintf(p, "%u", n / div);
+        else
+            sprintf(p, "%03u", n / div);
         p += strlen(p);
         n %= div;
         div /= 1000;
@@ -16471,9 +16472,13 @@ static __inline char *num_kb_in(int bytes)
     return num_buf_453420;
 }
 
-/* 0x41c1d0: dialog for a failed allocation: shows the memory of the machine and tries again on demand */
+/* 0x41c1d0: dialog for a failed allocation: shows the memory of the machine and tries again on demand
+ *
+ * differs: 5 rows: the size asked for goes to ecx, not edx, in the last sum */
 BOOL CALLBACK fn_41c1d0(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
+    RECT rc;
+
     switch (msg) {
     case WM_ACTIVATE:
         if (dlg_state_453a28.active_flag) {
@@ -16516,7 +16521,11 @@ BOOL CALLBACK fn_41c1d0(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
                 SendDlgItemMessageA(hwnd, 0x415, WM_SETTEXT, 0, (LPARAM)num_kb_in(ms.dwTotalPageFile));
                 SendDlgItemMessageA(hwnd, 0x418, WM_SETTEXT, 0, (LPARAM)num_kb_in(ms.dwAvailPageFile));
                 SendDlgItemMessageA(hwnd, 0x41a, WM_SETTEXT, 0, (LPARAM)num_kb_in(ms.dwAvailPhys + ms.dwAvailPageFile));
-                SendDlgItemMessageA(hwnd, 0x41c, WM_SETTEXT, 0, (LPARAM)num_kb_in(ms.dwAvailPhys + ms.dwAvailPageFile - mem_need_452e7c));
+                {
+                    int k = mem_need_452e7c;
+
+                SendDlgItemMessageA(hwnd, 0x41c, WM_SETTEXT, 0, (LPARAM)num_kb_in(ms.dwAvailPageFile - k + ms.dwAvailPhys));
+                }
                 sprintf(text, "%u%%", ms.dwMemoryLoad);
                 SendDlgItemMessageA(hwnd, 0x416, WM_SETTEXT, 0, (LPARAM)text);
                 return 0;
@@ -16551,7 +16560,6 @@ BOOL CALLBACK fn_41c1d0(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         break;
     case WM_NCPAINT:
         if (dlg_state_453a28.active_flag) {
-            RECT rc;
             GetWindowRect(hwnd, &rc);
             if (rc.right - rc.left != dlg_state_453a28.width) {
                 window_update_title(hwnd, &dlg_state_453a28);
