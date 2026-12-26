@@ -14581,10 +14581,17 @@ static __inline void blt_in(SurfaceWrap *dst, RECT *dr, SurfaceWrap *src, RECT *
         fn_428ca0(&b);
 }
 
-/* 0x415230: draw the 8 layers, back to front, from the tile cache surfaces, with the objects of each layer after it */
+/* 0x415230: draw the 8 layers, back to front, from the tile cache surfaces, with the objects of each layer after it
+ *
+ * differs: 64 rows. The locals neg, w, off and o6 are ours: they bring the registers closer (236 rows
+ * without them), what the original had there is not known */
 void __fastcall fn_415230(SurfaceWrap *s, int player)
 {
     int i, x, y;
+    int w;
+    int o6;
+    int off;
+    int neg;
 
     lock_off_452838 = dword_4db264 - (int)s->pixels;
     fn_427a80(s);
@@ -14650,11 +14657,13 @@ void __fastcall fn_415230(SurfaceWrap *s, int player)
                                 sr.bottom = e->slot_b + 32;
                                 l = x;
                                 t = y;
-                                r = l + 128;
+                                neg = l < 0;
+                                w = -128;
+                                r = l - w;
                                 bt = t + 32;
-                                if (l < 0) {
-                                    l = 0;
+                                if (neg) {
                                     sr.left = -x;
+                                    l = 0;
                                 }
                                 if (t < 0) {
                                     sr.top -= t;
@@ -14670,10 +14679,10 @@ void __fastcall fn_415230(SurfaceWrap *s, int player)
                                 }
                                 if (l < r && t < bt) {
 
-                                    dr.left = l + vp_rect_471090.left;
                                     dr.top = t + vp_rect_471090.top;
-                                    dr.right = r + vp_rect_471090.left;
                                     dr.bottom = bt + vp_rect_471090.top;
+                                    dr.left = l + vp_rect_471090.left;
+                                    dr.right = r + vp_rect_471090.left;
                                     blt_in(s, &dr, (SurfaceWrap *)e->slot_a, &sr, e->pad[1], 0);
                                 }
                             }
@@ -14683,10 +14692,12 @@ void __fastcall fn_415230(SurfaceWrap *s, int player)
             }
         }
         fn_427940(s);
-        dword_4db264 = lock_off_452838 + (int)s->pixels;
+        off = lock_off_452838;
+        dword_4db264 = (int)s->pixels + off;
         dword_4db260 = s->pitch;
         fn_40e3f0(i, player);
-        lock_off_452838 = dword_4db264 - (int)s->pixels;
+        o6 = dword_4db264;
+        lock_off_452838 = o6 - (int)s->pixels;
         fn_427a80(s);
         dword_4db264 = 0;
         dword_4db260 = 0;
