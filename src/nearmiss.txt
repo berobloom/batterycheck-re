@@ -11,8 +11,10 @@
 # as the code. The function's own `differs:` note in src/ has the details.
 
 0    0x401f50 obj_401f50             MATCH
+0    0x4029f0 obj_4029f0             MATCH
 0    0x404250 obj_404250             MATCH
 0    0x404c60 obj_water              MATCH
+0    0x405db0 obj_405db0             MATCH
 0    0x406530 obj_406530             MATCH
 0    0x406f10 obj_406f10             MATCH
 0    0x4091c0 fn_4091c0              MATCH
@@ -32,13 +34,12 @@
 0    0x427940 fn_427940              MATCH
 0    0x427e30 fn_427e30              MATCH
 0    0x428ca0 fn_428ca0              MATCH
-5    0x41c1d0 dlg_memory_proc
-6    0x4029f0 obj_4029f0             SKIP: operand order of two lea only; placed after obj_403e40 (6 -> 2, placesweep); 5 spellings there, 13 at the end, casts, a local, a ternary, the declaration count tried
-6    0x405890 obj_405890             SKIP: registers only (imul's dst and the view_x/view_y load homes swapped); placesweep cannot move it (externs); operand order of the multiply, product-first and the rnd result in a local tried (2026-12-08), none moves imul's dst
+4    0x405890 obj_405890             SKIP: registers only (imul's dst and the view_x/view_y load homes swapped); placesweep cannot move it (externs); operand order of the multiply, product-first and the rnd result in a local tried (2026-12-08), none moves imul's dst
 6    0x4106a0 fn_4106a0
 6    0x415cb0 tile_draw_quarter
 6    0x429c40 fn_429c40
 7    0x402db0 obj_402db0             SKIP: x/y0 home registers swapped (edi/ebp); declaration order, reusing tx/ty, a ternary, split assignment, the declaration count (declsweep) tried
+7    0x41c1d0 dlg_memory_proc
 8    0x40da00 persp_shade_build
 9    0x408950 event_param            SKIP: registers only (m and m >> 1 homes swapped, bits negated in place); declaration order, types, three shift spellings and six more tried
 9    0x42a230 mem_init
@@ -58,13 +59,12 @@
 27   0x405310 obj_405310
 30   0x4150c0 fn_4150c0
 41   0x40f570 fn_40f570
-48   0x4110b0 fn_4110b0
+51   0x4110b0 fn_4110b0
 60   0x409f00 player_input_anim
 63   0x418230 fn_418230
 65   0x41aa50 fn_41aa50
 66   0x411180 fn_411180
 104  0x41ad70 fn_41ad70
-105  0x405db0 obj_405db0             SKIP: counter + field_5c through ebp, not eax; both orders, casts, statements, 20 positions (placed after obj_404fd0: 105/9 -> 5), the declaration count tried
 117  0x401000 fn_401000
 161  0x40b800 fn_40b800
 185  0x416fa0 fn_416fa0

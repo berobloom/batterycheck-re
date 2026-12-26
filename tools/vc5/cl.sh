@@ -23,4 +23,10 @@ case "${1:-}" in
     --lib) TOOL=LIB.EXE; shift ;;
     --dumpbin) TOOL=DUMPBIN.EXE; shift ;;
 esac
-wine "$W\\BIN\\$TOOL" "$@" 2>&1 | tr -d '\r'
+# a file, not a pipe: the first wine of a prefix leaves helpers behind that keep a pipe open for minutes
+OUT=$(mktemp) || exit 1
+trap 'rm -f "$OUT"' EXIT
+wine "$W\\BIN\\$TOOL" "$@" > "$OUT" 2>&1 < /dev/null
+RC=$?
+tr -d '\r' < "$OUT"
+exit $RC

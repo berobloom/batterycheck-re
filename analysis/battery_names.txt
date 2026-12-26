@@ -1004,6 +1004,7 @@
 0x4d8338 val_4d8338                   # SPECULATIVE: 1 at level load (0x4106a0)
 0x4db250 val_4db250                   # SPECULATIVE: used by 0x429c40
 0x416ce0 fn_416ce0                    # CONFIRMED: what a projectile slot hits: object index, -1 player, 0 nothing; matched in src/battery.c
+0x412cd0 fn_412cd0                    # SPECULATIVE: hand-written MMX code by its listing, role unknown
 0x41b680 fn_41b680                    # STRONGLY SUPPORTED: (picture, buffer) unpacks a picture (0x416850)
 0x46ec80 spans_46ec80                 # STRONGLY SUPPORTED: 32 (x, width) pairs for the slanted top of the water box (0x41ad70)
 0x425fa0 fn_425fa0                    # STRONGLY SUPPORTED: detects DirectDraw and Direct3D (its log texts) and lists the video modes; near miss in src/battery.c

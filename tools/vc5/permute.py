@@ -11,7 +11,8 @@ to make K=16 copies, compiles them in a file with everything that stands before 
 touches what the other writes, brackets come from the parser (cparse.py).
 
 State is in .work/permute/ADDR/: best.c (the function's text), log.txt, and MATCH once a
-spelling gives the game's bytes. Nothing in src/ is written: apply with --apply ADDR...,
+spelling gives the game's bytes. ADDR+N searches with N declarations added at the top of the
+file (see MATCHING.md on symbol numbers), in .work/permute/ADDR+N/. Nothing in src/ is written: apply with --apply ADDR...,
 then read the diff and run src/check.sh.
 """
 import copy, difflib, os, random, re, shutil, subprocess, sys, time
@@ -940,12 +941,18 @@ def size_of(va, most):
     return min(SIZES[va], most)
 
 
+def shift(pre, n):
+    """n declarations at the top: they move the numbers of all later symbols, which VC5's operand order follows"""
+    at = pre.index('\nextern ') + 1
+    return pre[:at] + ''.join(f'extern int zz_{k};\n' for k in range(n)) + pre[at:]
+
+
 # ---- the search
 class Search:
     def __init__(self, a, src):
-        self.a = a
-        i, j = span(src, a)
-        self.pre, self.src0 = src[:i], src[i:j]
+        self.a, _, n = a.partition('+')
+        i, j = span(src, self.a)
+        self.pre, self.src0 = shift(src[:i], int(n or 0)), src[i:j]
         self.T = Types(src + (R / 'src' / 'battery.h').read_text())
         self.d = OUT / a
         self.d.mkdir(parents=True, exist_ok=True)
@@ -972,8 +979,13 @@ class Search:
     def show(self, root):
         return ''.join(st(s) for s in root[1])
 
-    def build(self, bodies):
+    def place(self, body):
+        """the score with the function's own name at its own place"""
+        return self.build([body], True)[0]
+
+    def build(self, bodies, real=False):
         """scores of the bodies; None for one that does not compile"""
+        call = lambda k: self.name if real else f'{self.name}_v{k}'
         res = [None] * len(bodies)
         live = list(range(len(bodies)))
         hd = self.head[self.head.index('*/') + 3:]
@@ -982,7 +994,7 @@ class Search:
                 return res
             t, line, where = [self.pre], self.pre.count('\n') + 1, []
             for k in live:
-                x = re.sub(rf'\b{self.name}\b', f'{self.name}_v{k}', hd) + bodies[k] + '}\n\n'
+                x = re.sub(rf'\b{self.name}\b', call(k), hd) + bodies[k] + '}\n\n'
                 where.append((line, k))
                 line += x.count('\n')
                 t.append(x)
@@ -993,7 +1005,7 @@ class Search:
             if o.exists():
                 obj = objmatch.Obj(str(o))
                 for k in live:
-                    res[k] = score(obj, f'{self.name}_v{k}', int(self.a, 16), self.exe)
+                    res[k] = score(obj, call(k), int(self.a, 16), self.exe)
                 return res
             errs = [int(x) for x in re.findall(r'u\.c\((\d+)\) : (?:fatal )?error', r.stdout.decode(errors='replace'))]
             if not errs:
@@ -1017,9 +1029,14 @@ class Search:
 
     def run(self, until):
         rng = random.Random()
-        s0 = self.build([self.show(self.root)])[0]
+        s0 = self.place(self.show(self.root))
         if s0 is None:
             raise RuntimeError('the start does not compile')
+        root0 = self.parse(cparse.split(self.src0)[1])
+        b0 = self.place(self.show(root0))
+        if b0 and b0[1] <= s0[1]:  # best.c is no gain at the function's own place
+            s0, self.root = b0, root0
+            (self.d / 'best.c').write_text(self.src0)
         best = cur = (s0, self.root)
         if s0[0] == 0:
             (self.d / 'MATCH').write_text(self.text)
@@ -1044,14 +1061,14 @@ class Search:
                     break
                 continue
             res = [(s, m, d) for s, (m, d, _) in zip(self.build([b for *_, b in c]), c) if s is not None]
-            n += len(c)
+            n += len(res)  # scored, not generated: a run that cannot score must show it
             stale += 1
             if not res:
                 continue
             s, m, d = min(res, key=lambda x: (x[0][1], len(self.show(x[1])) if x[0][1] == best[0][1] else 0))
             if s[0] == 0:  # a copy further down the file: does it also match where the function stands?
                 hits = [x for x in res if x[0][0] == 0]
-                one = [(self.build([self.show(x[1])])[0], x[1], x[2]) for x in hits[:6]]
+                one = [(self.place(self.show(x[1])), x[1], x[2]) for x in hits[:6]]
                 one = [x for x in one if x[0]]
                 if one and min(x[0][1] for x in one) > 0:
                     x = hits[0]
@@ -1059,6 +1076,8 @@ class Search:
                     if len(list(self.d.glob('far*.c'))) < 8:
                         f.write_text(self.head + self.show(x[1]) + '}\n')
                     s, m, d = min(one, key=lambda x: x[0][1])
+            if s[1] < best[0][1] and s[0]:  # the score of a copy further down the file can differ from the real place's
+                s = self.place(self.show(m)) or best[0]
             if s[1] < best[0][1]:
                 best = cur = (s, m)
                 stale = 0
