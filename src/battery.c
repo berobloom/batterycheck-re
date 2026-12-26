@@ -13116,7 +13116,7 @@ unsigned char fn_427240(VideoMode *m)
 int fn_407cc0(Player *p, Object *o)
 {
     Frame *fa, *fb;
-    int hits = 0;
+    unsigned int hits = 0;
     int adir, bdir, ax, ay, bx, by, abottom, bbottom, top, bottom, y, x, w;
     unsigned int aw, ah, bw, bh, aleft, aright, bleft, bright, left, right;
     unsigned int ia, ib, ma, mb, va, vb;
