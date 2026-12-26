@@ -10974,6 +10974,9 @@ void fn_4187f0(int n)
     }
 }
 
+extern int lock_off_452838;             /* 0x452838 */
+extern int cache_miss_45282c;           /* 0x45282c */
+
 static __inline unsigned int timer_now_in(void)
 {
     unsigned int now;
@@ -14575,8 +14578,6 @@ void fn_40b800(int n, int x, int y, int w, int h, int kind)
     }
 }
 
-extern int lock_off_452838;             /* 0x452838 */
-extern int cache_miss_45282c;           /* 0x45282c */
 extern int cache_hit_452830;            /* 0x452830 */
 extern RECT tile_src_44aea0;            /* 0x44aea0 */
 

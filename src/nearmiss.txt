@@ -22,6 +22,7 @@
 0    0x40af90 fn_40af90              MATCH
 0    0x40e080 sprite_draw            MATCH
 0    0x40f100 fn_40f100              MATCH
+0    0x40fc80 fn_40fc80              MATCH
 0    0x414e50 fn_414e50              MATCH
 0    0x415710 fn_415710              MATCH
 0    0x415840 fn_415840              MATCH
@@ -36,7 +37,6 @@
 0    0x428ca0 fn_428ca0              MATCH
 2    0x40da00 persp_shade_build
 4    0x405890 obj_405890             SKIP: registers only (imul's dst and the view_x/view_y load homes swapped); placesweep cannot move it (externs); operand order of the multiply, product-first and the rnd result in a local tried (2026-12-08), none moves imul's dst
-5    0x40fc80 fn_40fc80              MATCH
 5    0x41c1d0 dlg_memory_proc
 6    0x4106a0 fn_4106a0
 6    0x415cb0 tile_draw_quarter
@@ -62,9 +62,9 @@
 41   0x40f570 fn_40f570
 51   0x4110b0 fn_4110b0
 60   0x409f00 player_input_anim
-65   0x41aa50 fn_41aa50
+64   0x41aa50 fn_41aa50
 66   0x411180 fn_411180
-104  0x41ad70 fn_41ad70
+106  0x41ad70 fn_41ad70
 117  0x401000 fn_401000
 140  0x4187f0 fn_4187f0
 161  0x40b800 fn_40b800
