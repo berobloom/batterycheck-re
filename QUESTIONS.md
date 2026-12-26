@@ -76,14 +76,9 @@ pointer to the finding, and leave it here so the number stays valid.
    obj_water is now a 100% MATCH (60 -> 0 rows). obj_404250 and obj_401f50
    are also 100% MATCH. Only obj_405310 (ebp vs ebx) remains.
 
-8. **Where are obj_4029f0's 2-row form and obj_405db0's 5-row form?** Commit c37b596
-   (2026-11-20, the obj_401f50 port) moved three near misses without anyone noticing:
-   obj_4029f0 2 -> 6, obj_405db0 5 -> 105, obj_406890 22 -> 28 (`git show c37b596 --
-   src/nearmiss.txt`; obj_406890 was back at 22 on 2026-11-22). The 2- and 5-row sources
-   are in `git show 6b6a515:src/battery.c`. Settle: find which declaration or position
-   change in c37b596 moved them, then declsweep and placesweep both at HEAD. CONFIRMED
-   that the old forms exist in git.
-
+8. **ANSWERED 2026-12-26: where are obj_4029f0's 2-row form and obj_405db0's 5-row form?** They
+   depend on the number of symbols declared before them, which commit c37b596 changed. Both match
+   now with that number restored (MATCHING.md, symbol numbers).
 ## Hypotheses
 
 - CONFIRMED (was LIKELY): the C was compiled with Visual C++ 5.0 SP3:

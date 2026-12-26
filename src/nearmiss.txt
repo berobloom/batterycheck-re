@@ -11,6 +11,7 @@
 # as the code. The function's own `differs:` note in src/ has the details.
 
 0    0x401f50 obj_401f50             MATCH
+0    0x4029f0 obj_4029f0             MATCH
 0    0x404250 obj_404250             MATCH
 0    0x404c60 obj_water              MATCH
 0    0x405db0 obj_405db0             MATCH
@@ -34,7 +35,6 @@
 0    0x427e30 fn_427e30              MATCH
 0    0x428ca0 fn_428ca0              MATCH
 4    0x405890 obj_405890             SKIP: registers only (imul's dst and the view_x/view_y load homes swapped); placesweep cannot move it (externs); operand order of the multiply, product-first and the rnd result in a local tried (2026-12-08), none moves imul's dst
-6    0x4029f0 obj_4029f0             SKIP: operand order of two lea only; placed after obj_403e40 (6 -> 2, placesweep); 5 spellings there, 13 at the end, casts, a local, a ternary, the declaration count tried
 6    0x4106a0 fn_4106a0
 6    0x415cb0 tile_draw_quarter
 6    0x429c40 fn_429c40
@@ -59,7 +59,7 @@
 27   0x405310 obj_405310
 30   0x4150c0 fn_4150c0
 41   0x40f570 fn_40f570
-55   0x4110b0 fn_4110b0
+51   0x4110b0 fn_4110b0
 60   0x409f00 player_input_anim
 63   0x418230 fn_418230
 65   0x41aa50 fn_41aa50

@@ -206,6 +206,15 @@ game frame: two runs of the original with wall-clock key holds already differ.
 game's function does not use (fn_4106a0, 2026-12-26: every level "damaged" in the hybrid).
 What it lists for a strength-reduced loop (an end address) is not an error.
 
+**A last row that no spelling moves can be two causes at once.** `tools/vc5/symshift.py` shows which
+near misses change with the number of symbols before them (2026-12-26: 6 of 39; the pattern has a
+period of 8 for some and wide bands of about 250 for others). For those, test spellings under the
+best shift (`permute.py 0xADDR+N`): obj_4029f0 had 6 rows for a month, 2 under a shift of 192, and
+then 0 with the counter in a local; at shift 0 the same local still left 4. After the match, move the
+function to where the count is right. A new local or declaration shifts all that follows: use an
+existing local, or move one `extern` down to its first use to balance it. CONFIRMED by the byte
+matches of obj_405db0 (one more declaration before it) and obj_4029f0.
+
 ## 7. Names, after the match, with their evidence
 
 Names go in `analysis/battery_names.txt` with an evidence level (CONFIRMED,

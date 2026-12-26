@@ -2702,116 +2702,6 @@ void obj_403e40(int n)
  * 8 extra, 6 at 1-7); the count moved when obj_401f50 got its `draw:` label */
 void obj_4029f0(int n);
 
-/* 0x4029f0: event 44, a lift. Parameters: trigger id (+ the difficulty),
- * start and end phase (bits 6 and 8, 0 or 512), speed (bits 9-11, * 2),
- * run length (bits 12-17, in 1024 steps). The phase (counter, 0..1023)
- * moves the platform along a triangle wave, 10000/65536 px per step, up
- * to 80 px above y0 at phase 0. A change of its trigger byte starts a run;
- * while it runs it loops sample 0x37 and the player standing on it is
- * lifted. Drawn with anim set 26: the cage (frame 2, or a short animation
- * through field_64) and a fixed part at (x0, y0 - 10 px).
- * Placed here, after obj_403e40, not at the end of the file: there it gave
- * 6 rows, here 2 (tools/vc5/placesweep.py; GOTCHAS, position in the file).
- * differs: 6 rows now (2 before commit c37b596 moved it, see QUESTIONS 8), the operand order of two lea: the game's is
- * [c * 10000 + y0 - 80 px], ours [y0 + c * 10000 ...]. Five spellings of
- * the sum tried again here, none moves it.
- * From 95: two calls, not a ternary, for fn_409880's argument (80);
- * anim stored before counter (to 69, with k = -2 - field_64 / 4); o->frame
- * stored in each branch instead of a frame local (6). Not moved by: 13
- * orders and groupings of both sums, unsigned casts on each term, the sum
- * split over statements or through a local, a ternary for the phase (83),
- * the declaration count (declsweep). */
-void obj_4029f0(int n)
-{
-    Object *o;
-    int tx;
-    int ty;
-    int k;
-
-    o = &objects[n];
-    if (o->state == 0) {
-        tx = o->x / (32*65536);
-        ty = o->y / (32*65536);
-        o->field_50 = event_difficulty(tx, ty) + event_param(tx, ty, 0, 6);
-        o->xspeed = event_param(tx, ty, 6, 1) << 9;
-        o->yspeed = event_param(tx, ty, 8, 1) << 9;
-        o->field_5c = event_param(tx, ty, 9, 3) * 2;
-        o->field_60 = event_param(tx, ty, 12, 6);
-        o->field_64 = 0;
-        o->anim = anim_sets[26];
-        o->counter = o->xspeed;
-        o->state = 0x1c;
-        if (o->counter > 0x1ff)
-            o->y = o->y0 + (1024 - o->counter) * 10000 - 80*65536;
-        else
-            o->y = o->y0 + o->counter * 10000 - 80*65536;
-        o->field_70 = triggers_4d7dc0[o->field_50];
-    }
-    o->frame = anims[o->anim].frames[2];
-    if (o->field_70 != triggers_4d7dc0[o->field_50]) {
-        o->field_70 = triggers_4d7dc0[o->field_50];
-        o->field_6c = (o->field_60 << 10) - o->yspeed + o->counter;
-    }
-    if (o->field_6c > 0) {
-        o->sound_channel = sound_loop(o->x, o->y, 0x37, 0, 0, o->sound_channel);
-        o->field_6c -= abs(o->field_5c);
-        if (o->field_6c < 0)
-            o->counter = o->yspeed;
-        else
-            o->counter = (o->field_5c + o->counter) & 0x3ff;
-        if (o->counter < o->field_5c && players[0].standing_on == n) {
-            players[0].yspeed = -8*65536;
-            players[0].y -= 4*65536;
-            if (players[0].field_10c == 0 && players[0].field_150 == 0)
-                if (players[0].xdir)
-                    fn_409880(&players[0], 0x2b, 0);
-                else
-                    fn_409880(&players[0], 0x49, 0);
-        }
-        if (o->counter > 0x1ff) {
-            o->vy = -4*65536;
-            o->y = o->y0 + (1024 - o->counter) * 10000 - 80*65536;
-        } else {
-            o->y = o->y0 + o->counter * 10000 - 80*65536;
-            if (o->counter > 0x1e0 && o->field_64 == 0)
-                o->field_64 = -1;
-            if (o->counter > 200) {
-                o->vy = 4*65536;
-                fn_402940(n);
-            } else
-                o->vy = 0;
-        }
-    } else
-        o->vy = 0;
-    if (players[0].field_150 == n && players[0].standing_on != n && o->counter < 400
-            && players[0].field_03c < 4)
-        players[0].field_03c = o->counter * 2 / 200;
-    if (o->field_64 < 0) {
-        o->field_64--;
-        k = o->field_64 / 4 + 2;
-        if (k <= 0)
-            k = -2 - o->field_64 / 4;
-        if (k > 2) {
-            k = 2;
-            o->field_64 = 0;
-        }
-        o->frame = anims[o->anim].frames[k];
-    } else if (o->field_64 > 0) {
-        o->field_64++;
-        k = o->field_64 / 4 + 2;
-        if (k > 4)
-            k = 8 - k;
-        if (k < 2) {
-            k = 2;
-            o->field_64 = 0;
-        }
-        o->frame = anims[o->anim].frames[k];
-    } else
-        o->frame = anims[o->anim].frames[2];
-    sprite_draw(o->x, o->y, 3, 0, 0, 0, o->frame);
-    sprite_draw(o->x0, o->y0 - 10*65536, 3, 0, 9, 0, anims[o->anim].frames[7]);
-    fn_40b800(n, o->x - 25*65536, o->y - 37*65536, 50, 100, 1);
-}
 
 /* 0x406f10: events 60, 62, 63 and 69, pickups. State 0x1c bobs on the sine
  * (8 * sine, one frame per 8 ticks); the player's touch (0x40bd00) counts it
@@ -3657,6 +3547,109 @@ int fn_427b60(void *p)
 int fn_407cc0(Player *p, Object *o);                    /* 0x407cc0 */
 int fn_40bd00(int n, int a, int b);                     /* 0x40bd00 */
 
+/* 0x4029f0: event 44, a lift. Parameters: trigger id (+ the difficulty),
+ * start and end phase (bits 6 and 8, 0 or 512), speed (bits 9-11, * 2),
+ * run length (bits 12-17, in 1024 steps). The phase (counter, 0..1023)
+ * moves the platform along a triangle wave, 10000/65536 px per step, up
+ * to 80 px above y0 at phase 0. A change of its trigger byte starts a run;
+ * while it runs it loops sample 0x37 and the player standing on it is
+ * lifted. Drawn with anim set 26: the cage (frame 2, or a short animation
+ * through field_64) and a fixed part at (x0, y0 - 10 px).
+ * Placed here: it needs 184 to 440 more symbols before it than it had next to
+ * its twin obj_405db0 (MATCHING.md on symbol numbers). */
+void obj_4029f0(int n)
+{
+    Object *o;
+    int tx;
+    int ty;
+    int k;
+
+    o = &objects[n];
+    if (o->state == 0) {
+        tx = o->x / (32*65536);
+        ty = o->y / (32*65536);
+        o->field_50 = event_difficulty(tx, ty) + event_param(tx, ty, 0, 6);
+        o->xspeed = event_param(tx, ty, 6, 1) << 9;
+        o->yspeed = event_param(tx, ty, 8, 1) << 9;
+        o->field_5c = event_param(tx, ty, 9, 3) * 2;
+        o->field_60 = event_param(tx, ty, 12, 6);
+        o->field_64 = 0;
+        o->anim = anim_sets[26];
+        o->counter = o->xspeed;
+        o->state = 0x1c;
+        k = o->counter;
+        if (k > 0x1ff)
+            o->y = o->y0 + (1024 - k) * 10000 - 80*65536;
+        else
+            o->y = o->y0 + k * 10000 - 80*65536;
+        o->field_70 = triggers_4d7dc0[o->field_50];
+    }
+    o->frame = anims[o->anim].frames[2];
+    if (o->field_70 != triggers_4d7dc0[o->field_50]) {
+        o->field_70 = triggers_4d7dc0[o->field_50];
+        o->field_6c = (o->field_60 << 10) - o->yspeed + o->counter;
+    }
+    if (o->field_6c > 0) {
+        o->sound_channel = sound_loop(o->x, o->y, 0x37, 0, 0, o->sound_channel);
+        o->field_6c -= abs(o->field_5c);
+        if (o->field_6c < 0)
+            o->counter = o->yspeed;
+        else
+            o->counter = (o->field_5c + o->counter) & 0x3ff;
+        if (o->counter < o->field_5c && players[0].standing_on == n) {
+            players[0].yspeed = -8*65536;
+            players[0].y -= 4*65536;
+            if (players[0].field_10c == 0 && players[0].field_150 == 0)
+                if (players[0].xdir)
+                    fn_409880(&players[0], 0x2b, 0);
+                else
+                    fn_409880(&players[0], 0x49, 0);
+        }
+        if (o->counter > 0x1ff) {
+            o->vy = -4*65536;
+            o->y = o->y0 + (1024 - o->counter) * 10000 - 80*65536;
+        } else {
+            k = o->counter;
+            o->y = o->y0 + k * 10000 - 80*65536;
+            if (o->counter > 0x1e0 && o->field_64 == 0)
+                o->field_64 = -1;
+            if (o->counter > 200) {
+                o->vy = 4*65536;
+                fn_402940(n);
+            } else
+                o->vy = 0;
+        }
+    } else
+        o->vy = 0;
+    if (players[0].field_150 == n && players[0].standing_on != n && o->counter < 400
+            && players[0].field_03c < 4)
+        players[0].field_03c = o->counter * 2 / 200;
+    if (o->field_64 < 0) {
+        o->field_64--;
+        k = o->field_64 / 4 + 2;
+        if (k <= 0)
+            k = -2 - o->field_64 / 4;
+        if (k > 2) {
+            k = 2;
+            o->field_64 = 0;
+        }
+        o->frame = anims[o->anim].frames[k];
+    } else if (o->field_64 > 0) {
+        o->field_64++;
+        k = o->field_64 / 4 + 2;
+        if (k > 4)
+            k = 8 - k;
+        if (k < 2) {
+            k = 2;
+            o->field_64 = 0;
+        }
+        o->frame = anims[o->anim].frames[k];
+    } else
+        o->frame = anims[o->anim].frames[2];
+    sprite_draw(o->x, o->y, 3, 0, 0, 0, o->frame);
+    sprite_draw(o->x0, o->y0 - 10*65536, 3, 0, 9, 0, anims[o->anim].frames[7]);
+    fn_40b800(n, o->x - 25*65536, o->y - 37*65536, 50, 100, 1);
+}
 /* 0x40be70: if player 0 overlaps objects[n] (> 7), trigger touch 0x40bd00 */
 void fn_40be70(int n)
 {
@@ -6689,7 +6682,6 @@ typedef struct TileFree8 {              /* 8 bytes */
     int slot_b;                         /* 0x04 */
 } TileFree8;
 
-extern unsigned int cache_tick_4527e0;  /* 0x4527e0 */
 typedef struct CacheState1c {           /* 0x1c bytes, at 0x4527e8 */
     TileFree8 *free_slots;              /* 0x00: 0x4527e8 */
     void **surfaces;                    /* 0x04: 0x4527ec */
@@ -10270,6 +10262,7 @@ void fn_414e50(void)
     }
 }
 
+extern unsigned int cache_tick_4527e0;  /* 0x4527e0 */
 /* 0x415710: give cache entry n a free slot, taking back those of the oldest entries when none is left */
 void __fastcall fn_415710(int n)
 {
