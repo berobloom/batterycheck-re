@@ -14188,7 +14188,7 @@ extern int fn_416ce0(Slot *s);
 
 /* 0x416fa0: move all particle slots one tick; what each kind does is in the branches
  *
- * differs: 185 rows: register choice in the random generator from kind 3 on */
+ * differs: 126 rows: the game adds y and vy with a lea in kind 2; from there on other registers in the random generator */
 void fn_416fa0(void)
 {
     int i, hit;
@@ -14236,11 +14236,13 @@ void fn_416fa0(void)
                 slot_free(i);
                 continue;
             }
-            if (s->y > level_4d82e0.snd_far_y)
+            if (s->y > level_4d82e0.snd_far_y) {
                 s->vy += level_4d82e0.field_00 / 32;
-            else
+                s->y += s->vy;
+            } else {
                 s->vy += level_4d82e0.field_00 / 8;
-            s->y += s->vy;
+                s->y += s->vy;
+            }
             if (fn_407990(s->x, s->y)) {
                 s->y -= s->vy;
                 s->vy = -(s->vy / 2);
@@ -14259,11 +14261,13 @@ void fn_416fa0(void)
                 slot_free(i);
                 continue;
             }
-            if (s->y > level_4d82e0.snd_far_y)
+            if (s->y > level_4d82e0.snd_far_y) {
                 s->vy += level_4d82e0.field_00 / 16;
-            else
+                s->y += s->vy;
+            } else {
                 s->vy += level_4d82e0.field_00 / 4;
-            s->y += s->vy;
+                s->y += s->vy;
+            }
         } else if (s->used == 9) {
             if (!(rnd() & 3))
                 s->field_17++;
@@ -14304,7 +14308,10 @@ void fn_416fa0(void)
                 s->x += s->vx;
                 s->y += s->vy;
                 s->vx += (rnd() & 0x3ff) - 0x1ff;
-                s->vy += s->field_19 ? (rnd() & 0x3ff) + 0x1000 : (rnd() & 0x3ff) - 0x1ff;
+                if (s->field_19)
+                    s->vy += (rnd() & 0x3ff) + 0x1000;
+                else
+                    s->vy += (rnd() & 0x3ff) - 0x1ff;
                 s->field_17 = ((unsigned int)game_ticks >> 2) & 1;
                 if (fn_407990(s->x, s->y)) {
                     sound_play(s->x, s->y, 0x2b, 10, 0);
