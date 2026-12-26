@@ -39,6 +39,7 @@
 6    0x415cb0 tile_draw_quarter
 6    0x429c40 fn_429c40
 7    0x402db0 obj_402db0             SKIP: x/y0 home registers swapped (edi/ebp); declaration order, reusing tx/ty, a ternary, split assignment, the declaration count (declsweep) tried
+8    0x40da00 persp_shade_build
 9    0x408950 event_param            SKIP: registers only (m and m >> 1 homes swapped, bits negated in place); declaration order, types, three shift spellings and six more tried
 9    0x42a230 mem_init
 11   0x425fa0 fn_425fa0

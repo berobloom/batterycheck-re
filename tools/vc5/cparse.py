@@ -22,15 +22,30 @@ def typedefs(src):
     t = set(re.findall(r'^\} \*?(\w+);', src, re.M)) | set(re.findall(r'^typedef [^{;(]*?(\w+);', src, re.M))
     return t | BASE | set('HWND HDC HMENU HKEY HANDLE HMODULE HLOCAL HBITMAP HPALETTE HHOOK HGDIOBJ DWORD WORD BYTE BOOL UINT LONG '
                           'LPARAM WPARAM LRESULT RECT MSG POINT GUID FILE size_t LPSTR LPCSTR HINSTANCE WNDCLASSA '
-                          'WNDCLASS MENUITEMINFO MENUITEMINFOA MINMAXINFO HRGN HICON SYSTEMTIME LARGE_INTEGER MEMORYSTATUS CRITICAL_SECTION BITMAPINFO PAINTSTRUCT HRESULT RGBQUAD PALETTEENTRY LOGPALETTE'.split())
+                          'WNDCLASS LPTOP_LEVEL_EXCEPTION_FILTER OSVERSIONINFO OSVERSIONINFOA CONTEXT EXCEPTION_RECORD EXCEPTION_POINTERS DRAWITEMSTRUCT MENUITEMINFO MENUITEMINFOA MINMAXINFO HRGN HICON SYSTEMTIME LARGE_INTEGER MEMORYSTATUS CRITICAL_SECTION BITMAPINFO PAINTSTRUCT HRESULT RGBQUAD PALETTEENTRY LOGPALETTE'.split())
 
 
 class Bad(Exception):
     pass
 
 
+ASM = {}  # asm__N -> the text of an __asm block
+
+
+def hide_asm(text):
+    """an __asm { } block becomes the call asm__N(&a, &b): never moved, and what it names counts as written"""
+    def f(m):
+        name = next((k for k, v in ASM.items() if v == m[0]), None) or f'asm__{len(ASM)}'
+        ASM[name] = m[0]
+        rest = set(re.findall(r'[A-Za-z_]\w*', re.sub(r'__asm\s*\{[^}]*\}', '', text)))
+        used = [w for w in dict.fromkeys(re.findall(r'[A-Za-z_]\w*', m[0])) if w in rest and w != '__asm']
+        return f'{name}(' + ', '.join('&' + w for w in used) + ');'
+    return re.sub(r'__asm\s*\{[^}]*\}', f, text)
+
+
 class P:
     def __init__(self, text, types):
+        text = hide_asm(text)
         self.types, self.t = types, []
         i = 0
         nl = 0
@@ -357,6 +372,8 @@ def st(s, d=1):
     if k == 'block':
         return I + '{\n' + ''.join(st(x, d + 1) for x in s[1]) + I + '}\n'
     if k == 'expr':
+        if s[1][0] == 'call' and s[1][1][0] == 'id' and s[1][1][1] in ASM:
+            return I + ASM[s[1][1][1]] + '\n'
         return f'{I}{ex(s[1])};\n'
     if k == 'if':
         inner = s[2]

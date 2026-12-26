@@ -9246,10 +9246,7 @@ extern unsigned int layer_tw_46ef00[8]; /* 0x46ef00: per-layer width in tiles */
 extern char layer_452700[8];            /* 0x452700 */
 extern char layer_470f68[8];            /* 0x470f68 */
 
-/* 0x414f80: copy the 8 layers' settings from the level header into the renderer's tables and clear its state
- *
- * differs: 16 rows: the store to layer_w_4526d0 walks a pointer here, the
- * game indexes it like the other arrays */
+/* 0x414f80: copy the 8 layers' settings from the level header into the renderer's tables and clear its state */
 void fn_414f80(void)
 {
     int i = 0;
@@ -9266,7 +9263,7 @@ void fn_414f80(void)
     memset(layer_46eec0, 0, 32);
     memset(layer_scrolly_46eea0, 0, 32);
     memset(layer_scrollx_46eee0, 0, 32);
-    for (; i < 8; i++) {
+    while (i < 8) {
         unsigned int w = lvl_layers_4a1513.width[i];
         layer_tilex_4526c8[i] = lvl_layers_4a1513.flags[i].tile_x;
         layer_flag_4526c0[i] = lvl_layers_4a1513.flags[i].flag_1;
@@ -9275,6 +9272,7 @@ void fn_414f80(void)
         layer_470f68[i] = lvl_layers_4a1513.flags[i].flag_4;
         layer_tw_46ef00[i] = w;
         layer_w_4526d0[i] = (w + 3) >> 2;
+        i++;
     }
 }
 
@@ -11488,7 +11486,7 @@ extern int sound_bytes_4a87c4;          /* 0x4a87c4 */
 
 extern int flag_4d7ec0;                 /* 0x4d7ec0 */
 extern char next_level_49f4b3[];        /* 0x49f4b3 */
-extern char level_magic_44ac7c[8];      /* 0x44ac7c */
+extern char level_magic_44ac74[8];      /* 0x44ac74 */
 extern char byte_454950;                /* 0x454950 */
 extern char byte_4548dc;                /* 0x4548dc */
 extern int pixfmt_453c98[8];            /* 0x453c98: DDPIXELFORMAT */
@@ -12897,11 +12895,11 @@ int fn_4106a0(File *f, char *path, int len)
     sound_bytes_4a87c4 = 0;
     file_read(f, &hdr, 8);
     fn_420420();
-    if (memcmp(hdr.magic, level_magic_44ac7c, 8) != 0)
+    if (memcmp(hdr.magic, level_magic_44ac74, 8) != 0)
         return -3;
     file_read(f, hdr.name, sizeof(hdr) - 8);
     if (hdr.version != 0x202) {
-        log_printf("LEVEL: Level \"%s\" has version %u.%02x, not compatible with newest version %u.%02x\n", path, (unsigned char)(hdr.version >> 8), hdr.version & 0xff, 2, 2);
+        log_printf("LEVEL: Level \"%s\" has version %u.%02x, not compatible with newest version %u.%02x", path, (unsigned char)(hdr.version >> 8), hdr.version & 0xff, 2, 2);
         return -4;
     }
     sprintf(title, "%s - %s", title_449ac4, hdr.name);
@@ -12914,7 +12912,7 @@ int fn_4106a0(File *f, char *path, int len)
     if (err)
         return err;
     level_4d82e0.field_4c = level_info_49f440.field_09;
-    level_4d82e0.field_50 = level_4d82e0.field_54 = level_info_49f440.field_0a;
+    level_4d82e0.field_54 = level_4d82e0.field_50 = level_info_49f440.field_0a;
     level_4d82e0.split_vert = level_info_49f440.split_vert;
     level_4d82e0.field_58 = 1;
     fn_414f80();
@@ -16976,7 +16974,7 @@ int WINAPI WinMain(HINSTANCE hinst, HINSTANCE prev, LPSTR cmd_line, int show)
     str_4db268 = (char *)mem_alloc_zero(strlen(cmd_line) + 2);
     strcpy(str_4db268, cmd_line);
     strcpy(cmd, cmd_line);
-    strlwr(cmd);
+    _strlwr(cmd);
     if (strstr(cmd, "-log=")) {
         int n = 5;
         int at = strstr(cmd, "-log=") - cmd;
@@ -17807,5 +17805,57 @@ clipped:
             count -= 32;
 done:       ;
         }
+    }
+}
+
+extern int persp_height_44a75c;         /* 0x44a75c: the height the table was made for */
+
+static __inline int light_curve_in(int r)
+{
+    int v;
+
+    __asm {
+        mov eax, r
+        mov ebx, 0x1340
+        imul eax, eax
+        mul ebx
+        mov ebx, edx
+        sar ebx, 31
+        xor ebx, -1
+        and edx, ebx
+        mov v, edx
+    }
+    return v;
+}
+
+/* 0x40da00: the light per screen row for layer_draw_persp: dark at the horizon, smoothed, the lower half a mirror of the upper */
+void persp_shade_build(void)
+{
+    int y = vp_h_470f70 / -2;
+    int i, j, avg;
+
+    if (persp_height_44a75c == vp_h_470f70)
+        return;
+    persp_height_44a75c = vp_h_470f70;
+    for (i = 0; i < vp_h_470f70 / 2; i++, y++)
+        persp_shade_4af560[i] = light_curve_in((abs(y) << 16) / vp_h_470f70);
+    avg = persp_shade_4af560[0];
+    for (i = 0; i < vp_h_470f70 / 2; i++) {
+        int v;
+
+        avg = (avg + persp_shade_4af560[i]) / 2;
+        v = avg / 8;
+        if (v < 0)
+            v = 0;
+        else if (v > 63)
+            v = 63;
+        persp_shade_4af560[i] = v;
+    }
+    {
+        int *p = &persp_shade_4af560[i];
+        int *q = &persp_shade_4af560[i - 1];
+
+        for (; i < vp_h_470f70; i++)
+            *p++ = *q--;
     }
 }

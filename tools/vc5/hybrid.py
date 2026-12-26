@@ -48,12 +48,17 @@ def plain(sym):
     return s.split("@")[0]
 
 
+ORDINALS = {(b"comctl32.dll", 17): "InitCommonControls"}
+
+
 def imports(pe):
     out = {}
     for d in pe.DIRECTORY_ENTRY_IMPORT:
         for imp in d.imports:
             if imp.name:
                 out[imp.name.decode()] = imp.address
+            elif (d.dll.lower(), imp.ordinal) in ORDINALS:
+                out[ORDINALS[d.dll.lower(), imp.ordinal]] = imp.address
     return out
 
 

@@ -976,7 +976,7 @@
 0x415cb0 tile_draw_quarter            # LIKELY: __fastcall(x, y, dword, byte), draws particle kinds from 0x40 up (0x4178a0): a quarter of a 32x32 tile
 0x41ad70 fn_41ad70                    # STRONGLY SUPPORTED: (x, y, object, below) tints the box of a water object; near miss in src/battery.c
 0x44a9b8 cheat_words_44a9b8           # CONFIRMED: 12 pointers to the hh... cheat words (read from the binary)
-0x44ac7c level_magic_44ac7c           # CONFIRMED: "LEVL" and 4 bytes, compared with the start of a .j2l file (0x4106a0)
+0x44ac74 level_magic_44ac74           # CONFIRMED: "LEVL" and 4 bytes, compared with the start of a .j2l file (0x4106a0)
 0x44c8b8 video_mode_cur_44c8b8        # STRONGLY SUPPORTED: copy of the chosen 0x38-byte video mode (0x427240)
 0x45227c pause_held_45227c            # STRONGLY SUPPORTED: set while the pause key is held, so it toggles once (0x40f570)
 0x452840 slots_drawn_452840           # SPECULATIVE: set to 1 when the particles are drawn (0x4178a0)
@@ -1092,3 +1092,9 @@
 0x4db29c saved_field_4db29c           # SPECULATIVE: 0x90000000 at the start (0x41cfb0)
 0x4db2a0 saved_field_4db2a0           # SPECULATIVE: 0x90000000 at the start (0x41cfb0)
 0x4db2a4 saved_field_4db2a4           # SPECULATIVE: 0 at the start (0x41cfb0)
+0x44a75c persp_height_44a75c          # CONFIRMED: height the light table 0x4af560 was made for (0x40da00)
+0x4413d0 memmove                      # CONFIRMED: called for memmove by fn_4239a0 (matched)
+0x440c20 _chkstk                      # CONFIRMED: stack probe called by fn_418a00 (matched)
+0x440716 GetFileVersionInfoSizeA      # CONFIRMED: jmp through the VERSION.dll import 0x4462e8
+0x440710 GetFileVersionInfoA          # CONFIRMED: jmp through the VERSION.dll import 0x4462ec
+0x44070a VerQueryValueA               # CONFIRMED: jmp through the VERSION.dll import 0x4462f0
