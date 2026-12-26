@@ -330,7 +330,7 @@
 0x4d7d20 water_ids                    # STRONGLY SUPPORTED: short per water id -> object index ("bestaat al" check)
 0x40e210 fn_40e210                    # CONFIRMED: queues a sprite in draw_ents_4b0120 for a layer (byte-matched in src/battery.c)
 0x416780 water_bubble                 # CONFIRMED: spawns a bubble (type 8) rising in water object id (byte-matched in src/battery.c)
-0x416850 fn_416850                    # SPECULATIVE: (object index, 2), called just before object_free by obj_401f50 state 3 (its animation ending)
+0x416850 fn_416850                    # STRONGLY SUPPORTED: (object index, kind) breaks the picture of an object up into flying pixels; near miss in src/battery.c
 0x4d7dc0 triggers_4d7dc0              # LIKELY: a byte per id; objects act when theirs changes (0x4061c0)
 0x407990 fn_407990                    # CONFIRMED: is a 16.16 point on a solid tile mask pixel; -2 outside the level (byte-matched in src/battery.c)
 0x40b800 fn_40b800                    # SPECULATIVE: (object, x, y, 0x2c, 0x10, 2) every tick by obj_4061c0
@@ -974,7 +974,7 @@
 0x4178a0 fn_4178a0                    # STRONGLY SUPPORTED: draws the particle slots; near miss in src/battery.c
 0x410cf0 fn_410cf0                    # LIKELY: called last but one by the level loader 0x4106a0; hand-written asm
 0x415cb0 fn_415cb0                    # LIKELY: __fastcall(x, y, dword, byte), draws particle kinds from 0x40 up (0x4178a0)
-0x41ad70 fn_41ad70                    # LIKELY: (x, y, frame, pass) draws queue kind 4 on layer 3, below and above the particles (0x40e3f0)
+0x41ad70 fn_41ad70                    # STRONGLY SUPPORTED: (x, y, object, below) tints the box of a water object; near miss in src/battery.c
 0x44a9b8 cheat_words_44a9b8           # CONFIRMED: 12 pointers to the hh... cheat words (read from the binary)
 0x44ac7c level_magic_44ac7c           # CONFIRMED: "LEVL" and 4 bytes, compared with the start of a .j2l file (0x4106a0)
 0x44c8b8 video_mode_cur_44c8b8        # STRONGLY SUPPORTED: copy of the chosen 0x38-byte video mode (0x427240)
@@ -1003,3 +1003,6 @@
 0x4d8334 val_4d8334                   # SPECULATIVE: level info byte 10 (0x4106a0)
 0x4d8338 val_4d8338                   # SPECULATIVE: 1 at level load (0x4106a0)
 0x4db250 val_4db250                   # SPECULATIVE: used by 0x429c40
+0x416ce0 fn_416ce0                    # CONFIRMED: what a projectile slot hits: object index, -1 player, 0 nothing; matched in src/battery.c
+0x41b680 fn_41b680                    # STRONGLY SUPPORTED: (picture, buffer) unpacks a picture (0x416850)
+0x46ec80 spans_46ec80                 # STRONGLY SUPPORTED: 32 (x, width) pairs for the slanted top of the water box (0x41ad70)

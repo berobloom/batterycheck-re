@@ -13258,3 +13258,260 @@ int fn_407cc0(Player *p, Object *o)
     }
     return hits;
 }
+
+/* 0x416ce0: what does this projectile hit? An object's index, -1 for the player (who loses energy), or 0 */
+int fn_416ce0(Slot *s)
+{
+    Object it, pl;
+    Object *o;
+    int i;
+
+    for (i = 1, o = objects + 1; i < object_count; i++, o++) {
+        if (o->behavior == obj_water) {
+            if (o->field_6c > 0 && s->x > o->x && s->x < (o->xspeed << 16) + o->x && s->y > o->y && s->y < (o->field_68 << 16) + o->y)
+                return i;
+        } else if (o->behavior && o->frame) {
+            if (s->y >= (frames_481f80[o->frame].field_0a << 16) + o->y && s->y < ((frames_481f80[o->frame].height + frames_481f80[o->frame].field_0a) << 16) + o->y) {
+                if (o->behavior == obj_405aa0) {
+                    if (s->x >= o->x && s->x < (o->field_60 << 16) + o->x)
+                        return i;
+                } else if (o->direction >= 0) {
+                    if (s->x >= (frames_481f80[o->frame].pad_08 << 16) + o->x && s->x < ((frames_481f80[o->frame].width + frames_481f80[o->frame].pad_08) << 16) + o->x)
+                        return i;
+                } else {
+                    if (s->x >= o->x - (frames_481f80[o->frame].width + frames_481f80[o->frame].pad_08) * 65536 && s->x < o->x - (frames_481f80[o->frame].pad_08 << 16))
+                        return i;
+                }
+            }
+        }
+    }
+    pl.x = players[0].x;
+    pl.y = players[0].y;
+    pl.frame = players[0].frame;
+    pl.direction = players[0].field_045;
+    it.x = s->x;
+    it.y = s->y;
+    it.frame = anims[s->field_19 ? anim_sets[8] + 1 : anim_sets[8]].frames[s->field_17];
+    it.direction = 1;
+    if (fn_407cc0((Player *)&pl, &it)) {
+        players[0].field_060 -= rain_rate;
+        sound_play(s->x, s->y, 0x1f, 0x20, 0);
+        fn_4162a0(s->x, s->y, 0);
+        fn_4162a0(s->x, s->y, 0);
+        fn_4161b0(s->x, s->y);
+        fn_4161b0(s->x, s->y);
+        fn_4161b0(s->x, s->y);
+        return -1;
+    }
+    return 0;
+}
+
+typedef struct Span {                   /* 8 bytes: one of the slanted top rows of a translucent box */
+    int x;
+    int w;
+} Span;
+
+extern Span spans_46ec80[32];           /* 0x46ec80 */
+
+/* 0x41ad70: tint the box of water object n at (x, y), the part above y or (below set) the part under it
+ *
+ * differs: 106 rows: y stays in memory in the game, in ebp here */
+void fn_41ad70(int x, int y, int n, int below)
+{
+    int base = dword_4db264;
+    int height = screen_height;
+    unsigned char *top_lut = trans_lut_4c58e0[event_value_4dac4c];
+    unsigned char *lut = trans_lut_4c58e0[event_value_4c5420];
+    Object *o;
+    unsigned char *row, *q;
+    int mode, w, h, right, k, phase, a, b, t, v, sx, sw;
+
+    if (below) {
+        if (y >= height)
+            goto done;
+        if (y > 0) {
+            screen_height = height - y;
+            dword_4db264 = y * dword_4db260 + dword_4db264;
+            y = 0;
+        }
+    } else {
+        if (y >= height || y <= 0)
+            goto done;
+        screen_height = y;
+    }
+    y -= 16;
+    if (y >= screen_height)
+        goto done;
+    o = &objects[n];
+    w = o->xspeed;
+    h = o->field_68 + 16;
+    if (x > screen_width)
+        goto done;
+    right = x + w;
+    if (right + 40 < 0)
+        goto done;
+    phase = o->field_60;
+    if (!(phase & 3)) {
+        t = (o->yspeed << 16) - o->field_64;
+        t += o->y;
+        a = 31 - t / 65536;
+        b = w - t / 0xcccc;
+    }
+    mode = phase & 3;
+    for (k = 0; k < 32; k++) {
+        v = 39 - k * 40 / 32;
+        spans_46ec80[k].x = phase < 4 ? x + v : x;
+        if (mode == 2)
+            spans_46ec80[k].w = w;
+        else if (mode != 1 && k <= a)
+            spans_46ec80[k].w = b;
+        else
+            spans_46ec80[k].w = w - v;
+    }
+    if (y + h >= screen_height)
+        h = screen_height - y;
+    row = (unsigned char *)dword_4db264;
+    k = 0;
+    if (y < 0)
+        k = -y;
+    else
+        row += y * dword_4db260;
+    for (; k < h; k++) {
+        if (k < 32) {
+            sx = spans_46ec80[k].x;
+            sw = spans_46ec80[k].w;
+            if (sx >= screen_width || sx + sw <= 0)
+                continue;
+            if (sx < 0) {
+                sw += sx;
+                sx = 0;
+            }
+            if (sx + sw > screen_width)
+                sw = screen_width - sx;
+            q = row + sx;
+            do {
+                *q = top_lut[*q];
+                q++;
+            } while (--sw);
+        } else {
+            sx = x;
+            sw = w;
+            if (sx >= screen_width || right <= 0)
+                break;
+            if (sx < 0) {
+                sw = right;
+                sx = 0;
+            }
+            if (sx + sw > screen_width)
+                sw = screen_width - sx;
+            q = row + sx;
+            do {
+                *q = lut[*q];
+                q++;
+            } while (--sw);
+        }
+        row += dword_4db260;
+    }
+    done:
+    dword_4db264 = base;
+    screen_height = height;
+}
+
+extern void fn_41b680(void *, void *);  /* 0x41b680: unpack a picture */
+
+/* 0x416850: break object n's picture up into flying pixels; kind 0 slow, 1 falling drops, 2 fast
+ *
+ * differs: 13 rows: operand order of buf + pos, and the game copies the pixel pointer to a second register */
+void fn_416850(int n, int kind)
+{
+    Object *o = &objects[n];
+    Frame *f = &frames_481f80[o->frame];
+    unsigned char *buf, *p, *q, c;
+    int w, size, x, y, left, i, tries, pos, col, m;
+    Slot *s;
+
+    if (!f->data)
+        return;
+    w = f->width;
+    size = f->height * w;
+    buf = fn_42a9e0(0, size + 0x400);
+    fn_41b680(f->data, buf);
+    if (o->direction > 0)
+        x = (f->pad_08 << 16) + o->x;
+    else
+        x = o->x - (f->pad_08 + f->width) * 65536;
+    y = (f->field_0a << 16) + o->y;
+    left = size >> 2;
+    do {
+        i = slots_advance();
+        if (i >= 512)
+            return;
+        tries = 0;
+        do {
+            pos = rand() % size;
+            c = buf[pos];
+            if (++tries > 16)
+                return;
+        } while (!c);
+        p = buf + pos;
+        col = pos % w;
+        *p = 0;
+        if (o->direction < 0)
+            col = w - col;
+        s = &slots[i];
+        s->x = (col << 16) + x;
+        s->y = (pos / w << 16) + y;
+        if (kind == 0) {
+            s->vx = ((rnd() & 0x7fff) - 0x3fff) * 4;
+            s->vy = (-0x4000 - (rnd() & 0x7fff)) * 4;
+            s->used = 1;
+        } else if (kind == 1) {
+            s->vy = rnd() & 0x7fff;
+            s->used = 2;
+            s->field_15 = rnd() & 3;
+            s->field_17 = 0x28;
+            m = rnd() & 7;
+            if ((unsigned char)m == kind)
+                fn_416120(s->x, s->y - 0x10000, 3);
+        } else if (kind == 2) {
+            s->vx = ((rnd() & 0x7fff) - 0x3fff) * 8;
+            s->vy = (-0x4000 - (rnd() & 0x7fff)) * 8;
+            s->used = 1;
+            s->field_15 = rnd() & 3;
+        }
+        s->field_16 = 1;
+        if (kind != 1) {
+            s->field_15 = rnd() & 3;
+            if (s->field_15 == 0) {
+                s->field_17 = c;
+            } else if (s->field_15 == 1) {
+                s->field_17 = c;
+                s->field_18 = p[1];
+                s->field_19 = p[w];
+                s->pad_1a[0] = p[w + 1];
+            } else {
+                m = rnd() & 0x1ff;
+                q = p;
+                s->field_17 = c;
+                if ((m & 2) == 2)
+                    s->field_18 = q[1];
+                if ((m & 4) == 4)
+                    s->field_19 = q[2];
+                q += w;
+                if ((m & 8) == 8)
+                    s->pad_1a[0] = q[0];
+                if ((m & 0x10) == 0x10)
+                    s->pad_1a[1] = q[1];
+                if ((m & 0x20) == 0x20)
+                    s->pad_1a[2] = q[2];
+                q += w;
+                if ((m & 0x40) == 0x40)
+                    s->pad_1a[3] = q[0];
+                if ((m & 0x80) == 0x80)
+                    s->pad_1a[4] = q[1];
+                if ((m & 0x100) == 0x100)
+                    s->pad_1a[5] = q[2];
+            }
+        }
+    } while (--left > 0);
+}
