@@ -51,10 +51,11 @@
 9    0x408950 event_param            SKIP: registers only (m and m >> 1 homes swapped, bits negated in place); declaration order, types, three shift spellings and six more tried
 9    0x417cc0 fn_417cc0
 9    0x42a230 mem_init
+10   0x41e610 window_proc
 11   0x418230 fn_418230
 11   0x425fa0 fn_425fa0
 12   0x40beb0 fn_40beb0
-12   0x41e610 window_proc
+14   0x409f00 player_input_anim
 15   0x407870 fn_407870
 16   0x414f80 fn_414f80
 18   0x4178a0 fn_4178a0
@@ -65,7 +66,6 @@
 26   0x4110b0 fn_4110b0
 27   0x405310 obj_405310
 30   0x4150c0 fn_4150c0
-60   0x409f00 player_input_anim
 84   0x401000 fn_401000
 131  0x4115a0 fn_4115a0
 136  0x416fa0 fn_416fa0

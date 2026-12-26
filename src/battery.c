@@ -14887,6 +14887,23 @@ void fn_40af90(int n)
     }
 }
 
+/* the bits at Player 0x1d0 (xdir to jump), as the game's helper below takes them */
+typedef struct InputBits {
+    signed char xdir : 4;
+    signed char ydir : 4;
+    unsigned char bit0 : 1;
+    unsigned char fire : 1;
+    unsigned char bit2 : 1;
+    unsigned char jump : 1;
+    unsigned char bits4 : 4;
+} InputBits;
+
+/* is a direction or button pressed? */
+static __inline int any_key(InputBits *in)
+{
+    return in->xdir || in->ydir || in->fire || in->jump;
+}
+
 /* 0x409f00: player n's input and animation: what the keys start, then a state per animation, its energy use and frame */
 void player_input_anim(int n)
 {
@@ -15024,7 +15041,7 @@ void player_input_anim(int n)
             p->station = 0;
         }
     }
-    ud = p->ydir * 16;
+    ud = p->ydir << 4;
     if (!ud) {
         if (p->field_07c > 8)
             p->field_07c -= 8;
@@ -15069,14 +15086,14 @@ void player_input_anim(int n)
     case 7:
         if (p->field_060 < 7000)
             p->field_060 += 70;
-        k = ((unsigned)game_ticks >> 2) & 1;
-        p->field_03c = p->field_060 / 700 + k;
+        k = p->field_060;
+        p->field_03c = k / 700 + (((unsigned)game_ticks >> 2) & 1);
         if (p->field_03c < 0)
             p->field_03c = 0;
         else if (p->field_03c > 9)
             p->field_03c = 9;
         p->frame = anims[p->anim].frames[p->field_03c];
-        if (p->field_060 < 7000)
+        if (k < 7000)
             return;
         p->field_060 = 7000;
         p->station = 0;
@@ -15116,7 +15133,7 @@ void player_input_anim(int n)
     case 0x1c:
         p->field_0f8 = 4;
         p->field_0d4++;
-        if (p->xdir || p->ydir || p->fire || p->jump || p->field_0d4 >= anims[p->anim].count * 12)
+        if (any_key((InputBits *)((char *)p + 0x1d0)) || p->field_0d4 >= anims[p->anim].count * 12)
             fn_409880(p, 0x1d, 0);
         break;
     case 0x1e:
@@ -15129,7 +15146,7 @@ void player_input_anim(int n)
     case 0x1f:
         p->field_0f8 = 4;
         p->field_0d4++;
-        if (p->xdir || p->ydir || p->fire || p->jump || p->field_0d4 >= anims[p->anim].count * 12)
+        if (any_key((InputBits *)((char *)p + 0x1d0)) || p->field_0d4 >= anims[p->anim].count * 12)
             fn_409880(p, 0x1d, 0);
         break;
     case 0x32:
@@ -15142,7 +15159,7 @@ void player_input_anim(int n)
         p->field_0f8 = 3;
         if (p->field_104) {
             fn_409c00(p);
-        } else if (!p->xdir && !p->ydir && !p->fire && !p->jump) {
+        } else if (!any_key((InputBits *)((char *)p + 0x1d0))) {
             if (p->field_03c > 8 && p->field_03c < 40)
                 p->xspeed = -p->field_045 << 16;
         } else {
@@ -15189,6 +15206,10 @@ void player_input_anim(int n)
         fn_409e30(1);
         break;
     case 0x20:
+        if (p->field_03c == 8 && p->field_0fc == 0)
+            sound_play(0, 0, 0x31, 0, 0);
+        fn_409c00(p);
+        break;
     case 0x21:
         if (p->field_03c == 8 && p->field_0fc == 0)
             sound_play(0, 0, 0x31, 0, 0);
