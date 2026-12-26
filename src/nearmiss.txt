@@ -10,6 +10,7 @@
 # Take the FIRST line with an empty status. Write the status in the same commit
 # as the code. The function's own `differs:` note in src/ has the details.
 
+0    0x401000 fn_401000              MATCH
 0    0x401f50 obj_401f50             MATCH
 0    0x4029f0 obj_4029f0             MATCH
 0    0x404250 obj_404250             MATCH
@@ -20,55 +21,54 @@
 0    0x4091c0 fn_4091c0              MATCH
 0    0x4096e0 object_create          MATCH
 0    0x40af90 fn_40af90              MATCH
+0    0x40b800 fn_40b800              MATCH
 0    0x40e080 sprite_draw            MATCH
 0    0x40f100 fn_40f100              MATCH
+0    0x40f570 fn_40f570              MATCH
 0    0x40fc80 fn_40fc80              MATCH
+0    0x411180 fn_411180              MATCH
 0    0x414e50 fn_414e50              MATCH
 0    0x415710 fn_415710              MATCH
 0    0x415840 fn_415840              MATCH
 0    0x416850 fn_416850              MATCH
 0    0x418f90 sound_loop             MATCH
 0    0x419100 fn_419100              MATCH
+0    0x41aa50 fn_41aa50              MATCH
+0    0x41ad70 fn_41ad70              MATCH
+0    0x41cfb0 WinMain                MATCH
 0    0x426560 fn_426560              MATCH
 0    0x427810 fn_427810              MATCH
 0    0x427940 fn_427940              MATCH
 0    0x427e30 fn_427e30              MATCH
 0    0x428ca0 fn_428ca0              MATCH
+2    0x40da00 persp_shade_build
 4    0x405890 obj_405890             SKIP: registers only (imul's dst and the view_x/view_y load homes swapped); placesweep cannot move it (externs); operand order of the multiply, product-first and the rnd result in a local tried (2026-12-08), none moves imul's dst
+5    0x41c1d0 dlg_memory_proc
 6    0x4106a0 fn_4106a0
 6    0x415cb0 tile_draw_quarter
 6    0x429c40 fn_429c40
 7    0x402db0 obj_402db0             SKIP: x/y0 home registers swapped (edi/ebp); declaration order, reusing tx/ty, a ternary, split assignment, the declaration count (declsweep) tried
-7    0x41c1d0 dlg_memory_proc
-8    0x40da00 persp_shade_build
+8    0x4095a0 object_pre_update
 9    0x408950 event_param            SKIP: registers only (m and m >> 1 homes swapped, bits negated in place); declaration order, types, three shift spellings and six more tried
+9    0x417cc0 fn_417cc0
 9    0x42a230 mem_init
+11   0x418230 fn_418230
 11   0x425fa0 fn_425fa0
 12   0x40beb0 fn_40beb0
-14   0x41cfb0 WinMain
+12   0x41e610 window_proc
+14   0x409f00 player_input_anim
 15   0x407870 fn_407870
-15   0x4095a0 object_pre_update
 16   0x414f80 fn_414f80
-16   0x4178a0 fn_4178a0
+18   0x4178a0 fn_4178a0
 18   0x427f60 fn_427f60
-19   0x41e610 window_proc
 21   0x403580 obj_403580             SKIP: registers in state 0x1d (field_74/a swapped, frame load order) and --field_6c; 15 spellings, locals, the declaration count, 30 positions tried
 22   0x406890 obj_406890             SKIP: registers in two draws (lamp x evaluation order, last frame load); 7 spellings, locals, the declaration count, 30 positions tried
-22   0x417cc0 fn_417cc0
 25   0x403fd0 obj_403fd0             SKIP: the third rnd() and the sound_play arguments (index arithmetic order); a second rnd form, the XOR as one expression, a local, 8 + r tried
+26   0x4110b0 fn_4110b0
 27   0x405310 obj_405310
 30   0x4150c0 fn_4150c0
-41   0x40f570 fn_40f570
-51   0x4110b0 fn_4110b0
-60   0x409f00 player_input_anim
-63   0x418230 fn_418230
-65   0x41aa50 fn_41aa50
-66   0x411180 fn_411180
-104  0x41ad70 fn_41ad70
-117  0x401000 fn_401000
-161  0x40b800 fn_40b800
-185  0x416fa0 fn_416fa0
-186  0x4187f0 fn_4187f0
+86   0x4115a0 fn_4115a0
+109  0x416fa0 fn_416fa0
+140  0x4187f0 fn_4187f0
+219  0x407cc0 fn_407cc0
 236  0x415230 fn_415230
-299  0x4115a0 fn_4115a0
-344  0x407cc0 fn_407cc0

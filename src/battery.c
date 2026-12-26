@@ -9393,19 +9393,19 @@ extern PalCand pal_cand_4810a0[];       /* 0x4810a0 */
 extern int square_44b3f4[];             /* 0x44b3f4: squares, index -255..255 */
 extern unsigned char rgb555_lut_4790a0[]; /* 0x4790a0 */
 
-/* 0x4110b0: find the palette colour nearest to (r, g, b) among those of like luminance, store it in the RGB555 table
+/* 0x4110b0: find the palette colour nearest to (r, g, b) among those of like luminance, store it in the RGB555 table and return it
  *
- * differs: registers: which parameters live in esi and ebp */
-void fn_4110b0(int r, int g, int b)
+ * differs: 26 rows: b is in ebp and g on the stack in the game */
+int fn_4110b0(int r, int g, int b)
 {
     int best = 0x70000000;
-    int lum = (lut_r_452400[r] + lut_b_452300[b] + lut_g_452500[g]) >> 2;
+    int lum = (lut_b_452300[b] + lut_g_452500[g] + lut_r_452400[r]) >> 2;
     PalCand *p = &pal_cand_4810a0[lum_first_4522c0[lum]];
     int n = lum_count_452600[lum];
     int c = g;
 
     do {
-        int d = square_44b3f4[r - p->r] + square_44b3f4[g - p->g] + square_44b3f4[b - p->b];
+        int d = square_44b3f4[b - p->b] + square_44b3f4[g - p->g] + square_44b3f4[r - p->r];
         if (d < best) {
             best = d;
             c = p->index;
@@ -9415,6 +9415,7 @@ void fn_4110b0(int r, int g, int b)
         p++;
     } while (--n);
     rgb555_lut_4790a0[((((r & 0xf8) << 5) | (g & 0xf8)) << 2) | ((b >> 3) & 0x1f)] = c;
+    return c;
 }
 
 /* 0x41fcd0: milliseconds since the game's timer base, by the performance counter or timeGetTime */
@@ -9785,13 +9786,13 @@ void fn_402940(int n)
 
 /* 0x4095a0: before an object's behaviour: bullets (class 1) hit things, others touch the player and ride belts (event 0xa)
  *
- * differs: 12 rows: n is in eax in the game, in ecx here */
+ * differs: 6 rows: the game adds objects to n * 128 before it reads kind */
 void object_pre_update(int n)
 {
     Object *o = &objects[n];
 
     if ((o->kind & 0xf) == 1) {
-        if (o->state != 0 && o->state != 0xa)
+        if (objects[n].state != 0 && objects[n].state != 0xa)
             fn_407870(n);
     } else {
         fn_40be70(n);
@@ -10916,45 +10917,53 @@ extern void fn_417cc0(Quad *);          /* 0x417cc0 */
 
 /* 0x4187f0: draw queued sprite n turned by field_0b / 256 of a circle and scaled by field_0a / 64
  *
- * differs: 186 rows: a first draft, the corner products are ordered differently */
+ * differs: 127 rows: registers from the first loads on; the eight products are as in the game */
 void fn_4187f0(int n)
 {
     DrawEnt *e = &draw_ents_4b0120[n];
     Frame *f = &frames_481f80[e->frame];
-    int s = sine[((signed char)e->field_0b * 4) & 0x3ff];
-    int c = sine[((signed char)e->field_0b * 4 + 0x100) & 0x3ff];
+    int a = (signed char)e->field_0b * 4;
+    int c = sine[(a + 0x100) & 0x3ff];
+    int s = sine[a & 0x3ff];
     int ex = e->x;
     int ey = e->y;
     int w = f->width;
     int h = f->height;
     int x0 = f->pad_08;
     int y0 = f->field_0a;
-    int scale = e->field_0a * 1024 / 256;
-    int x1, y1;
+    int scale = e->field_0a << 10;
+    int sx0, cx0, sx1, cx1, sy0, cy0, sy1, cy1;
     Quad q;
 
     w--;
     h--;
+    scale /= 256;
     q.dx = scale * c / 256;
     q.dy = scale * s / 256;
     c = (c << 8) / scale;
     s = (s << 8) / scale;
-    x1 = x0 + w;
-    y1 = y0 + h;
-    q.v[0].x = ex + s * y0 + c * x0;
-    q.v[0].y = ey - s * x0 + c * y0;
+    sx0 = s * x0;
+    cx0 = c * x0;
+    sx1 = s * (x0 + w);
+    cx1 = c * (x0 + w);
+    sy0 = s * y0;
+    cy0 = c * y0;
+    sy1 = s * (y0 + h);
+    cy1 = c * (y0 + h);
+    q.v[0].x = ex + sy0 + cx0;
+    q.v[0].y = ey - sx0 + cy0;
     q.v[0].u = 0;
     q.v[0].v = 0;
-    q.v[1].x = ex + s * y0 + c * x1;
-    q.v[1].y = ey - s * x1 + c * y0;
+    q.v[1].x = ex + sy0 + cx1;
+    q.v[1].y = ey - sx1 + cy0;
     q.v[1].u = w << 16;
     q.v[1].v = 0;
-    q.v[2].x = ex + s * y1 + c * x1;
-    q.v[2].y = ey - s * x1 + c * y1;
+    q.v[2].x = ex + sy1 + cx1;
+    q.v[2].y = ey - sx1 + cy1;
     q.v[2].u = w << 16;
     q.v[2].v = h << 16;
-    q.v[3].x = ex + s * y1 + c * x0;
-    q.v[3].y = ey - s * x0 + c * y1;
+    q.v[3].x = ex + sy1 + cx0;
+    q.v[3].y = ey - sx0 + cy1;
     q.v[3].u = 0;
     q.v[3].v = h << 16;
     q.data = f->data;
@@ -10965,6 +10974,9 @@ void fn_4187f0(int n)
         fn_417cc0(&q);
     }
 }
+
+extern int lock_off_452838;             /* 0x452838 */
+extern int cache_miss_45282c;           /* 0x45282c */
 
 static __inline unsigned int timer_now_in(void)
 {
@@ -11081,7 +11093,6 @@ void fn_41aa50(int x, int y, const char *s, int set)
     int len = strlen(s);
     int spacing = 1;
     int g, c, w, i;
-    Frame *f;
 
     if (x > 0x4000) {
         w = 0;
@@ -11092,9 +11103,9 @@ void fn_41aa50(int x, int y, const char *s, int set)
             } else {
                 c = (unsigned char)s[i] - 32;
                 if (c > 0) {
-                    f = &frames_481f80[anims[set].frames[c]];
-                    if (f->data)
-                        w += f->pad_08 + spacing + f->width - 6;
+                    g = anims[set].frames[c];
+                    if (frames_481f80[g].data)
+                        w += frames_481f80[g].width + spacing + frames_481f80[g].pad_08 - 6;
                     else
                         w += spacing + 7;
                 } else {
@@ -11118,10 +11129,14 @@ void fn_41aa50(int x, int y, const char *s, int set)
             spacing = '0' - (unsigned char)s[i];
         } else {
             c = (unsigned char)s[i] - 32;
-            if (c > 0 && (f = &frames_481f80[anims[set].frames[c]])->data) {
-
-                ((void (*)(void *, int, int))fnptr_46ed90)(f->data, x + f->pad_08, f->field_0a + y);
-                x = x + f->pad_08 + (f->width + spacing) - 6;
+            if (c > 0) {
+                g = anims[set].frames[c];
+                if (frames_481f80[g].data) {
+                    ((void (*)(void *, int, int))fnptr_46ed90)(frames_481f80[g].data, x + frames_481f80[g].pad_08, frames_481f80[g].field_0a + y);
+                    x += frames_481f80[g].pad_08 + spacing + frames_481f80[g].width - 6;
+                } else {
+                    x += spacing + 7;
+                }
             } else {
                 x += spacing + 7;
             }
@@ -11560,73 +11575,20 @@ int fn_40fc80(int n, int idx, unsigned char skip)
     return 0;
 }
 
-#define PAL_FIND(r, g, b) rgb555_lut_4790a0[((((r) & 0xf8) << 5 | ((g) & 0xf8)) << 2) | (((b) >> 3) & 0x1f)]
-
-/* 0x411180: make the colour tables: shadow, 32 shades, mixes with each colour, and eight steps to white
- *
- * differs: 66 rows, registers in the two colour lookups */
-void fn_411180(void)
+/* the palette colour nearest to (r, g, b): from the RGB555 table, or searched for when that has none yet */
+static __inline int pal_near(int r, int g, int b)
 {
-    int i, j, k, c, r, g, b, v;
-    unsigned char *q;
+    int c = rgb555_lut_4790a0[((((r & 0xf8) << 5) | (g & 0xf8)) << 2) | ((b >> 3) & 0x1f)];
 
-    fn_41fcd0();
-    fn_410e60();
-    fn_420420();
-    ((void (*)(void))nothing_401560)();
-    for (i = 0; i < 256; i++) {
-        trans_lut_4c58e0[i][0] = i;
-        trans_lut_4c58e0[0][i] = i;
-        trans_lut_4c58e0[1][i] = i;
-    }
-    memset(&trans_lut_4c58e0[15][1], 15, 255);
-    for (k = 0; k < 32; k++) {
-        for (i = 0; i < 256; i++) {
-            c = i & 0x7f;
-            if (c >= 48 && c < 80) {
-                v = ((80 - c) * (32 - k) >> 5) + c;
-                if (v < 49)
-                    v = 49;
-                else if (v > 78)
-                    v = 78;
-            } else {
-                v = i;
-            }
-            shade_4d5900[k][i] = v;
-        }
-    }
-    fn_420420();
-    for (i = 16; i < 240; i++) {
-        int r0 = pal_4d7900[i][0] * 2;
-        int g0 = pal_4d7900[i][1] * 2;
-        int b0 = pal_4d7900[i][2] * 2;
-        for (j = 0; j < 256; j++) {
-            r = (pal_4d7900[j][0] + r0) / 3;
-            g = (pal_4d7900[j][1] + g0) / 3;
-            b = (pal_4d7900[j][2] + b0) / 3;
-            c = PAL_FIND(r, g, b);
-            if (c == 1)
-                c = ((int (*)(int, int, int))fn_4110b0)(r, g, b);
-            trans_lut_4c58e0[i][j] = c;
-        }
-    }
-    fn_420420();
-    q = trans_lut_4c58e0[240];
-    for (k = 0x1e00; q < trans_lut_4c58e0[248]; k += 32) {
-        int w = k - 0x1d00;
-        for (j = 0; j < 256; j++) {
-            r = (pal_4d7900[j][0] * 7 + w) / 8;
-            g = (pal_4d7900[j][1] * 7 + w) / 8;
-            b = (pal_4d7900[j][2] * 7 + w) / 8;
-            b = b < 255 ? b : 255;
-            g = g < 255 ? g : 255;
-            r = r < 255 ? r : 255;
-            c = PAL_FIND(r, g, b);
-            *q++ = c != 1 ? c : ((int (*)(int, int, int))fn_4110b0)(r, g, b);
-        }
-    }
-    fn_420420();
+    if (c != 1)
+        return c;
+    return fn_4110b0(r, g, b);
 }
+
+extern char cpu_vendor_44f2e0[];        /* 0x44f2e0 */
+extern unsigned int cpu_features_44f2f0; /* 0x44f2f0 */
+
+void fn_411180(void);
 
 /* 0x415840: bring the four tiles of cache entry n up to date in its surface */
 void __fastcall fn_415840(int n, int mask)
@@ -11949,37 +11911,37 @@ void fn_419100(void)
  * differs: 299 rows: same structure, other registers and spills */
 void fn_4115a0(SurfaceWrap *s)
 {
-    int i, x, y;
-    int *word, *mask, *w, *m;
-    char *dst, *d;
+    char *d, *dst;
+    int x, i, y;
+    int *word, *mask, *m, *w;
 
-    for (i = 7; i >= 0; i--) {
+    for (i = 7; i >= 0;) {
         y = layer_offy_46edc0[i];
-        x = layer_offx_46ede0[i];
         word = layer_grid_46ef40[i][0];
+        x = layer_offx_46ede0[i];
         mask = layer_masks_4710a0[i][0];
-        dst = (vp_rect_471090.top + y) * pitch_4526f8 + vp_rect_471090.left + x + (char *)s->pixels;
+        dst = x + vp_rect_471090.left + (char *)s->pixels + pitch_4526f8 * (y + vp_rect_471090.top);
         if (layer_vis_46eda8[i]) {
             if (layer_tex_flag_46ef28[i] && flag_44ae94) {
                 fn_40c9a0(7, vp_cur_4526f4);
             } else {
                 if (y < 0) {
                     int yo = -y;
-                    word = layer_grid_46ef40[i][0];
                     mask = layer_masks_4710a0[i][0];
+                    word = layer_grid_46ef40[i][0];
                     if (y > -32) {
                         d = dst + yo * pitch_4526f8;
                         if (x < 0) {
                             fn_411960(word, mask, d, -1, yo, -1, -x, x);
-                            word++;
-                            mask += 4;
                             x += 128;
+                            mask += 4;
+                            word++;
                             d += 128;
                         }
                         while (x <= vp_w_m128_46ee80) {
                             fn_411960(word, mask, d, -1, yo, 0, 0, 0);
-                            word++;
                             mask += 4;
+                            word++;
                             x += 128;
                             d += 128;
                         }
@@ -11988,19 +11950,19 @@ void fn_4115a0(SurfaceWrap *s)
                     }
                     dst += pitch32_4526f0;
                     word = layer_grid_46ef40[i][1];
-                    mask = layer_masks_4710a0[i][1];
                     y += 32;
+                    mask = layer_masks_4710a0[i][1];
                 }
                 while (y <= vp_h_m32_46ee00) {
-                    x = layer_offx_46ede0[i];
                     w = word;
                     m = mask;
+                    x = layer_offx_46ede0[i];
                     d = dst;
                     if (x < 0) {
                         fn_411960(w, m, d, 0, 0, -1, -x, x);
+                        x += 128;
                         w++;
                         m += 4;
-                        x += 128;
                         d += 128;
                     }
                     while (x <= vp_w_m128_46ee80) {
@@ -12019,27 +11981,29 @@ void fn_4115a0(SurfaceWrap *s)
                 }
                 if (y < vp_h_470f70) {
                     int h = vp_h_470f70 - y;
+                    w = word;
+                    m = mask;
                     x = layer_offx_46ede0[i];
                     if (x < 0) {
-                        fn_411960(word, mask, dst, 1, h, -1, -x, x);
-                        word++;
-                        mask += 4;
+                        fn_411960(w, m, dst, 1, h, -1, -x, x);
                         x += 128;
+                        w++;
+                        m += 4;
                         dst += 128;
                     }
                     while (x <= vp_w_m128_46ee80) {
-                        fn_411960(word, mask, dst, 1, h, 0, 0, 0);
-                        word++;
-                        mask += 4;
-                        x += 128;
+                        fn_411960(w, m, dst, 1, h, 0, 0, 0);
+                        m += 4;
                         dst += 128;
+                        w++;
+                        x += 128;
                     }
                     if (x < vp_w_471080)
-                        fn_411960(word, mask, dst, 1, h, 1, vp_w_471080 - x, x);
+                        fn_411960(w, m, dst, 1, h, 1, vp_w_471080 - x, x);
                 }
             }
         }
-        fn_40e3f0(i, vp_cur_4526f4);
+        fn_40e3f0(i--, vp_cur_4526f4);
     }
 }
 
@@ -12373,22 +12337,22 @@ void fn_40beb0(int n)
 
 /* 0x4178a0: draw the particles, seen from player n
  *
- * differs: 16 rows: registers for kind and one frame number; the loop ends on the pointer (cmp esi) in the game, on i here */
+ * differs: 16 rows: registers for kind and one frame number. The loop over &slots[i] ends on the pointer as in the game; a kept
+ * pointer that is stepped had 13 rows but ends on i */
 void fn_4178a0(int n)
 {
     int i, x, y;
     Player *p = &players[n];
     unsigned char *q;
 
-    Slot *s;
-
     slots_drawn_452840 = 1;
-    for (i = 0, s = slots; i < 512; i++, s++) {
+    for (i = 0; i < 512; i++) {
+        Slot *s = &slots[i];
         int kind;
 
+        kind = s->used;
         if (!s->used)
             continue;
-        kind = s->used;
         x = (s->x - p->view_x) / 65536;
         y = (s->y - p->view_y) / 65536;
         if (kind >= 0x40) {
@@ -12764,8 +12728,8 @@ void fn_40f570(int n)
             cheat_len_4af540++;
             cheat_buf_4af520[cheat_len_4af540] = 0;
         } else if (c >= 'a' && c <= 'z') {
-            memset(cheat_buf_4af520, 0, 32);
             cheat_len_4af540 = 0;
+            memset(cheat_buf_4af520, 0, 32);
         } else if (key == VK_BACK && cheat_len_4af540 > 0) {
             cheat_len_4af540--;
             cheat_buf_4af520[cheat_len_4af540] = 0;
@@ -12773,8 +12737,8 @@ void fn_40f570(int n)
         return;
     }
     if (key == VK_SPACE || key == VK_RETURN) {
-        memset(cheat_buf_4af520, 0, 32);
         cheat_len_4af540 = 0;
+        memset(cheat_buf_4af520, 0, 32);
     } else if (key == VK_BACK) {
         cheat_len_4af540--;
         cheat_buf_4af520[cheat_len_4af540] = 0;
@@ -12833,16 +12797,17 @@ void fn_40f570(int n)
                 }
             }
         } else if (i == 9) {
+            k = 0;
             memset(flags_4b11e0, 0xff, 256);
-            for (k = 0; k < 256; k++)
+            for (; k < 256; k++)
                 triggers_4d7dc0[k]++;
         } else if (i == 10) {
             players[0].field_1dc = !players[0].field_1dc;
         } else if (i == 11) {
             players[0].field_118++;
         }
-        memset(cheat_buf_4af520, 0, 32);
         cheat_len_4af540 = 0;
+        memset(cheat_buf_4af520, 0, 32);
     }
 }
 
@@ -13116,14 +13081,19 @@ unsigned char fn_427240(VideoMode *m)
     return 1;
 }
 
-#define COLLIDE_ROWS(SA, NA, SB, NB)                                          \
+/* one row at a time: walk both bit masks, A and B each UP or DOWN */
+#define NEXT_UP(p) *p++
+#define NEXT_DOWN(p) *p--
+#define BIT_UP(m, v, p) m <<= 1; if (!m) { m = 1; v = *p++; }
+#define BIT_DOWN(m, v, p) m >>= 1; if (!m) { m = 0x80000000; v = *p--; }
+#define COLLIDE_ROWS(A, B)                                                    \
     for (y = top; y < bottom; y++) {                                          \
         pa = (unsigned int *)fa->pad_14 + (ia >> 5);                          \
         pb = (unsigned int *)fb->pad_14 + (ib >> 5);                          \
         ma = 1 << (ia & 31);                                                  \
         mb = 1 << (ib & 31);                                                  \
-        va = *pa SA;                                                          \
-        vb = *pb SB;                                                          \
+        va = NEXT_##A(pa);                                                    \
+        vb = NEXT_##B(pb);                                                    \
         x = w;                                                                \
         do {                                                                  \
             unsigned int hit = vb & mb;                                       \
@@ -13131,27 +13101,21 @@ unsigned char fn_427240(VideoMode *m)
                 if (++hits > 7)                                               \
                     return hits;                                              \
             }                                                                 \
-            NA(ma, va, pa)                                                    \
-            NA##_B##NB(mb, vb, pb)                                            \
+            BIT_##A(ma, va, pa)                                               \
+            BIT_##B(mb, vb, pb)                                               \
             x--;                                                              \
         } while (x > 0);                                                      \
         ia += aw;                                                             \
         ib += bw;                                                             \
     }
-#define BIT_UP(m, v, p) m <<= 1; if (!m) { v = *p++; m = 1; }
-#define BIT_DOWN(m, v, p) m >>= 1; if (!m) { v = *p--; m = 0x80000000; }
-#define BIT_UP_BUP BIT_UP
-#define BIT_UP_BDOWN BIT_DOWN
-#define BIT_DOWN_BUP BIT_UP
-#define BIT_DOWN_BDOWN BIT_DOWN
 
 /* 0x407cc0: do the player's and the object's pictures overlap? The number of common pixels, up to 8
  *
- * differs: 344 rows: same steps, other registers and stack slots */
+ * differs: 215 rows: same steps, other registers and stack slots */
 int fn_407cc0(Player *p, Object *o)
 {
     Frame *fa, *fb;
-    int hits = 0;
+    unsigned int hits = 0;
     int adir, bdir, ax, ay, bx, by, abottom, bbottom, top, bottom, y, x, w;
     unsigned int aw, ah, bw, bh, aleft, aright, bleft, bright, left, right;
     unsigned int ia, ib, ma, mb, va, vb;
@@ -13161,12 +13125,12 @@ int fn_407cc0(Player *p, Object *o)
         return 0;
     if ((unsigned int)o->frame <= 0 || (unsigned int)o->frame >= 5000)
         return 0;
-    fb = &frames_481f80[o->frame];
     fa = &frames_481f80[p->frame];
+    fb = &frames_481f80[o->frame];
     ax = p->x / 65536;
-    aw = fa->width;
     adir = p->field_045;
     ay = p->y / 65536 + fa->field_0a;
+    aw = fa->width;
     ah = fa->height;
     bx = o->x / 65536;
     bw = fb->width;
@@ -13201,9 +13165,9 @@ int fn_407cc0(Player *p, Object *o)
     bbottom = by + bh;
     if (ay >= bbottom)
         return 0;
-    left = aleft > bleft ? aleft : bleft;
     right = aright < bright ? aright : bright;
     top = ay > by ? ay : by;
+    left = aleft > bleft ? aleft : bleft;
     bottom = abottom < bbottom ? abottom : bbottom;
     if (adir < 0)
         ia = (top - ay) * aw - left + ax;
@@ -13215,16 +13179,16 @@ int fn_407cc0(Player *p, Object *o)
         ib = (top - by) * bw - bx + left;
     if (adir > 0 && bdir > 0) {
         w = right - left;
-        COLLIDE_ROWS(++, BIT_UP, ++, UP)
+        COLLIDE_ROWS(UP, UP);
     } else if (adir > 0 && bdir < 0) {
         w = right - left;
-        COLLIDE_ROWS(++, BIT_UP, --, DOWN)
+        COLLIDE_ROWS(UP, DOWN);
     } else if (adir < 0 && bdir > 0) {
         w = right - left;
-        COLLIDE_ROWS(--, BIT_DOWN, ++, UP)
+        COLLIDE_ROWS(DOWN, UP);
     } else if (adir < 0 && bdir < 0) {
         w = right - left;
-        COLLIDE_ROWS(--, BIT_DOWN, --, DOWN)
+        COLLIDE_ROWS(DOWN, DOWN);
     }
     return hits;
 }
@@ -13283,6 +13247,22 @@ typedef struct Span {                   /* 8 bytes: one of the slanted top rows 
 
 extern Span spans_46ec80[32];           /* 0x46ec80 */
 
+extern int cache_hit_452830;            /* 0x452830 */
+extern int menu_modes_452c70[64];       /* 0x452c70 */
+extern unsigned char cursor_mode_44b8ac; /* 0x44b8ac: 0 hides the pointer over the window, 2 hides it in full screen */
+extern unsigned char in_menu_453bb8;    /* 0x453bb8: a menu is open */
+extern char *no_browser_449af4;         /* 0x449af4 */
+extern unsigned char pause_key_453bec;  /* 0x453bec */
+extern int mem_need_452e7c;             /* 0x452e7c: the size asked for */
+extern char num_buf_453420[];           /* 0x453420 */
+extern char cpu_detect_44b864;          /* 0x44b864: 0 when the check is switched off */
+extern char has_fpu_453b5c;             /* 0x453b5c */
+extern unsigned char cpu_family_44f2da; /* 0x44f2da */
+extern unsigned char cpu_fpu_44f2db;    /* 0x44f2db: 0 none, 2 287, 3 387 */
+extern char cpu_has_id_44f2dc;          /* 0x44f2dc */
+extern unsigned char cpu_step_44f2dd;   /* 0x44f2dd */
+extern unsigned char cpu_model_44f2de;  /* 0x44f2de */
+
 /* 0x41ad70: tint the box of water object n at (x, y), the part above y or (below set) the part under it
  *
  * differs: 106 rows: y stays in memory in the game, in ebp here */
@@ -13294,18 +13274,18 @@ void fn_41ad70(int x, int y, int n, int below)
     unsigned char *lut = trans_lut_4c58e0[event_value_4c5420];
     Object *o;
     unsigned char *row, *q;
-    int mode, w, h, right, k, phase, a, b, t, v, sx, sw;
+    int w, h, right, k, i, phase, a, b, t, v, sx, sw;
 
     if (below) {
-        if (y >= height)
+        if (y >= screen_height)
             goto done;
         if (y > 0) {
-            screen_height = height - y;
-            dword_4db264 = y * dword_4db260 + dword_4db264;
+            screen_height -= y;
+            dword_4db264 += y * dword_4db260;
             y = 0;
         }
     } else {
-        if (y >= height || y <= 0)
+        if (y >= screen_height || y <= 0)
             goto done;
         screen_height = y;
     }
@@ -13320,28 +13300,31 @@ void fn_41ad70(int x, int y, int n, int below)
     right = x + w;
     if (right + 40 < 0)
         goto done;
-    phase = o->field_60;
-    if (!(phase & 3)) {
+    if (!(o->field_60 & 3)) {
         t = (o->yspeed << 16) - o->field_64;
-        t += o->y;
-        a = 31 - t / 65536;
-        b = w - t / 0xcccc;
+        a = 31 - (t + o->y) / 65536;
+        b = w - (t + o->y) / 0xcccc;
     }
-    mode = phase & 3;
-    for (k = 0; k < 32; k++) {
-        v = 39 - k * 40 / 32;
-        spans_46ec80[k].x = phase < 4 ? x + v : x;
-        if (mode == 2)
-            spans_46ec80[k].w = w;
-        else if (mode != 1 && k <= a)
-            spans_46ec80[k].w = b;
+    phase = o->field_60;
+    for (i = 0; i < 32; i++) {
+        v = 39 - i * 40 / 32;
+        if (phase < 4)
+            spans_46ec80[i].x = x + v;
         else
-            spans_46ec80[k].w = w - v;
+            spans_46ec80[i].x = x;
+        if ((phase & 3) == 1)
+            spans_46ec80[i].w = w - v;
+        else if ((phase & 3) == 2)
+            spans_46ec80[i].w = w;
+        else if (i <= a)
+            spans_46ec80[i].w = b;
+        else
+            spans_46ec80[i].w = w - v;
     }
+    k = 0;
     if (y + h >= screen_height)
         h = screen_height - y;
     row = (unsigned char *)dword_4db264;
-    k = 0;
     if (y < 0)
         k = -y;
     else
@@ -13363,6 +13346,7 @@ void fn_41ad70(int x, int y, int n, int below)
                 *q = top_lut[*q];
                 q++;
             } while (--sw);
+            row += dword_4db260;
         } else {
             sx = x;
             sw = w;
@@ -13379,8 +13363,8 @@ void fn_41ad70(int x, int y, int n, int below)
                 *q = lut[*q];
                 q++;
             } while (--sw);
+            row += dword_4db260;
         }
-        row += dword_4db260;
     }
     done:
     dword_4db264 = base;
@@ -13496,157 +13480,7 @@ void fn_416850(int n, int kind)
     } while (--left > 0);
 }
 
-/* 0x401000: move player n's camera: over the level at the start and the end, behind the player otherwise
- *
- * differs: 117 rows: the view width is in esi and the goal in edi in the game, the other way round here */
-void fn_401000(int n)
-{
-    int step = 0x10000;
-    Player *p = &players[n];
-    int w = vp_w_4b0104 - dword_4d7d00;
-    int goal = 0;
-    int h = vp_h_4b0100 - dword_4d7d00 / 2;
-
-    if (level_4d82e0.won) {
-        if (level_4d82e0.won_ticks < 0x40) {
-            p->view_x += (p->x - (w << 15) - p->view_x) / 4;
-            p->view_y += (p->y - (h << 15) - p->view_y) / 4;
-        } else {
-            p->view_x = p->x - (w << 15);
-            p->view_y = p->y - (h << 15);
-        }
-    } else if (p->field_1c4) {
-        if (p->field_1c4 < 0) {
-            if (p->field_1c4 <= -100) {
-                p->field_1c4 = -31;
-                p->field_1c8 = (p->x - (w << 15) - p->view_x) / 32;
-                p->field_1cc = (p->y - (h << 15) - p->view_y) / 32;
-            } else {
-                p->field_1c4++;
-                p->view_x += p->field_1c8;
-                p->view_y += p->field_1cc;
-            }
-        } else if (p->field_1c4 == 1) {
-            p->field_1c4 = 2;
-            p->field_1c8 = (p->field_1c8 - (w << 15) - p->view_x) / 32;
-            p->field_1cc = (p->field_1cc - (h << 15) - p->view_y) / 32;
-        } else if (p->field_1c4 > 1) {
-            p->field_1c4++;
-            if (p->field_1c4 < 33) {
-                p->view_x += p->field_1c8;
-                p->view_y += p->field_1cc;
-            }
-        }
-    } else {
-        goto play;
-    }
-    if (p->view_x < 0)
-        p->view_x = 0;
-    else if (p->view_x > level_4d82e0.fx_w - w * 65536)
-        p->view_x = level_4d82e0.fx_w - w * 65536;
-    if (p->view_y < 0)
-        p->view_y = 0;
-    else if (p->view_y > level_4d82e0.fx_h - h * 65536)
-        p->view_y = level_4d82e0.fx_h - h * 65536;
-    return;
-    play:
-    if (p->xspeed > 0x8000) {
-        if (p->field_0d0 > 0) {
-            goal = p->xspeed * 8;
-            if (p->field_198 < 0)
-                step = 0x20000;
-        } else {
-            step = p->field_045 >= 0 ? 0x20000 : 0x40000;
-        }
-    } else if (p->xspeed < -0x8000) {
-        if (p->field_0d0 < 0) {
-            goal = p->xspeed * 8;
-            if (p->field_198 > 0)
-                step = 0x20000;
-        } else {
-            step = p->field_045 <= 0 ? 0x20000 : 0x40000;
-        }
-    }
-    if (p->field_198 == 0) {
-        if ((goal > 0 ? goal : -goal) < step * 2)
-            goal = 0;
-    }
-    if (p->field_198 < goal) {
-        p->field_198 += step;
-        if (p->field_198 > goal)
-            p->field_198 = goal;
-    } else if (p->field_198 > goal) {
-        p->field_198 -= step;
-        if (p->field_198 < goal)
-            p->field_198 = goal;
-    }
-    if (p->field_17c > 0) {
-        p->field_17c--;
-        p->field_180 = (rnd() & 0x7fff) * 4;
-        p->field_184 = (rnd() & 0x7fff) * p->field_17c * 4;
-    } else if (p->field_17c < 0) {
-        if (p->field_07c == 0) {
-            p->field_17c++;
-            p->field_180 = (rnd() & 0x7fff) * 4;
-            p->field_184 = (rnd() & 0x7fff) * p->field_17c * 4;
-        }
-    } else {
-        p->field_180 = 0;
-        p->field_184 = 0;
-    }
-    p->view_x = p->field_180 - (w << 15) + p->x + p->field_198;
-    if (!p->field_1a8) {
-        if (p->view_x < 0)
-            p->view_x = 0;
-        else if (p->view_x > level_4d82e0.fx_w - w * 65536 + 0x10000)
-            p->view_x = level_4d82e0.fx_w - w * 65536 + 0x10000;
-    } else {
-        if (p->field_1ac > level_4d82e0.fx_w - w * 65536)
-            p->field_1ac = level_4d82e0.fx_w - w * 65536;
-        if (p->field_1ac < p->field_1a8 - 0x10000)
-            p->field_1ac += 0x10000;
-        else
-            p->field_1ac = p->field_1a8;
-        if (p->view_x < p->field_1ac)
-            p->view_x = p->field_1ac;
-        else if (p->view_x > level_4d82e0.fx_w - w * 65536 + 0x10000)
-            p->view_x = level_4d82e0.fx_w - w * 65536 + 0x10000;
-    }
-    step = 0x10000;
-    goal = 0;
-    if (p->yspeed > 0x10000) {
-        goal = p->yspeed * 4;
-        if (p->field_19c < 0)
-            step = 0x20000;
-    } else if (p->yspeed < -0x10000) {
-        goal = p->yspeed * 4;
-        if (p->field_19c > 0)
-            step = 0x20000;
-    }
-    if (p->field_19c < goal) {
-        p->field_19c += step;
-        if (p->field_19c > goal)
-            p->field_19c = goal;
-    } else if (p->field_19c > goal) {
-        p->field_19c -= step;
-        if (p->field_19c < goal)
-            p->field_19c = goal;
-    }
-    p->view_y = ((p->field_07c - h / 2) << 16) + p->field_184 + p->y;
-    p->field_19c = 0;
-    if (p->view_y < 0)
-        p->view_y = 0;
-    else if (p->view_y > level_4d82e0.fx_h - h * 65536 + 0x10000)
-        p->view_y = level_4d82e0.fx_h - h * 65536 + 0x10000;
-    if (!p->field_1a0) {
-        p->view_x = p->field_190 / 2 + p->view_x / 2;
-        p->view_y = p->field_194 / 2 + p->view_y / 2;
-    } else {
-        p->field_1a0--;
-    }
-    p->field_190 = p->view_x;
-    p->field_194 = p->view_y;
-}
+void fn_401000(int n);
 
 /* 0x40c4f0: the main menu; in_game leaves out one line. Sets dword_4daba8 to what was chosen */
 void fn_40c4f0(int in_game)
@@ -13831,7 +13665,7 @@ void fn_425fa0(void)
 
 /* 0x417cc0: draw a textured quad (128 by 128 picture, colour 0 see-through)
  *
- * differs: 22 rows: register choice for the picture index and the row step, and one store order */
+ * differs: 8 rows: with v >= 0 the game works out the row of the picture before the column */
 void fn_417cc0(Quad *q)
 {
     int i, first, y, y0, y1, ly, ry, left, right, k, n, x, w;
@@ -13860,11 +13694,11 @@ void fn_417cc0(Quad *q)
     if (y1 > screen_height)
         y1 = screen_height;
     y = y0;
-    left = right = first;
     row = (unsigned char *)(y0 * dword_4db260 + dword_4db264);
     ly = y0 - 255;
     ry = y0 - 255;
     dx = q->dx;
+    left = right = first;
     dy = q->dy;
     data = q->data;
     if (dy == 0) {
@@ -13924,8 +13758,8 @@ void fn_417cc0(Quad *q)
             }
             next1:
             v += dv;
-            row += dword_4db260;
             y++;
+            row += dword_4db260;
         } while (y < y1);
     } else {
         do {
@@ -13989,7 +13823,7 @@ void fn_417cc0(Quad *q)
                             if (tv < 0)
                                 c = data[(tu >> 16) & 0x7f];
                             else
-                                c = data[((tv >> 9) & 0x7f80) + ((tu >> 16) & 0x7f)];
+                                c = data[((tu >> 16) & 0x7f) + ((tv >> 9) & 0x7f80)];
                             if (c)
                                 *d = c;
                             d++;
@@ -14003,17 +13837,173 @@ void fn_417cc0(Quad *q)
             next2:
             lx += dlx;
             u += du;
-            rx += drx;
             v += dv;
-            row += dword_4db260;
+            rx += drx;
             y++;
+            row += dword_4db260;
         } while (y < y1);
     }
 }
 
+/* 0x401000: move player n's camera: over the level at the start and the end, behind the player otherwise.
+ * The volatile reads are ours: view_x and view_y are taken last in the four / 32 sums, and only this form gives that. */
+void fn_401000(int n)
+{
+    int step = 0x10000;
+    Player *p = &players[n];
+    int w = vp_w_4b0104 - dword_4d7d00;
+    int goal = 0;
+    int h = vp_h_4b0100 - dword_4d7d00 / 2;
+
+    if (level_4d82e0.won) {
+        if (level_4d82e0.won_ticks < 0x40) {
+            p->view_x += (p->x - w * 0x8000 - p->view_x) / 4;
+            p->view_y += (p->y - h * 0x8000 - p->view_y) / 4;
+        } else {
+            p->view_x = p->x - w * 0x8000;
+            p->view_y = p->y - h * 0x8000;
+        }
+        if (p->view_x < 0)
+            p->view_x = 0;
+        else if (p->view_x > level_4d82e0.fx_w - w * 65536)
+            p->view_x = level_4d82e0.fx_w - w * 65536;
+        if (p->view_y < 0)
+            p->view_y = 0;
+        else if (p->view_y > level_4d82e0.fx_h - h * 65536)
+            p->view_y = level_4d82e0.fx_h - h * 65536;
+        return;
+    } else if (p->field_1c4) {
+        if (p->field_1c4 < 0) {
+            if (p->field_1c4 <= -100) {
+                p->field_1c4 = -31;
+                p->field_1c8 = (p->x - w * 0x8000 - *(volatile int *)&p->view_x) / 32;
+                p->field_1cc = (p->y - h * 0x8000 - *(volatile int *)&p->view_y) / 32;
+            } else {
+                p->field_1c4++;
+                p->view_x += p->field_1c8;
+                p->view_y += p->field_1cc;
+            }
+        } else if (p->field_1c4 == 1) {
+            p->field_1c4 = 2;
+            p->field_1c8 = (p->field_1c8 - w * 0x8000 - *(volatile int *)&p->view_x) / 32;
+            p->field_1cc = (p->field_1cc - h * 0x8000 - *(volatile int *)&p->view_y) / 32;
+        } else if (p->field_1c4 > 1) {
+            p->field_1c4++;
+            if (p->field_1c4 < 33) {
+                p->view_x += p->field_1c8;
+                p->view_y += p->field_1cc;
+            }
+        }
+        if (p->view_x < 0)
+            p->view_x = 0;
+        else if (p->view_x > level_4d82e0.fx_w - w * 65536)
+            p->view_x = level_4d82e0.fx_w - w * 65536;
+        if (p->view_y < 0)
+            p->view_y = 0;
+        else if (p->view_y > level_4d82e0.fx_h - h * 65536)
+            p->view_y = level_4d82e0.fx_h - h * 65536;
+        return;
+    }
+    if (p->xspeed > 0x8000) {
+        if (p->field_0d0 > 0) {
+            goal = p->xspeed * 8;
+            if (p->field_198 < 0)
+                step = 0x20000;
+        } else {
+            step = p->field_045 < 0 ? 0x40000 : 0x20000;
+        }
+    } else if (p->xspeed < -0x8000) {
+        if (p->field_0d0 < 0) {
+            goal = p->xspeed * 8;
+            if (p->field_198 > 0)
+                step = 0x20000;
+        } else {
+            step = p->field_045 > 0 ? 0x40000 : 0x20000;
+        }
+    }
+    if (p->field_198 == 0) {
+        if ((goal > 0 ? goal : -goal) < step * 2)
+            goal = 0;
+    }
+    if (p->field_198 < goal) {
+        p->field_198 += step;
+        if (p->field_198 > goal)
+            p->field_198 = goal;
+    } else if (p->field_198 > goal) {
+        p->field_198 -= step;
+        if (p->field_198 < goal)
+            p->field_198 = goal;
+    }
+    if (p->field_17c > 0) {
+        p->field_17c--;
+        p->field_180 = (rnd() & 0x7fff) * 4;
+        p->field_184 = (rnd() & 0x7fff) * p->field_17c * 4;
+    } else if (p->field_17c < 0) {
+        if (p->field_07c == 0) {
+            p->field_17c++;
+            p->field_180 = (rnd() & 0x7fff) * 4;
+            p->field_184 = (rnd() & 0x7fff) * p->field_17c * 4;
+        }
+    } else {
+        p->field_180 = 0;
+        p->field_184 = 0;
+    }
+    p->view_x = p->field_180 - (w << 15) + p->x + p->field_198;
+    if (!p->field_1a8) {
+        if (p->view_x < 0)
+            p->view_x = 0;
+        else if (p->view_x > level_4d82e0.fx_w - w * 65536 + 0x10000)
+            p->view_x = level_4d82e0.fx_w - w * 65536 + 0x10000;
+    } else {
+        if (p->field_1ac > level_4d82e0.fx_w - w * 65536)
+            p->field_1ac = level_4d82e0.fx_w - w * 65536;
+        if (p->field_1ac < p->field_1a8 - 0x10000)
+            p->field_1ac += 0x10000;
+        else
+            p->field_1ac = p->field_1a8;
+        if (p->view_x < p->field_1ac)
+            p->view_x = p->field_1ac;
+        else if (p->view_x > level_4d82e0.fx_w - w * 65536 + 0x10000)
+            p->view_x = level_4d82e0.fx_w - w * 65536 + 0x10000;
+    }
+    step = 0x10000;
+    goal = 0;
+    if (p->yspeed > 0x10000) {
+        goal = p->yspeed * 4;
+        if (p->field_19c < 0)
+            step = 0x20000;
+    } else if (p->yspeed < -0x10000) {
+        goal = p->yspeed * 4;
+        if (p->field_19c > 0)
+            step = 0x20000;
+    }
+    if (p->field_19c < goal) {
+        p->field_19c += step;
+        if (p->field_19c > goal)
+            p->field_19c = goal;
+    } else if (p->field_19c > goal) {
+        p->field_19c -= step;
+        if (p->field_19c < goal)
+            p->field_19c = goal;
+    }
+    p->field_19c = 0;
+    p->view_y = ((p->field_07c - h / 2) << 16) + p->field_184 + p->y + p->field_19c;
+    if (p->view_y < 0)
+        p->view_y = 0;
+    else if (p->view_y > level_4d82e0.fx_h - h * 65536 + 0x10000)
+        p->view_y = level_4d82e0.fx_h - h * 65536 + 0x10000;
+    if (!p->field_1a0) {
+        p->view_x = p->field_190 / 2 + p->view_x / 2;
+        p->view_y = p->field_194 / 2 + p->view_y / 2;
+    } else {
+        p->field_1a0--;
+    }
+    p->field_190 = p->view_x;
+    p->field_194 = p->view_y;
+}
 /* 0x418230: draw a textured quad (128 by 128 picture, colour 0 see-through) through the translucency table of its colour
  *
- * differs: 63 rows: register choice in the set-up and the edge steps */
+ * differs: 10 rows: as in its twin fn_417cc0 */
 void fn_418230(Quad *q)
 {
     int i, first, y, y0, y1, ly, ry, left, right, k, n, x, w;
@@ -14041,14 +14031,14 @@ void fn_418230(Quad *q)
         return;
     if (y1 > screen_height)
         y1 = screen_height;
+    y = y0;
     row = (unsigned char *)(y0 * dword_4db260 + dword_4db264);
     ly = y0 - 255;
-    dx = q->dx;
     ry = y0 - 255;
-    y = y0;
-    data = q->data;
+    dx = q->dx;
     left = right = first;
     dy = q->dy;
+    data = q->data;
     lut = trans_lut_4c58e0[q->colour];
     if (dy == 0) {
         do {
@@ -14059,9 +14049,9 @@ void fn_418230(Quad *q)
                     left += 4;
                 ly = q->v[left].y / 65536;
                 if (ly >= 0) {
-                    v = q->v[k].v;
-                    u = q->v[k].u;
                     lx = q->v[k].x;
+                    u = q->v[k].u;
+                    v = q->v[k].v;
                     n = ly - y;
                     if (n > 0)
                         dv = (q->v[left].v - v) / n;
@@ -14107,8 +14097,8 @@ void fn_418230(Quad *q)
             }
             next1:
             v += dv;
-            row += dword_4db260;
             y++;
+            row += dword_4db260;
         } while (y < y1);
     } else {
         do {
@@ -14172,7 +14162,7 @@ void fn_418230(Quad *q)
                             if (tv < 0)
                                 c = data[(tu >> 16) & 0x7f];
                             else
-                                c = (((tv >> 9) & 0x7f80) + data)[(tu >> 16) & 0x7f];
+                                c = data[((tu >> 16) & 0x7f) + ((tv >> 9) & 0x7f80)];
                             if (c)
                                 *d = lut[c];
                             d++;
@@ -14186,10 +14176,10 @@ void fn_418230(Quad *q)
             next2:
             lx += dlx;
             u += du;
-            rx += drx;
             v += dv;
-            row += dword_4db260;
+            rx += drx;
             y++;
+            row += dword_4db260;
         } while (y < y1);
     }
 }
@@ -14198,10 +14188,11 @@ extern int fn_416ce0(Slot *s);
 
 /* 0x416fa0: move all particle slots one tick; what each kind does is in the branches
  *
- * differs: 185 rows: register choice in the random generator from kind 3 on */
+ * differs: 103 rows: the game adds y and vy with a lea in kind 2; from there on other registers in the random generator */
 void fn_416fa0(void)
 {
     int i, hit;
+    unsigned int t;
     Slot *s;
 
     for (i = 0; i < 512; i++) {
@@ -14246,11 +14237,13 @@ void fn_416fa0(void)
                 slot_free(i);
                 continue;
             }
-            if (s->y > level_4d82e0.snd_far_y)
+            if (s->y > level_4d82e0.snd_far_y) {
                 s->vy += level_4d82e0.field_00 / 32;
-            else
+                s->y += s->vy;
+            } else {
                 s->vy += level_4d82e0.field_00 / 8;
-            s->y += s->vy;
+                s->y += s->vy;
+            }
             if (fn_407990(s->x, s->y)) {
                 s->y -= s->vy;
                 s->vy = -(s->vy / 2);
@@ -14269,11 +14262,13 @@ void fn_416fa0(void)
                 slot_free(i);
                 continue;
             }
-            if (s->y > level_4d82e0.snd_far_y)
+            if (s->y > level_4d82e0.snd_far_y) {
                 s->vy += level_4d82e0.field_00 / 16;
-            else
+                s->y += s->vy;
+            } else {
                 s->vy += level_4d82e0.field_00 / 4;
-            s->y += s->vy;
+                s->y += s->vy;
+            }
         } else if (s->used == 9) {
             if (!(rnd() & 3))
                 s->field_17++;
@@ -14289,8 +14284,8 @@ void fn_416fa0(void)
             s->y += s->vy;
             s->x += s->vx;
         } else if (s->used == 6) {
-            s->x += s->vx;
             s->y += s->vy;
+            s->x += s->vx;
             s->vy += s->vy / 16;
             s->vx += s->vx / 16;
         } else if (s->used == 8) {
@@ -14318,7 +14313,8 @@ void fn_416fa0(void)
                     s->vy += (rnd() & 0x3ff) + 0x1000;
                 else
                     s->vy += (rnd() & 0x3ff) - 0x1ff;
-                s->field_17 = ((unsigned int)game_ticks >> 2) & 1;
+                t = (unsigned int)game_ticks >> 2;
+                s->field_17 = t & 1;
                 if (fn_407990(s->x, s->y)) {
                     sound_play(s->x, s->y, 0x2b, 10, 0);
                     s->field_18 = 1;
@@ -14351,8 +14347,8 @@ void fn_416fa0(void)
                 }
             }
         } else if (s->used >= 0x40) {
-            s->x += s->vx;
             s->y += s->vy;
+            s->x += s->vx;
             if (s->y > level_4d82e0.snd_far_y)
                 s->vy += level_4d82e0.field_00 / 8;
             else
@@ -14487,89 +14483,87 @@ void fn_41fde0(void)
 void fn_40b800(int n, int x, int y, int w, int h, int kind)
 {
     Object *o = &objects[n];
+    Player *p = &players[0];
     int where = 0;
-    int right, bottom;
+    int left, right, top, bottom;
 
-    if (players[0].field_10c || players[0].field_150)
+    if (p->field_10c || p->field_150)
         return;
+    left = x - 20*65536;
+    top = y - 44*65536;
     right = x + ((w + 20) << 16);
-    x -= 20*65536;
     bottom = y + ((h + 16) << 16);
-    y -= 44*65536;
-    if (players[0].y > bottom && players[0].y < bottom + 32*65536 && players[0].x > x && players[0].x < right && players[0].yspeed < 0) {
-        players[0].yspeed = 0;
-        players[0].field_14c = n;
-    } else if (players[0].field_14c == n) {
-        players[0].field_14c = 0;
+    if (p->y > bottom && p->y < bottom + 32*65536 && p->x > left && p->x < right && p->yspeed < 0) {
+        p->yspeed = 0;
+        p->field_14c = n;
+    } else if (p->field_14c == n) {
+        p->field_14c = 0;
     }
-    if (kind == 1 && players[0].y > y && players[0].y < bottom) {
-        if (players[0].xspeed >= 0 && players[0].x <= x && players[0].x + players[0].xspeed >= x - 0x8000) {
-            players[0].x = x - 0x8000;
-            if (players[0].field_01c > 0)
-                players[0].field_01c = 0;
-            players[0].xspeed = 0;
+    if (kind == 1 && p->y > top && p->y < bottom) {
+        if (p->xspeed >= 0 && p->x <= left && players[0].x + players[0].xspeed >= left - 0x8000) {
+            p->x = left - 0x8000;
+            if (p->field_01c > 0)
+                p->field_01c = 0;
+            p->xspeed = 0;
             where = 1;
-        } else if (players[0].xspeed <= 0 && players[0].x >= right && players[0].x + players[0].xspeed <= right + 0x8000) {
-            players[0].x = right + 0x8000;
-            if (players[0].field_01c < 0)
-                players[0].field_01c = 0;
-            players[0].xspeed = 0;
+        } else if (p->xspeed <= 0 && p->x >= right && players[0].x + players[0].xspeed <= right + 0x8000) {
+            p->x = right + 0x8000;
+            if (p->field_01c < 0)
+                p->field_01c = 0;
+            p->xspeed = 0;
             where = 1;
         }
     }
     if (!where) {
         if (o->behavior != obj_405db0 && o->behavior != obj_4029f0) {
-            if (players[0].y >= y - 4*65536 && players[0].x > x + 0x8000 && players[0].x < right - 0x8000 && players[0].y < bottom && players[0].yspeed >= 0)
+            if (p->y >= top - 4*65536 && p->x > left + 0x8000 && p->x < right - 0x8000 && p->y < bottom && p->yspeed >= 0)
                 where = 2;
-        } else if (o->vy > 0 && players[0].x > x + 16*65536 && players[0].x < right - 16*65536 && players[0].y > y + 32*65536 && players[0].y < bottom + 64*65536) {
+        } else if (o->vy > 0 && p->x > left + 16*65536 && p->x < right - 16*65536 && p->y > top + 32*65536 && p->y < bottom + 64*65536) {
             where = 1;
-            if (players[0].field_150 != n)
+            if (p->field_150 != n)
                 sound_play(0, 0, 0x1a, 0, 0);
-            players[0].field_150 = n;
-        } else if (players[0].y >= y - 4*65536 && players[0].x > x + 0x8000 && players[0].x < right - 0x8000 && players[0].y < y + 62*65536) {
+            p->field_150 = n;
+        } else if (p->y >= top - 4*65536 && p->x > left + 0x8000 && p->x < right - 0x8000 && p->y < top + 62*65536) {
             where = 2;
         }
     }
     if (where == 0) {
-        if (players[0].standing_on == n) {
-            if (o->behavior == obj_405aa0 && players[0].field_174) {
-                players[0].field_15c = 35;
-                players[0].xspeed += players[0].field_174 / 2;
+        if (p->standing_on == n) {
+            if (o->behavior == obj_405aa0 && p->field_174) {
+                p->field_15c = 35;
+                p->xspeed += p->field_174 / 2;
             }
-            players[0].standing_on = 0;
-            players[0].field_164 = 0;
-            players[0].field_174 = 0;
-            players[0].field_178 = 0;
-            players[0].field_050 = 0;
+            p->standing_on = 0;
+            p->field_164 = 0;
+            p->field_174 = 0;
+            p->field_178 = 0;
+            p->field_050 = 0;
         }
-        if (players[0].field_050 == n)
-            players[0].field_050 = 0;
+        if (p->field_050 == n)
+            p->field_050 = 0;
     } else if (where == 1) {
-        players[0].field_050 = n;
-        players[0].standing_on = 0;
-        players[0].field_164 = 0;
-        players[0].field_174 = 0;
-        players[0].field_178 = 0;
-        players[0].xspeed = 0;
-        if (players[0].field_048 < 60)
-            players[0].field_048 = 60;
-        if (players[0].field_150 == 0)
-            fn_409880(&players[0], 0, 0x12);
+        p->field_050 = n;
+        p->standing_on = 0;
+        p->field_164 = 0;
+        p->field_174 = 0;
+        p->field_178 = 0;
+        p->xspeed = 0;
+        if (p->field_048 < 60)
+            p->field_048 = 60;
+        if (p->field_150 == 0)
+            fn_409880(p, 0, 0x12);
     } else {
-        players[0].field_170 = y - o->y;
-        if (players[0].standing_on != n)
-            players[0].field_16c = players[0].x - o->x;
-        players[0].standing_on = n;
-        players[0].field_164 = kind;
-        players[0].field_174 = 0;
-        players[0].field_178 = 0;
-        players[0].field_050 = 0;
+        p->field_170 = top - o->y;
+        if (p->standing_on != n)
+            p->field_16c = p->x - o->x;
+        p->standing_on = n;
+        p->field_164 = kind;
+        p->field_174 = 0;
+        p->field_178 = 0;
+        p->field_050 = 0;
     }
 }
 
-extern int lock_off_452838;             /* 0x452838 */
-extern int cache_miss_45282c;           /* 0x45282c */
-extern int cache_hit_452830;            /* 0x452830 */
 extern RECT tile_src_44aea0;            /* 0x44aea0 */
 
 static __inline void blt_in(SurfaceWrap *dst, RECT *dr, SurfaceWrap *src, RECT *sr, int mode, int flag)
@@ -14907,6 +14901,23 @@ void fn_40af90(int n)
     }
 }
 
+/* the bits at Player 0x1d0 (xdir to jump), as the game's helper below takes them */
+typedef struct InputBits {
+    signed char xdir : 4;
+    signed char ydir : 4;
+    unsigned char bit0 : 1;
+    unsigned char fire : 1;
+    unsigned char bit2 : 1;
+    unsigned char jump : 1;
+    unsigned char bits4 : 4;
+} InputBits;
+
+/* is a direction or button pressed? */
+static __inline int any_key(InputBits *in)
+{
+    return in->xdir || in->ydir || in->fire || in->jump;
+}
+
 /* 0x409f00: player n's input and animation: what the keys start, then a state per animation, its energy use and frame */
 void player_input_anim(int n)
 {
@@ -15044,7 +15055,7 @@ void player_input_anim(int n)
             p->station = 0;
         }
     }
-    ud = p->ydir * 16;
+    ud = p->ydir << 4;
     if (!ud) {
         if (p->field_07c > 8)
             p->field_07c -= 8;
@@ -15089,14 +15100,14 @@ void player_input_anim(int n)
     case 7:
         if (p->field_060 < 7000)
             p->field_060 += 70;
-        k = ((unsigned)game_ticks >> 2) & 1;
-        p->field_03c = p->field_060 / 700 + k;
+        k = p->field_060;
+        p->field_03c = k / 700 + (((unsigned)game_ticks >> 2) & 1);
         if (p->field_03c < 0)
             p->field_03c = 0;
         else if (p->field_03c > 9)
             p->field_03c = 9;
         p->frame = anims[p->anim].frames[p->field_03c];
-        if (p->field_060 < 7000)
+        if (k < 7000)
             return;
         p->field_060 = 7000;
         p->station = 0;
@@ -15136,7 +15147,7 @@ void player_input_anim(int n)
     case 0x1c:
         p->field_0f8 = 4;
         p->field_0d4++;
-        if (p->xdir || p->ydir || p->fire || p->jump || p->field_0d4 >= anims[p->anim].count * 12)
+        if (any_key((InputBits *)((char *)p + 0x1d0)) || p->field_0d4 >= anims[p->anim].count * 12)
             fn_409880(p, 0x1d, 0);
         break;
     case 0x1e:
@@ -15149,7 +15160,7 @@ void player_input_anim(int n)
     case 0x1f:
         p->field_0f8 = 4;
         p->field_0d4++;
-        if (p->xdir || p->ydir || p->fire || p->jump || p->field_0d4 >= anims[p->anim].count * 12)
+        if (any_key((InputBits *)((char *)p + 0x1d0)) || p->field_0d4 >= anims[p->anim].count * 12)
             fn_409880(p, 0x1d, 0);
         break;
     case 0x32:
@@ -15162,7 +15173,7 @@ void player_input_anim(int n)
         p->field_0f8 = 3;
         if (p->field_104) {
             fn_409c00(p);
-        } else if (!p->xdir && !p->ydir && !p->fire && !p->jump) {
+        } else if (!any_key((InputBits *)((char *)p + 0x1d0))) {
             if (p->field_03c > 8 && p->field_03c < 40)
                 p->xspeed = -p->field_045 << 16;
         } else {
@@ -15209,6 +15220,10 @@ void player_input_anim(int n)
         fn_409e30(1);
         break;
     case 0x20:
+        if (p->field_03c == 8 && p->field_0fc == 0)
+            sound_play(0, 0, 0x31, 0, 0);
+        fn_409c00(p);
+        break;
     case 0x21:
         if (p->field_03c == 8 && p->field_0fc == 0)
             sound_play(0, 0, 0x31, 0, 0);
@@ -15444,7 +15459,6 @@ typedef struct MenuDef {                /* 0x10 bytes: an entry of the window's 
 } MenuDef;
 
 extern MenuDef *menu_44b870;            /* 0x44b870 */
-extern int menu_modes_452c70[64];       /* 0x452c70 */
 
 /* 0x41dc90: build the window's menu from its table: submenus, ticks, and the colour depths and sizes the display can do */
 void menu_build(void)
@@ -15651,9 +15665,6 @@ void menu_build(void)
 }
 
 extern RECT win_rect_453398;            /* 0x453398 */
-extern unsigned char cursor_mode_44b8ac; /* 0x44b8ac: 0 hides the pointer over the window, 2 hides it in full screen */
-extern unsigned char in_menu_453bb8;    /* 0x453bb8: a menu is open */
-extern char *no_browser_449af4;         /* 0x449af4 */
 extern BOOL CALLBACK dlg_sound_proc(HWND, UINT, WPARAM, LPARAM); /* 0x420dc0 */
 extern BOOL CALLBACK dlg_viewer_proc(HWND, UINT, WPARAM, LPARAM); /* 0x423bf0 */
 
@@ -15677,7 +15688,7 @@ static __inline int dialog_in(int id, DLGPROC proc, LPARAM arg)
 
 /* 0x41e610: the window procedure: title bar, cursor, keys and mouse into their queues, menu commands, sizing in whole multiples
  *
- * differs: 19 rows: the stack slots of the video modes and the paint struct, the order of two sums in WM_SIZING */
+ * differs: 10 rows: the order of the terms in three sums of WM_SIZING, and one lea scheduled earlier */
 LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     extern int screen_height;           /* 0x4db258 */
@@ -15841,6 +15852,7 @@ LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         return 0;
     case WM_COMMAND: {
         unsigned int cmd = wParam & 0xffff;
+        VideoMode m;
 
         if (cmd >= 0xa032 && cmd <= 0xa095) {
             if (fnptr_4548cc) {
@@ -16049,7 +16061,6 @@ LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     return DefWindowProc(hwnd, LOWORD(msg), wParam, lParam);
 }
 
-extern unsigned char pause_key_453bec;  /* 0x453bec */
 
 static __inline LRESULT key_in(WPARAM wParam, LPARAM lParam)
 {
@@ -16437,9 +16448,7 @@ void settings_load(void)
     RegCloseKey(key);
 }
 
-extern int mem_need_452e7c;             /* 0x452e7c: the size asked for */
 extern MEMORYSTATUS mem_last_453768;    /* 0x453768 */
-extern char num_buf_453420[];           /* 0x453420 */
 
 static __inline char *num_kb_in(int bytes)
 {
@@ -16469,6 +16478,63 @@ static __inline char *num_kb_in(int bytes)
     return num_buf_453420;
 }
 
+/* 0x411180: make the colour tables: shadow, 32 shades, mixes with each colour, and eight steps to white */
+void fn_411180(void)
+{
+    int i, j, k, r, g, b;
+
+    fn_41fcd0();
+    fn_410e60();
+    fn_420420();
+    ((void (*)(void))nothing_401560)();
+    for (i = 0; i < 256; i++) {
+        trans_lut_4c58e0[i][0] = i;
+        trans_lut_4c58e0[0][i] = i;
+        trans_lut_4c58e0[1][i] = i;
+    }
+    memset(&trans_lut_4c58e0[15][1], 15, 255);
+    for (k = 0; k < 32; k++) {
+        for (i = 0; i < 256; i++) {
+            int c = i & 0x7f;
+            int v;
+
+            if (c >= 48 && c < 80) {
+                v = ((80 - c) * (32 - k) >> 5) + c;
+                if (v < 49)
+                    v = 49;
+                else if (v > 78)
+                    v = 78;
+            } else {
+                v = i;
+            }
+            shade_4d5900[k][i] = v;
+        }
+    }
+    fn_420420();
+    for (i = 16; i < 240; i++) {
+        int r0 = pal_4d7900[i][0] * 2;
+        int g0 = pal_4d7900[i][1] * 2;
+        int b0 = pal_4d7900[i][2] * 2;
+        for (j = 0; j < 256; j++) {
+            r = (pal_4d7900[j][0] + r0) / 3;
+            g = (pal_4d7900[j][1] + g0) / 3;
+            b = (pal_4d7900[j][2] + b0) / 3;
+            trans_lut_4c58e0[i][j] = pal_near(r, g, b);
+        }
+    }
+    fn_420420();
+    for (i = 240; i < 248; i++) {
+        int w = (i - 232) * 32;
+
+        for (j = 0; j < 256; j++) {
+            r = (pal_4d7900[j][0] * 7 + w) / 8;
+            g = (pal_4d7900[j][1] * 7 + w) / 8;
+            b = (pal_4d7900[j][2] * 7 + w) / 8;
+            trans_lut_4c58e0[i][j] = pal_near(min(r, 255), min(g, 255), min(b, 255));
+        }
+    }
+    fn_420420();
+}
 /* 0x41c1d0: dialog for a failed allocation: shows the memory of the machine and tries again on demand
  *
  * differs: 5 rows: the size asked for goes to ecx, not edx, in the last sum */
@@ -16600,15 +16666,6 @@ BOOL CALLBACK dlg_memory_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     return 0;
 }
 
-extern char cpu_detect_44b864;          /* 0x44b864: 0 when the check is switched off */
-extern char has_fpu_453b5c;             /* 0x453b5c */
-extern unsigned char cpu_family_44f2da; /* 0x44f2da */
-extern unsigned char cpu_fpu_44f2db;    /* 0x44f2db: 0 none, 2 287, 3 387 */
-extern char cpu_has_id_44f2dc;          /* 0x44f2dc */
-extern unsigned char cpu_step_44f2dd;   /* 0x44f2dd */
-extern unsigned char cpu_model_44f2de;  /* 0x44f2de */
-extern char cpu_vendor_44f2e0[];        /* 0x44f2e0 */
-extern unsigned int cpu_features_44f2f0; /* 0x44f2f0 */
 void cpu_id(void);                   /* 0x438edc */
 void fpu_id(void);                   /* 0x438f73 */
 extern void memcpy_fpu();                /* 0x439068 */
@@ -16931,11 +16988,10 @@ static __inline unsigned int timer_70_in(void)
     return timeGetTime() / 14;
 }
 
-/* 0x41cfb0: start of the program: one copy only, the clock, the command line, the log, the Windows version, the window, then the game
- *
- * differs: 14 rows: the offset of the text after -log= is worked out once, not twice */
+/* 0x41cfb0: start of the program: one copy only, the clock, the command line, the log, the Windows version, the window, then the game */
 int WINAPI WinMain(HINSTANCE hinst, HINSTANCE prev, LPSTR cmd_line, int show)
 {
+    int at;
     char os_name[64];
     int i;
     DWORD style;
@@ -16972,17 +17028,17 @@ int WINAPI WinMain(HINSTANCE hinst, HINSTANCE prev, LPSTR cmd_line, int show)
     _strlwr(cmd);
     if (strstr(cmd, "-log=")) {
         int n = 5;
-        int at = strstr(cmd, "-log=") - cmd;
         char c;
         char *p;
 
+        at = strstr(cmd, "-log=") - cmd;
         do {
             c = str_4db268[at + n];
             log_name_452d70[n - 5] = c;
             n++;
         } while (c && c != ' ');
-        memmove(cmd + at, cmd + at + n, strlen(cmd) - at);
         log_name_452d70[n - 6] = 0;
+        memmove(cmd + at, cmd + at + n, strlen(cmd) - at);
         memmove(str_4db268 + at, str_4db268 + at + n, strlen(str_4db268) - at);
     }
     if (fn_4239a0(cmd, "-safe", 1))
@@ -17823,7 +17879,9 @@ static __inline int light_curve_in(int r)
     return v;
 }
 
-/* 0x40da00: the light per screen row for layer_draw_persp: dark at the horizon, smoothed, the lower half a mirror of the upper */
+/* 0x40da00: the light per screen row for layer_draw_persp: dark at the horizon, smoothed, the lower half a mirror of the upper
+ *
+ * differs: 2 rows: the game tests i before it makes the two pointers of the mirror loop */
 void persp_shade_build(void)
 {
     int y = vp_h_470f70 / -2;
@@ -17846,9 +17904,10 @@ void persp_shade_build(void)
             v = 63;
         persp_shade_4af560[i] = v;
     }
+    j = i - 1;
     {
         int *p = &persp_shade_4af560[i];
-        int *q = &persp_shade_4af560[i - 1];
+        int *q = &persp_shade_4af560[j];
 
         for (; i < vp_h_470f70; i++)
             *p++ = *q--;

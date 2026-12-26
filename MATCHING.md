@@ -185,6 +185,34 @@ Levers found on 2026-12-26 (each one moved a function here to a match, or most o
   a later copy can compile differently (obj_4029f0: 2 rows as the 8th copy, 6 in place).
   `tools/vc5/permmin.py 0xADDR [--apply]` takes out what the score does not need.
 
+Levers found later on 2026-12-26 (the evidence is the match or the drop in rows named):
+- **Judge a big near miss by structure first**: `tools/vc5/shape.py` masks registers and stack
+  slots. fn_407cc0 had 340 rows but 80 structural ones, and those named the cause.
+- **Copy the tail into each branch.** An early `clamp; return;` or `y += vy;` that looks shared may
+  be written once per branch: VC5 merges the copies, but each one counts as a use and moves a
+  register. fn_401000 lost its `goto` and went from 65 rows to 21, fn_416fa0 from 128 to 108. The
+  same with `a += c ? x : y` written as an if/else (fn_416fa0, 46 to 33 structural rows).
+- **Stores that do not mix with the loads after them** mean an inlined helper with a pointer
+  parameter: `any_key(&input bits)` in player_input_anim (43 rows to 29).
+- A value compared at the end from the register it was loaded in at the start is a local
+  (`k = p->field_060`, player_input_anim, 29 to 13).
+- A loop count that goes down before the call that uses it: `f(i--, ...)` with an empty third part
+  in the `for` (fn_4115a0).
+- `jg` against `ja` on a counter: the counter is unsigned (fn_407cc0).
+- One more jump table entry than ours: two cases with the same text, written twice
+  (player_input_anim, cases 0x20 and 0x21).
+- An argument that is changed at the top may be a new local (fn_40b800) or an expression repeated
+  at each use (fn_41aa50). A compare against the global itself, not a saved copy, frees a register
+  (fn_41ad70).
+- An inlined helper called with `min(...)` arguments: they are evaluated right to left (fn_411180).
+- A caller that uses eax after the call: the function returns a value (fn_4110b0).
+- **A sum whose terms come out in another order than written**: VC5 sorts the terms of one `+`/`-`
+  tree, also across locals. `x - w * 0x8000 - v` in the game's order came only with a volatile read
+  of `v` (fn_401000, a match). That is a stand-in: what stopped the sort in the original is not known.
+- A field set to 0 right before a sum may still be in the sum: the 0 is folded away, but the order
+  of the store shows it (fn_401000, `field_19c`).
+- Statement order can be read from the listing when the stores are to globals (WinMain 0x41cfb0).
+
 ## 6. A near miss is not a proof: the hybrid
 
 A MATCH proves the C does what the game's code does; a near miss does not.

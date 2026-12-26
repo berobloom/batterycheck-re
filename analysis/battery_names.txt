@@ -333,7 +333,7 @@
 0x416850 fn_416850                    # CONFIRMED: breaks an object's picture up into flying pixels; matched in src/battery.c
 0x4d7dc0 triggers_4d7dc0              # LIKELY: a byte per id; objects act when theirs changes (0x4061c0)
 0x407990 fn_407990                    # CONFIRMED: is a 16.16 point on a solid tile mask pixel; -2 outside the level (byte-matched in src/battery.c)
-0x40b800 fn_40b800                    # STRONGLY SUPPORTED: makes an object solid for player 0 (its sides stop, its top carries), called by the platform objects; near miss in src/battery.c
+0x40b800 fn_40b800                    # STRONGLY SUPPORTED: makes an object solid for player 0 (its sides stop, its top carries), called by the platform objects; matched in src/battery.c
 0x40dec0 object_draw                  # CONFIRMED: queues an object's frame on layer 3; matched in src/battery.c
 0x40b6b0 object_platform              # CONFIRMED: (n, width, h, ...) platform player 0 can stand on; matched in src/battery.c
 0x481f80 frames_481f80                # LIKELY: 0x18-byte entry per sprite frame; u16 at +0 used as a width (0x404fd0)
@@ -497,7 +497,7 @@
 0x4d58e4 dword_4d58e4                 # SPECULATIVE: flag checked by fn_4015b0
 0x4dac48 dword_4dac48                 # SPECULATIVE: flag checked by fn_4015b0
 0x4daba0 dword_4daba0                 # SPECULATIVE: flag checked by fn_4015b0
-0x40f570 fn_40f570                    # STRONGLY SUPPORTED: level keys and typed cheat words; near miss in src/battery.c
+0x40f570 fn_40f570                    # STRONGLY SUPPORTED: level keys and typed cheat words; matched in src/battery.c
 0x4097f0 fn_4097f0                    # SPECULATIVE: called by fn_4015b0
 0x414e50 fn_414e50                    # CONFIRMED: points each animated tile at its current frame; matched in src/battery.c
 0x416fa0 fn_416fa0                    # STRONGLY SUPPORTED: moves the particle slots one tick; near miss in src/battery.c
@@ -849,7 +849,7 @@
 0x4239a0 fn_4239a0                    # CONFIRMED: is a word a whole option in a string, optionally cutting it out (byte-matched in src/battery.c)
 0x424770 fn_424770                    # CONFIRMED: mouse message: scales the position, queues an event (byte-matched in src/battery.c)
 0x407cc0 fn_407cc0                    # STRONGLY SUPPORTED: counts common pixels of two sprite masks, up to 8; near miss in src/battery.c
-0x401000 fn_401000                    # STRONGLY SUPPORTED: moves the camera of a player; near miss in src/battery.c
+0x401000 fn_401000                    # CONFIRMED: moves the camera of a player; matched in src/battery.c
 0x409f00 player_input_anim            # STRONGLY SUPPORTED: reads the input bits of a player, picks the animation state and frame
 0x40af90 fn_40af90                    # CONFIRMED: movement of the player, matched in src/battery.c
 0x40c9d0 layer_draw_persp             # CONFIRMED: draws a layer as a plane in perspective; matched in src/battery.c
@@ -974,7 +974,7 @@
 0x4178a0 fn_4178a0                    # STRONGLY SUPPORTED: draws the particle slots; near miss in src/battery.c
 0x410cf0 fn_410cf0                    # LIKELY: called last but one by the level loader 0x4106a0; hand-written asm
 0x415cb0 tile_draw_quarter            # LIKELY: __fastcall(x, y, dword, byte), draws particle kinds from 0x40 up (0x4178a0): a quarter of a 32x32 tile
-0x41ad70 fn_41ad70                    # STRONGLY SUPPORTED: (x, y, object, below) tints the box of a water object; near miss in src/battery.c
+0x41ad70 fn_41ad70                    # STRONGLY SUPPORTED: (x, y, object, below) tints the box of a water object; matched in src/battery.c
 0x44a9b8 cheat_words_44a9b8           # CONFIRMED: 12 pointers to the hh... cheat words (read from the binary)
 0x44ac74 level_magic_44ac74           # CONFIRMED: "LEVL" and 4 bytes, compared with the start of a .j2l file (0x4106a0)
 0x44c8b8 video_mode_cur_44c8b8        # STRONGLY SUPPORTED: copy of the chosen 0x38-byte video mode (0x427240)

@@ -10,7 +10,9 @@ check, do not re-derive; **OPEN** = work remains (say what).
 | Memory map: sections, globals, tables | `memory.md` | not started |
 | Startup chain, WinMain, main loop, frame timing | `game-loop.md` | OPEN (startup done, the frame loop is not) |
 | Input: window messages, DirectInput or keyboard state | `input.md` | not started |
-| Video: DirectDraw modes, palette, blitter, present | `video.md` | not started |
+| Video: DirectDraw modes, palette, blitter, present | `video.md` | OPEN (colour tables only) |
+| Camera: following, look-ahead, shake, limits | `camera.md` | OPEN (code only, not measured) |
+| Particles: slots, kinds, gravity | `particles.md` | OPEN (code only, not measured) |
 | Sound: GALAXY, DirectSound, XM, samples | `sound.md` | not started |
 | Objects: the actor array, behaviours, fields | `objects.md` | OPEN (behaviour table, field meanings) |
 | Player: movement, platforms, states and animation | `player.md` | OPEN (code only, not measured) |
