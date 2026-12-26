@@ -15,11 +15,11 @@
 0    0x404c60 obj_water              MATCH
 0    0x406530 obj_406530             MATCH
 0    0x406f10 obj_406f10             MATCH
+0    0x4091c0 fn_4091c0              MATCH
 0    0x4096e0 object_create          MATCH
 0    0x40af90 fn_40af90              MATCH
 0    0x40e080 sprite_draw            MATCH
 0    0x40f100 fn_40f100              MATCH
-0    0x40fc80 fn_40fc80              MATCH
 0    0x414e50 fn_414e50              MATCH
 0    0x415710 fn_415710              MATCH
 0    0x415840 fn_415840              MATCH
@@ -31,6 +31,7 @@
 0    0x427940 fn_427940              MATCH
 0    0x427e30 fn_427e30              MATCH
 0    0x428ca0 fn_428ca0              MATCH
+5    0x40fc80 fn_40fc80              MATCH
 6    0x4029f0 obj_4029f0             SKIP: operand order of two lea only; placed after obj_403e40 (6 -> 2, placesweep); 5 spellings there, 13 at the end, casts, a local, a ternary, the declaration count tried
 6    0x405890 obj_405890             SKIP: registers only (imul's dst and the view_x/view_y load homes swapped); placesweep cannot move it (externs); operand order of the multiply, product-first and the rnd result in a local tried (2026-12-08), none moves imul's dst
 6    0x4106a0 fn_4106a0
@@ -39,7 +40,6 @@
 9    0x408950 event_param            SKIP: registers only (m and m >> 1 homes swapped, bits negated in place); declaration order, types, three shift spellings and six more tried
 9    0x42a230 mem_init
 11   0x425fa0 fn_425fa0
-12   0x4091c0 fn_4091c0
 12   0x40beb0 fn_40beb0
 15   0x407870 fn_407870
 15   0x4095a0 object_pre_update

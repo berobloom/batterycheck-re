@@ -11401,9 +11401,7 @@ void fn_40c2f0(int alt, int row, int sel)
     }
 }
 
-/* 0x4091c0: read the command line: options, then the level to start with (binnen.j2l when there is none)
- *
- * differs: 17 rows: the game keeps the constant 1 in ebp */
+/* 0x4091c0: read the command line: options, then the level to start with (binnen.j2l when there is none) */
 void fn_4091c0(void)
 {
     int i;
@@ -11438,11 +11436,14 @@ void fn_4091c0(void)
         }
         if (!strstr(level_4d82e0.name, ".J2L"))
             strcat(level_4d82e0.name, ".J2L");
-        ok = file_exists(level_4d82e0.name);
-        dword_4c5424 = 1;
-        val_4b12e4 = 0;
-        if (ok)
+        if (file_exists(level_4d82e0.name)) {
+            dword_4c5424 = 1;
+            val_4b12e4 = 0;
             dword_4c55c0 = dword_4daba4;
+        } else {
+            dword_4c5424 = 1;
+            val_4b12e4 = 0;
+        }
         if (val_4b00f4) {
             val_4d7da0 = 0;
             strcpy(macro_name_4b1140, str_4db268);
