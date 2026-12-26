@@ -9758,13 +9758,13 @@ void fn_402940(int n)
 
 /* 0x4095a0: before an object's behaviour: bullets (class 1) hit things, others touch the player and ride belts (event 0xa)
  *
- * differs: 8 rows: the game computes o in esi with shl/add, ours folds it */
+ * differs: 12 rows: n is in eax in the game, in ecx here */
 void object_pre_update(int n)
 {
     Object *o = &objects[n];
 
     if ((o->kind & 0xf) == 1) {
-        if (objects[n].state != 0 && objects[n].state != 0xa)
+        if (o->state != 0 && o->state != 0xa)
             fn_407870(n);
     } else {
         fn_40be70(n);
@@ -9886,9 +9886,7 @@ void particle_spawn(int x, int y)
 extern int snd_far_y_4d82e4;            /* 0x4d82e4 */
 extern int snd_steal_4d831c;            /* 0x4d831c */
 
-/* 0x418f90: keep a looping sound going on its channel, or start it on a free one; returns the channel, -1 without sound
- *
- * differs: 5 rows: the game computes channel * 32 again after the if/else */
+/* 0x418f90: keep a looping sound going on its channel, or start it on a free one; returns the channel, -1 without sound */
 int sound_loop(int x, int y, int sample, int volume, int freq, int channel)
 {
     SoundChanFull *c;
@@ -9896,9 +9894,9 @@ int sound_loop(int x, int y, int sample, int volume, int freq, int channel)
 
     if (!byte_44c618)
         return -1;
-    i = channel;
-    if ((sound_channels_base[i].active == 8 || sound_channels_base[i].active == 7) && sound_channels_base[i].field_0c == sample && i >= 0) {
-        sound_channels_base[i].active = 7;
+    if ((sound_channels_base[channel].active == 8 || sound_channels_base[channel].active == 7) && sound_channels_base[channel].field_0c == sample && channel >= 0) {
+        sound_channels_base[channel].active = 7;
+        i = channel;
     } else {
         for (i = 0; i < 32; i++)
             if (sound_channels_base[i].active == 0)
@@ -10179,27 +10177,33 @@ char music_open(const char *name)
 }
 
 #pragma pack(push, 1)
-typedef struct AnimTile {               /* 0x89 bytes, at 0x4a32b4 */
-    unsigned char fps;                  /* 0x00 */
-    unsigned char count;                /* 0x01 */
-    unsigned short *frames;             /* 0x02: tile numbers */
-    char pad_06[0x89 - 6];
-} AnimTile;
+typedef struct AnimDef {                /* 0x89 bytes: an animated tile as it is in the file, at 0x4a32ad */
+    unsigned short wait;                /* 0x00: extra frames on the last tile */
+    unsigned short wait_random;         /* 0x02: plus or minus so much */
+    unsigned short turn_wait;           /* 0x04: extra frames before going back */
+    unsigned char ping_pong;            /* 0x06 */
+    unsigned char fps;                  /* 0x07 */
+    unsigned char count;                /* 0x08 */
+    unsigned short frames[64];          /* 0x09: replaced by a pointer to the unrolled list */
+} AnimDef;
+
+typedef struct LevelInfo {              /* 0x49f440: the first unpacked block of a level */
+    char pad_00[9];
+    unsigned char field_09;             /* 0x09 */
+    unsigned char field_0a;             /* 0x0a */
+    unsigned short anim_count;          /* 0x0b */
+    unsigned char split_vert;           /* 0x0d */
+    char pad_0e[0x33 - 0x0e];
+    char tileset[0x226b - 0x33];        /* 0x33 */
+    unsigned short anim_first;          /* 0x226b: tile number of the first animated tile */
+    char pad_226d[0x366d - 0x226d];
+    unsigned char tile_type[1024];      /* 0x366d */
+    char pad_3a6d[0x3e6d - 0x3a6d];
+    AnimDef anim[128];                  /* 0x3e6d */
+} LevelInfo;
 #pragma pack(pop)
 
-#pragma pack(push, 1)
-typedef struct LvlHdr {                 /* the level header from 0x49f44b on */
-    unsigned short anim_count;          /* 0x0000: 0x49f44b */
-    char pad_0002[0x2260 - 2];
-    unsigned short anim_first;          /* 0x2260: 0x4a16ab: tile number of the first animated tile */
-    char pad_2262[0x3662 - 0x2262];
-    unsigned char tile_type[1024];      /* 0x3662: 0x4a2aad */
-    char pad_3a62[0x3e69 - 0x3a62];
-    AnimTile anim[128];                 /* 0x3e69: 0x4a32b4 */
-} LvlHdr;
-#pragma pack(pop)
-
-extern LvlHdr lvl_hdr_49f44b;           /* 0x49f44b */
+extern LevelInfo level_info_49f440;     /* 0x49f440 */
 extern unsigned short anim_tile_now_470f80[]; /* 0x470f80 */
 extern void *tile_alt_4ab3e4[];         /* 0x4ab3e4 */
 extern unsigned char tile_flag_4a8be4[]; /* 0x4a8be4 */
@@ -10216,19 +10220,19 @@ typedef struct TsetInfo {               /* 0x6c04 bytes: a tileset's first part,
 
 extern TsetInfo tset_info_4a87e0;       /* 0x4a87e0 */
 
-/* 0x414e50: point each animated tile at the frame of this moment
- *
- * differs: 17 rows, registers and the order of the AnimTile field loads (the volatile read of anim_first took 10 off) */
+/* 0x414e50: point each animated tile at the frame of this moment */
 void fn_414e50(void)
 {
     unsigned int now = fn_41fcd0();
     unsigned int i;
-    int t = (*(volatile unsigned short *)&lvl_hdr_49f44b.anim_first);
+    int t = level_info_49f440.anim_first;
 
-    for (i = 0; i < lvl_hdr_49f44b.anim_count; t++, i++) {
-        unsigned int s = lvl_hdr_49f44b.anim[i].frames[now * lvl_hdr_49f44b.anim[i].fps / 1000 % lvl_hdr_49f44b.anim[i].count];
+    for (i = 0; i < level_info_49f440.anim_count; t++, i++) {
+        unsigned int k = level_info_49f440.anim[i].fps * now / 1000 % level_info_49f440.anim[i].count;
+        unsigned int s = (*(unsigned short **)level_info_49f440.anim[i].frames)[k];
+
         anim_tile_now_470f80[i] = s;
-        lvl_hdr_49f44b.tile_type[t] = lvl_hdr_49f44b.tile_type[s];
+        level_info_49f440.tile_type[t] = level_info_49f440.tile_type[s];
         tset_info_4a87e0.gfx[t] = tset_info_4a87e0.gfx[s];
         tset_info_4a87e0.gfx[t | 0x400] = tset_info_4a87e0.gfx[s | 0x400];
         tset_info_4a87e0.alt[t] = tset_info_4a87e0.alt[s];
@@ -10241,7 +10245,7 @@ void fn_414e50(void)
 
 /* 0x415710: give cache entry n a free slot, taking back those of the oldest entries when none is left
  *
- * differs: 6 rows: base and index swapped in one load, and two stores the other way round */
+ * differs: 1 row: base and index swapped in one load */
 void __fastcall fn_415710(int n)
 {
     TileCache1c *e = &cache_tbl_452800[n];
@@ -10268,10 +10272,9 @@ void __fastcall fn_415710(int n)
     e->slot_b = cache_free_4527e8[cache_free_cnt_4527f4].slot_b;
     e->slot_a = cache_free_4527e8[cache_free_cnt_4527f4].slot_a;
     e->timestamp = cache_tick_4527e0;
-    e->field_0c = -1;
     e->flag_18 = 0;
-    e->field_00 = -1;
-    e->field_04 = -1;
+    e->field_0c = -1;
+    memset(e, -1, 8);
     fn_415840(n, 0xf);
 }
 
@@ -11612,9 +11615,7 @@ void fn_411180(void)
 
 extern int cache_work_452834;           /* 0x452834 */
 
-/* 0x415840: bring the four tiles of cache entry n up to date in its surface
- *
- * differs: 7 rows: the game reads anim_first as 16 bits (xor, mov si), ours as 32 and masks it */
+/* 0x415840: bring the four tiles of cache entry n up to date in its surface */
 void __fastcall fn_415840(int n, int mask)
 {
     TileCache1c *e = &cache_tbl_452800[n];
@@ -11631,8 +11632,8 @@ void __fastcall fn_415840(int n, int mask)
         if (!(mask & !bit)) {
             unsigned short t = tile & 0xfbff;
             int flip = tile & 0x400;
-            if (t >= lvl_hdr_49f44b.anim_first) {
-                tile = anim_tile_now_470f80[t - lvl_hdr_49f44b.anim_first] | flip;
+            if (t >= level_info_49f440.anim_first) {
+                tile = anim_tile_now_470f80[t - level_info_49f440.anim_first] | flip;
                 e->field_0c = cache_tick_4527e0;
                 e->flag_18 |= bit;
             }
@@ -12870,29 +12871,8 @@ typedef struct LevelFileHdr {           /* 0x52 bytes at the start of a .j2l fil
     int map_len;                        /* 0x4e */
 } LevelFileHdr;
 
-typedef struct AnimDef {                /* 0x89 bytes: an animated tile as it is in the file, at 0x4a32ad */
-    unsigned short wait;                /* 0x00: extra frames on the last tile */
-    unsigned short wait_random;         /* 0x02: plus or minus so much */
-    unsigned short turn_wait;           /* 0x04: extra frames before going back */
-    unsigned char ping_pong;            /* 0x06 */
-    unsigned char fps;                  /* 0x07 */
-    unsigned char count;                /* 0x08 */
-    unsigned short frames[64];          /* 0x09: replaced by a pointer to the unrolled list */
-} AnimDef;
-
-typedef struct LevelInfo {              /* 0x49f440: the first unpacked block of a level */
-    char pad_00[9];
-    unsigned char field_09;             /* 0x09 */
-    unsigned char field_0a;             /* 0x0a */
-    unsigned short anim_count;          /* 0x0b */
-    unsigned char split_vert;           /* 0x0d */
-    char pad_0e[0x33 - 0x0e];
-    char tileset[0x3e6d - 0x33];        /* 0x33 */
-    AnimDef anim[128];                  /* 0x3e6d */
-} LevelInfo;
 #pragma pack(pop)
 
-extern LevelInfo level_info_49f440;     /* 0x49f440 */
 extern char level_magic_44ac7c[8];      /* 0x44ac7c */
 extern int snd_far_4d82e8;              /* 0x4d82e8 */
 extern int val_4d8314;                  /* 0x4d8314 */
