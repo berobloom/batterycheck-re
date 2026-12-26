@@ -14565,16 +14565,16 @@ void fn_40b800(int n, int x, int y, int w, int h, int kind)
 
 extern RECT tile_src_44aea0;            /* 0x44aea0 */
 
-static __inline void blt_in(SurfaceWrap *dst, RECT *dr, SurfaceWrap *src, RECT *sr, int mode, int flag)
+static __inline void blt_tile(SurfaceWrap *dst, RECT *dr, TileCache1c *e, RECT *sr)
 {
     BltArgs b;
 
+    b.src_rect = sr;
     b.dst = dst;
     b.dst_rect = dr;
-    b.src = src;
-    b.src_rect = sr;
-    b.field_10 = mode;
-    b.field_14 = flag;
+    b.field_10 = e->pad[1];
+    b.src = (SurfaceWrap *)e->slot_a;
+    b.field_14 = 0;
     if (video_system == 5)
         ((unsigned char (__fastcall *)(BltArgs *))(&val_4db240)[b.field_10])(&b);
     else
@@ -14583,14 +14583,11 @@ static __inline void blt_in(SurfaceWrap *dst, RECT *dr, SurfaceWrap *src, RECT *
 
 /* 0x415230: draw the 8 layers, back to front, from the tile cache surfaces, with the objects of each layer after it
  *
- * differs: 64 rows. The locals neg, w, off and o6 are ours: they bring the registers closer (236 rows
- * without them), what the original had there is not known */
+ * differs: 44 rows: the order of a few loads in the blits, where the grid row pointer is set, registers around the lock */
 void __fastcall fn_415230(SurfaceWrap *s, int player)
 {
     int i, x, y;
     int w;
-    int o6;
-    int off;
     int neg;
 
     lock_off_452838 = dword_4db264 - (int)s->pixels;
@@ -14615,12 +14612,13 @@ void __fastcall fn_415230(SurfaceWrap *s, int player)
                 for (y = layer_offy_46edc0[i]; y < vp_h_470f70; y += 32, row++) {
                     int *grid = layer_grid_46ef40[i][row];
                     int col = 0;
+                    int *mask = layer_masks_4710a0[i][row];
                     unsigned char part = (unsigned int)y >= (unsigned int)vp_h_m32_46ee00;
 
                     for (x = layer_offx_46ede0[i]; x <= vp_w_471080; x += 128, col += 4) {
                         int k = *grid++;
 
-                        if (k && (layer_masks_4710a0[i][row][col] || layer_masks_4710a0[i][row][col + 1] || layer_masks_4710a0[i][row][col + 2] || layer_masks_4710a0[i][row][col + 3])) {
+                        if (k && (mask[col] || mask[col + 1] || mask[col + 2] || mask[col + 3])) {
                             TileCache1c *e = &tile_cache_4527e8.tbl[k];
 
                             if (e->slot_a == 0) {
@@ -14646,7 +14644,7 @@ void __fastcall fn_415230(SurfaceWrap *s, int player)
                                 dr.bottom = dr.top + 32;
                                 tile_src_44aea0.top = e->slot_b;
                                 tile_src_44aea0.bottom = e->slot_b + 32;
-                                blt_in(s, &dr, (SurfaceWrap *)e->slot_a, &tile_src_44aea0, e->pad[1], 0);
+                                blt_tile(s, &dr, e, &tile_src_44aea0);
                             } else {
                                 RECT sr, dr;
                                 int l, t, r, bt;
@@ -14683,7 +14681,7 @@ void __fastcall fn_415230(SurfaceWrap *s, int player)
                                     dr.bottom = bt + vp_rect_471090.top;
                                     dr.left = l + vp_rect_471090.left;
                                     dr.right = r + vp_rect_471090.left;
-                                    blt_in(s, &dr, (SurfaceWrap *)e->slot_a, &sr, e->pad[1], 0);
+                                    blt_tile(s, &dr, e, &sr);
                                 }
                             }
                         }
@@ -14692,12 +14690,10 @@ void __fastcall fn_415230(SurfaceWrap *s, int player)
             }
         }
         fn_427940(s);
-        off = lock_off_452838;
-        dword_4db264 = (int)s->pixels + off;
+        dword_4db264 = lock_off_452838 + (int)s->pixels;
         dword_4db260 = s->pitch;
         fn_40e3f0(i, player);
-        o6 = dword_4db264;
-        lock_off_452838 = o6 - (int)s->pixels;
+        lock_off_452838 = dword_4db264 - (int)s->pixels;
         fn_427a80(s);
         dword_4db264 = 0;
         dword_4db260 = 0;
