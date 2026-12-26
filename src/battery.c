@@ -189,7 +189,8 @@ typedef struct VideoMode {              /* 0x38 bytes */
     unsigned int width;                 /* 0x04 */
     unsigned int height;                /* 0x08 */
     unsigned char bpp;                  /* 0x0c */
-    char pad_0d[0x1c - 0xd];
+    unsigned char has_masks;            /* 0x0d */
+    char pad_0e[0x1c - 0xe];
     unsigned char driver;               /* 0x1c: 1 or 2 */
     char pad_1d[0x38 - 0x1d];
 } VideoMode;
@@ -15650,4 +15651,401 @@ void menu_build(void)
     }
     SetMenu(main_window, hmenu_453b94);
     DrawMenuBar(main_window);
+}
+
+extern RECT win_rect_453398;            /* 0x453398 */
+extern unsigned char cursor_mode_44b8ac; /* 0x44b8ac: 0 hides the pointer over the window, 2 hides it in full screen */
+extern unsigned char in_menu_453bb8;    /* 0x453bb8: a menu is open */
+extern char *no_browser_449af4;         /* 0x449af4 */
+extern BOOL CALLBACK fn_420dc0(HWND, UINT, WPARAM, LPARAM); /* 0x420dc0 */
+extern BOOL CALLBACK fn_423bf0(HWND, UINT, WPARAM, LPARAM); /* 0x423bf0 */
+
+#define WINSTATE (*(TitleState *)window_state)
+#define VIDEO_SET(m) (((void (*)(VideoMode *))fnptr_4548cc)(m))
+
+static __inline int dialog_in(int id, DLGPROC proc, LPARAM arg)
+{
+    unsigned int t = timer_now_in();
+    unsigned char full = video_system == 5;
+    int r;
+
+    if (full)
+        fn_428650(0);
+    r = DialogBoxParamA(hinst_453b60, MAKEINTRESOURCE(id), main_window, proc, arg);
+    if (full)
+        fn_4289c0();
+    timer_pause_453b80 += timer_now_in() - t;
+    return r;
+}
+
+/* 0x41e610: the window procedure: title bar, cursor, keys and mouse into their queues, menu commands, sizing in whole multiples */
+LRESULT CALLBACK fn_41e610(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
+{
+    extern int screen_height;           /* 0x4db258 */
+    RECT rc;
+    LRESULT res;
+    RECT work;
+    VideoMode m;
+
+    if (flag_453b74)
+        return DefWindowProc(hwnd, LOWORD(msg), wParam, lParam);
+    switch (LOWORD(msg)) {
+    case WM_CREATE:
+        WINSTATE.pad_08[0] = 0;
+        WINSTATE.pad_08[1] = 0;
+        WINSTATE.field_00 = (int)hicon_453b68;
+        WINSTATE.field_04 = 7;
+        WINSTATE.field_19 = 1;
+        buf_4533f4 = 0;
+        window_update_title(hwnd, window_state);
+        break;
+    case WM_SIZE:
+        GetClientRect(hwnd, &win_rect_453398);
+        GetWindowRect(hwnd, &rc);
+        if (rc.right - rc.left != WINSTATE.width) {
+            window_update_title(hwnd, window_state);
+            WINSTATE.width = rc.right - rc.left;
+        }
+        if (video_system == 4 && !IsIconic(main_window) && !(flags_4548e0 & 3) && dword_44c910 == 4) {
+            m = video_mode_default;
+            m.width = win_w_4533a0 - 1;
+            m.height = win_h_4533a4 - 1;
+            VIDEO_SET(&m);
+        }
+        return 0;
+    case WM_KILLFOCUS:
+        memset(keys_4db2c0, 0, 0x200);
+        break;
+    case WM_SETFOCUS: {
+        int i;
+
+        memset(keys_4db2c0, 0, 0x203);
+        for (i = 2; i < 0x100; i++)
+            keys_4db2c0[i] = ((unsigned)GetAsyncKeyState(i) >> 15) & 1;
+        keys_4db2c0[0x200] = GetKeyState(VK_CAPITAL) & 1;
+        keys_4db2c0[0x202] = GetKeyState(VK_SCROLL) & 1;
+        keys_4db2c0[0x201] = GetKeyState(VK_NUMLOCK) & 1;
+        break;
+    }
+    case WM_CLOSE:
+        quit_flag_453bd0 = 1;
+        return 0;
+    case WM_ACTIVATEAPP:
+        byte_453bcc = wParam == 0;
+        break;
+    case WM_SETTEXT:
+        if (win_mode_453bc4 == 2 || !WINSTATE.active_flag)
+            break;
+        LockWindowUpdate(hwnd);
+        DefWindowProc(hwnd, WM_SETTEXT, wParam, lParam);
+        LockWindowUpdate(0);
+        fn_42ba30(hwnd, window_state, GetActiveWindow() == hwnd, 0);
+        return 1;
+    case WM_SYSCOLORCHANGE:
+    case WM_WININICHANGE:
+    case WM_DEVMODECHANGE:
+        bpp_453b7c = GetDeviceCaps(hdc_453b64, BITSPIXEL);
+        win_border_w = GetSystemMetrics(SM_CXFRAME) * 2 + 5;
+        win_border_h = GetSystemMetrics(SM_CYFRAME) * 2 + GetSystemMetrics(SM_CYCAPTION) + 5;
+        if (!flag_4548b0)
+            win_border_h += GetSystemMetrics(SM_CYMENU);
+        fn_41fb80();
+        fn_4265b0();
+        window_update_title(hwnd, window_state);
+        return 0;
+    case WM_PAINT:
+        if (video_system == 5) {
+            PAINTSTRUCT ps;
+
+            BeginPaint(hwnd, &ps);
+            EndPaint(hwnd, &ps);
+            return 1;
+        }
+        fn_427ed0(hwnd);
+        return 0;
+    case WM_ERASEBKGND:
+        return 1;
+    case WM_SETCURSOR: {
+        unsigned short hit = (unsigned short)lParam;
+
+        if (hit == HTCLIENT) {
+            if (cursor_mode_44b8ac && (cursor_mode_44b8ac != 2 || video_system != 5)) {
+                if (cursor_cnt_453b88 < 0)
+                    cursor_cnt_453b88 = ShowCursor(1);
+                SetCursor(LoadCursor(0, IDC_ARROW));
+                return 1;
+            }
+            if (cursor_cnt_453b88 >= 0)
+                cursor_cnt_453b88 = ShowCursor(0);
+            return 1;
+        }
+        if (cursor_cnt_453b88 < 0)
+            cursor_cnt_453b88 = ShowCursor(1);
+        if (hit == HTBOTTOM || hit == HTTOP)
+            SetCursor(LoadCursor(0, IDC_SIZENS));
+        else if (hit == HTLEFT || hit == HTRIGHT)
+            SetCursor(LoadCursor(0, IDC_SIZEWE));
+        else if (hit == HTTOPLEFT || hit == HTBOTTOMRIGHT)
+            SetCursor(LoadCursor(0, IDC_SIZENWSE));
+        else if (hit == HTTOPRIGHT || hit == HTBOTTOMLEFT)
+            SetCursor(LoadCursor(0, IDC_SIZENESW));
+        else
+            SetCursor(LoadCursor(0, IDC_ARROW));
+        return 1;
+    }
+    case WM_GETMINMAXINFO:
+        if (screen_width <= 0 || screen_height <= 0)
+            return 1;
+        if (dword_44c910 != 4) {
+            ((MINMAXINFO *)lParam)->ptMinTrackSize.x = win_border_w + screen_width;
+            ((MINMAXINFO *)lParam)->ptMinTrackSize.y = win_border_h + screen_height;
+        }
+        return 0;
+    case WM_NCPAINT:
+        if (video_system != 4 || IsIconic(main_window) || (flags_4548e0 & 3))
+            return 0;
+        GetWindowRect(hwnd, &rc);
+        if (rc.right - rc.left != WINSTATE.width) {
+            window_update_title(hwnd, window_state);
+            WINSTATE.width = rc.right - rc.left;
+        }
+        if (!WINSTATE.active_flag)
+            break;
+        if (wParam <= 1) {
+            HRGN rgn = CreateRectRgnIndirect(&rc);
+
+            fn_42ba30(hwnd, window_state, GetActiveWindow() == hwnd, rgn);
+            res = DefWindowProc(hwnd, WM_NCPAINT, (WPARAM)rgn, lParam);
+            DeleteObject(rgn);
+        } else {
+            fn_42ba30(hwnd, window_state, GetActiveWindow() == hwnd, (HRGN)wParam);
+            res = DefWindowProc(hwnd, WM_NCPAINT, wParam, lParam);
+        }
+        return res;
+    case WM_NCACTIVATE:
+        if (video_system != 4 || IsIconic(main_window) || (flags_4548e0 & 3))
+            break;
+        if (!WINSTATE.active_flag)
+            break;
+        fn_42ba30(hwnd, window_state, wParam, 0);
+        return 1;
+    case WM_NCLBUTTONDOWN:
+        if (win_mode_453bc4 == 2 || !WINSTATE.active_flag)
+            break;
+        DefWindowProc(hwnd, WM_NCLBUTTONDOWN, wParam, lParam);
+        fn_42ba30(hwnd, window_state, GetActiveWindow() == hwnd, 0);
+        return 1;
+    case WM_CHAR:
+    case WM_DEADCHAR:
+        if (!in_menu_453bb8)
+            key_queue[key_queue_count++ & 0xff] = (char)wParam;
+        return 0;
+    case WM_COMMAND: {
+        unsigned int cmd = wParam & 0xffff;
+
+        if (cmd >= 0xa032 && cmd <= 0xa095) {
+            if (fnptr_4548cc) {
+                unsigned int dim = menu_modes_452c70[cmd - 0xa032];
+                m = video_mode_default;
+
+                m.width = dim & 0xffff;
+                m.height = (dim >> 16) & 0xfff;
+                m.driver = (dim >> 28) & 0xf;
+                VIDEO_SET(&m);
+            }
+        } else if (cmd >= 0x9dd0 && cmd < 0x9ed0) {
+            MenuDef *item = &menu_44b870[cmd - 0x9dd0];
+
+            switch (item->id & 0xff) {
+            case 0x46:
+                byte_453bcc ^= 4;
+                break;
+            case 0x45:
+                quit_flag_453bd0 = 3;
+                break;
+            case 0x40:
+                if ((unsigned int)ShellExecuteA(main_window, "open", (char *)item->ptr, reg_class_4522bc, reg_class_4522bc, SW_SHOWNORMAL) <= 32)
+                    info_dialog(no_browser_449af4);
+                break;
+            case 0x41:
+                dialog_in(0x89, fn_423bf0, (LPARAM)item->ptr);
+                break;
+            case 0x42: {
+                unsigned int t = timer_now_in();
+
+                dialog_in(0x77, fn_420dc0, 0);
+                timer_pause_453b80 += timer_now_in() - t;
+                break;
+            }
+            case 0x43:
+                byte_44b89c ^= 1;
+                fn_425420();
+                break;
+            case 0x44:
+                byte_44b898 ^= 1;
+                fn_425420();
+                break;
+            case 0x21:
+                ((void (*)(int))item->ptr)(item->value);
+                break;
+            case 0x22:
+                *(char *)item->ptr = !*(char *)item->ptr;
+                break;
+            case 0x23:
+                *(char *)item->ptr ^= (char)item->value;
+                break;
+            case 0x24:
+                *(int *)item->ptr ^= item->value;
+                break;
+            case 0x25:
+                *(int *)item->ptr = item->value;
+                break;
+            case 0x33:
+                dword_4548c0 ^= 1;
+                if (!dword_4548c0)
+                    fn_41fb80();
+                break;
+            }
+        } else {
+            switch (cmd) {
+            case 0xa028:
+            case 0xa029:
+            case 0xa02b: {
+                cmd = (cmd - 0xa027) * 8;
+                log_printf("WIN: Switch to bit depth %u BPP", cmd);
+                m = video_mode_default;
+                m.bpp = (unsigned char)cmd;
+                m.has_masks = 0;
+                VIDEO_SET(&m);
+                break;
+            }
+            }
+        }
+        break;
+    }
+    case WM_SYSCOMMAND:
+        switch (wParam & 0xfff0) {
+        case SC_MINIMIZE:
+            if (flag_4548bc && video_system == 4)
+                break;
+            fn_428650(1);
+            return 0;
+        case SC_KEYMENU:
+            if (!flag_4548b4)
+                break;
+            return 0;
+        case SC_MONITORPOWER:
+            if ((dword_4539c8 & 1) || timer_now_in() < pwr_next_452c6c)
+                return 0;
+            log_printf("WIN: Monitor low-power activating");
+            lost_453ba8 = 1;
+            break;
+        case SC_SCREENSAVE:
+            if ((dword_4539c8 & 1) || timer_now_in() < ss_next_453760)
+                return 0;
+            log_printf("WIN: Screensaver activating");
+            lost_453ba8 = 1;
+            break;
+        }
+        break;
+    case WM_INITMENU:
+        menu_build();
+        return 0;
+    case WM_ENTERMENULOOP:
+        in_menu_453bb8 = 1;
+        return 0;
+    case WM_EXITMENULOOP: {
+        int i;
+
+        in_menu_453bb8 = 0;
+        for (i = 0; i < 0x200; i++) {
+            if (keys_4db2c0[i]) {
+                keys_4db2c0[i] = 0;
+                ((unsigned short *)key2_queue)[key2_queue_count++ & 0xff] = i | 0x8000;
+            }
+        }
+        return 0;
+    }
+    case WM_LBUTTONDOWN:
+    case WM_RBUTTONDOWN:
+    case WM_MBUTTONDOWN:
+        SetForegroundWindow(hwnd);
+    case WM_MOUSEMOVE:
+    case WM_LBUTTONUP:
+    case WM_RBUTTONUP:
+    case WM_MBUTTONUP:
+        fn_424770(wParam, lParam);
+        break;
+    case WM_SIZING: {
+        RECT *r = (RECT *)lParam;
+        unsigned int sx, sy, i;
+        int w, h;
+
+        if (dword_4548c0 == 1 || screen_width <= 0 || screen_height <= 0)
+            return 1;
+        SystemParametersInfo(SPI_GETWORKAREA, 0, &work, 0);
+        if (dword_44c910 == 0) {
+            if (wParam == WMSZ_LEFT || wParam == WMSZ_BOTTOMLEFT || wParam == WMSZ_TOPLEFT)
+                r->left = r->right - win_border_w - screen_width;
+            if (wParam == WMSZ_RIGHT || wParam == WMSZ_BOTTOMRIGHT || wParam == WMSZ_TOPRIGHT)
+                r->right = r->left + win_border_w + screen_width;
+            if (wParam == WMSZ_TOP || wParam == WMSZ_TOPLEFT || wParam == WMSZ_TOPRIGHT)
+                r->top = r->bottom - win_border_h - screen_height;
+            if (wParam == WMSZ_BOTTOM || wParam == WMSZ_BOTTOMLEFT || wParam == WMSZ_BOTTOMRIGHT)
+                r->bottom = r->top + win_border_h + screen_height;
+            return 1;
+        }
+        if (dword_44c910 == 4)
+            return 1;
+        if (wParam == WMSZ_LEFT || wParam == WMSZ_BOTTOMLEFT || wParam == WMSZ_TOPLEFT) {
+            w = (r->right - r->left - win_border_w + screen_width / 2) / (unsigned int)screen_width * screen_width + win_border_w;
+            while (r->right - w < work.left)
+                w -= screen_width;
+            r->left = r->right - w;
+        }
+        if (wParam == WMSZ_RIGHT || wParam == WMSZ_BOTTOMRIGHT || wParam == WMSZ_TOPRIGHT) {
+            w = (r->right - r->left - win_border_w + screen_width / 2) / (unsigned int)screen_width * screen_width + win_border_w;
+            while (r->left + w > work.right)
+                w -= screen_width;
+            r->right = r->left + w;
+        }
+        if (wParam == WMSZ_TOP || wParam == WMSZ_TOPLEFT || wParam == WMSZ_TOPRIGHT) {
+            h = (r->bottom - r->top - win_border_h + screen_height / 2) / (unsigned int)screen_height * screen_height + win_border_h;
+            while (r->bottom - h < work.top)
+                h -= screen_height;
+            r->top = r->bottom - h;
+        }
+        if (wParam == WMSZ_BOTTOM || wParam == WMSZ_BOTTOMLEFT || wParam == WMSZ_BOTTOMRIGHT) {
+            h = (r->bottom - r->top - win_border_h + screen_height / 2) / (unsigned int)screen_height * screen_height + win_border_h;
+            while (r->top + h > work.bottom)
+                h -= screen_height;
+            r->bottom = r->top + h;
+        }
+        sx = (r->right - win_border_w - r->left) / (unsigned int)screen_width;
+        sy = (r->bottom - r->top - win_border_h) / (unsigned int)screen_height;
+        if (sx == 1 && sy == 1) {
+            for (i = 0; i < scale_count_453bd8; i++) {
+                if (MAKELONG(screen_width, screen_height) == scales_453660[i].dim) {
+                    if (i != scale_count_453bd8 - 1)
+                        scales_453660[i] = scales_453660[scale_count_453bd8 - 1];
+                    scale_count_453bd8--;
+                }
+            }
+        } else {
+            for (i = 0; i < scale_count_453bd8; i++) {
+                if (MAKELONG(screen_width, screen_height) == scales_453660[i].dim) {
+                    scales_453660[i].scale = MAKELONG(sx, sy);
+                    break;
+                }
+            }
+            if (i == scale_count_453bd8 && scale_count_453bd8 < 32) {
+                scales_453660[i].dim = MAKELONG(screen_width, screen_height);
+                scales_453660[i].scale = MAKELONG(sx, sy);
+                scale_count_453bd8++;
+            }
+        }
+        return 1;
+    }
+    }
+    return DefWindowProc(hwnd, LOWORD(msg), wParam, lParam);
 }
