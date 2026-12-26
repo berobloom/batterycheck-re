@@ -100,6 +100,12 @@ Loaders: 0x40ff60 (header) and 0x40fc80 (one set), both byte matches. Reader and
 - CONFIRMED (same experiment): stream 1 has 8 bytes per animation, stream 2 has 24 per frame: width and
   height (words) at 0, offset of the picture at 0x10 and of the mask at 0x14, both in
   stream 3. Stream 4 holds the samples, each starting with its own length.
+- CONFIRMED (the same file): the 8 bytes of an animation are the number of frames (word), a word that is
+  10 in 95 of the 158 (LIKELY its speed) and a dword that is 0 and gets the pointer to the frame list.
+- CONFIRMED (code 0x40e800): words 0x08 and 0x0a of a frame are where the picture is drawn relative to the
+  object, x and y. Words 0x0c and 0x0e are 0 in all 1520 frames.
+- LIKELY: words 0x04 and 0x06 are a second point, set in 829 frames; the code uses
+  the difference of 0x0a and 0x06 as a height. Gap: what the x part is for.
 - CONFIRMED (same experiment, all 67 samples): a sample is a `RIFF` file of form `ASFF` with one chunk
   `SAMP`. Counted from `RIFF`: flags 0x30, length in bytes 0x34, loop start 0x38, loop
   end 0x3c, rate in Hz 0x40 (22050, one is 11025), data from 0x4c, one byte per sample point.
@@ -128,5 +134,5 @@ Loaders: 0x40faf0 (directory), 0x40fa00 (one entry by name). Reader and check:
 
 ## Next
 
-- The fields of a frame at 0x04 to 0x0f and the rest of the level's
+- The point at 0x04 and 0x06 of a frame, and the rest of the level's
   header block.
