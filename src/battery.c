@@ -15678,7 +15678,9 @@ static __inline int dialog_in(int id, DLGPROC proc, LPARAM arg)
     return r;
 }
 
-/* 0x41e610: the window procedure: title bar, cursor, keys and mouse into their queues, menu commands, sizing in whole multiples */
+/* 0x41e610: the window procedure: title bar, cursor, keys and mouse into their queues, menu commands, sizing in whole multiples
+ *
+ * differs: 17 rows: the stack slots of the video modes and the paint struct, the order of two sums in WM_SIZING */
 LRESULT CALLBACK fn_41e610(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     extern int screen_height;           /* 0x4db258 */
@@ -16228,7 +16230,9 @@ BOOL CALLBACK fn_423bf0(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     return 0;
 }
 
-/* 0x415cb0: draw one 16x16 quarter of a tile (part: 1 right, 2 lower), clipped to the view */
+/* 0x415cb0: draw one 16x16 quarter of a tile (part: 1 right, 2 lower), clipped to the view
+ *
+ * differs: 6 rows: which registers hold the count and the two row starts in the last loop */
 void __fastcall fn_415cb0(int x, int y, int tile, int part)
 {
     SurfaceWrap *screen = 0;
@@ -16358,4 +16362,235 @@ void __fastcall fn_415cb0(int x, int y, int tile, int part)
             }
         }
     }
+}
+
+static __inline int reg_get_in(const char *subkey, const char *name, int def)
+{
+    DWORD type, val, cb = 4;
+
+    if (reg_enabled_44b880) {
+        fn_4248a0(subkey);
+        if (RegQueryValueExA(reg_key, name, 0, &type, (BYTE *)&val, &cb) == 0 && cb == 4 && type == REG_BINARY)
+            return val;
+    }
+    return def;
+}
+
+static __inline void reg_get_data_in(const char *subkey, const char *name, void *data, DWORD *size)
+{
+    DWORD type;
+
+    if (reg_enabled_44b880) {
+        fn_4248a0(subkey);
+        RegQueryValueExA(reg_key, name, 0, &type, (BYTE *)data, size);
+    }
+}
+
+/* 0x420610: read the settings from the registry; when some are damaged a dialog says so and the defaults are used */
+void fn_420610(void)
+{
+    char path[0x100];
+    DWORD size = 0x2c;
+    HKEY key;
+    unsigned int mix;
+
+    flag_453bbc = 1;
+    sprintf(path, "Software\\%s\\%s\\%s", app_company_449ad4, app_name_449ad8, app_ver_449adc);
+    if (RegOpenKeyExA(HKEY_CURRENT_USER, path, 0, KEY_ALL_ACCESS, &key)) {
+        log_printf("WIN: First time startup, using defaults");
+        if (spy_on_44b868 == -1)
+            spy_on_44b868 = 0;
+        if (dword_44b8a0 == -1)
+            dword_44b8a0 = 1;
+        return;
+    }
+    if (!byte_45488c)
+        byte_45488c = (unsigned char)reg_get_in("System", "Last VideoMode", 0);
+    dword_4548c0 = reg_get_in("System", "Free Scale", 0);
+    byte_44b89c = (char)reg_get_in("System", "Music Active", 1);
+    *(int *)&byte_44b8a8 = reg_get_in("System", "Music Volume", 80);
+    byte_44b898 = (char)reg_get_in("System", "Sound FX Active", 1);
+    *(int *)&byte_44b8a4 = reg_get_in("System", "Sound FX Volume", 128);
+    dword_44c620 = reg_get_in("System", "Sound Mixing Rate", 22050);
+    mix = reg_get_in("System", "Sound Mixing Options", 0x8001);
+    if (spy_on_44b868 == -1)
+        spy_on_44b868 = reg_get_in("System", "Spy", 0);
+    reg_get_data_in("System", "Window Position", &saved_x_4db280, &size);
+    if ((dword_4548c0 != 0) == (unsigned char)dword_4548c0 && (byte_44b89c != 0) == (unsigned char)*(int *)&byte_44b89c
+        && dword_44c620 % 11025 == 0) {
+        DWORD len;
+
+        scale_count_453bd8 = reg_get_in("System", "Window Snap Presets", 0);
+        len = scale_count_453bd8 * 8;
+        if (scale_count_453bd8)
+            reg_get_data_in("System", "Window Snap Data", scales_453660, &len);
+        dword_44c61c = mix & 0xff;
+        if (dword_44b8a0 == -1)
+            dword_44b8a0 = mix >> 31;
+    } else {
+        unsigned int t = timer_now_in();
+
+        fn_424f00(0x92, fn_4229f0, 0);
+        timer_pause_453b80 += timer_now_in() - t;
+        spy_on_44b868 = 0;
+        byte_44b898 = 1;
+        byte_44b89c = 1;
+        dword_44b8a0 = 1;
+    }
+    RegCloseKey(key);
+}
+
+extern int mem_need_452e7c;             /* 0x452e7c: the size asked for */
+extern MEMORYSTATUS mem_last_453768;    /* 0x453768 */
+extern char num_buf_453420[];           /* 0x453420 */
+
+static __inline char *num_kb_in(int bytes)
+{
+    char *p = num_buf_453420;
+    unsigned int n, div = 1;
+
+    if (bytes < 0) {
+        *p++ = '-';
+        bytes = -bytes;
+    }
+    n = (bytes + 512) >> 10;
+    while (n / (div * 1000))
+        div *= 1000;
+    while (div) {
+        if (p > num_buf_453420 + 1)
+            sprintf(p, "%03u", n / div);
+        else
+            sprintf(p, "%u", n / div);
+        p += strlen(p);
+        n %= div;
+        div /= 1000;
+        if (div)
+            *p++ = '.';
+    }
+    *p = 0;
+    return num_buf_453420;
+}
+
+/* 0x41c1d0: dialog for a failed allocation: shows the memory of the machine and tries again on demand */
+BOOL CALLBACK fn_41c1d0(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
+{
+    switch (msg) {
+    case WM_ACTIVATE:
+        if (dlg_state_453a28.active_flag) {
+            fn_42ba30(hwnd, &dlg_state_453a28, (wParam == 1 || wParam == 2) ? 1 : 0, 0);
+            return 1;
+        }
+        break;
+    case WM_CLOSE:
+        EndDialog(hwnd, 0);
+        return 0;
+    case WM_INITDIALOG: {
+        char text[0x200];
+
+        mem_need_452e7c = lParam;
+        sprintf(text, "%s has run out of memory!\nCould not allocate %s KB memory block", title_449ac4, num_kb_in(mem_need_452e7c));
+        SendDlgItemMessageA(hwnd, 0x413, WM_SETTEXT, 0, (LPARAM)text);
+        SendDlgItemMessageA(hwnd, 0x41b, WM_SETTEXT, 0, (LPARAM)num_kb_in(mem_need_452e7c));
+        SetTimer(hwnd, 0xcafe, 250, 0);
+        SetWindowLongA(hwnd, GWL_EXSTYLE, 0x300);
+        SetForegroundWindow(hwnd);
+        while (cursor_cnt_453b88 < 0)
+            cursor_cnt_453b88 = ShowCursor(1);
+        memset(&dlg_state_453a28, 0, sizeof(dlg_state_453a28));
+        dlg_state_453a28.field_04 = 1;
+        dlg_state_453a28.field_00 = 0;
+        dlg_state_453a28.field_19 = 0;
+        window_update_title(hwnd, &dlg_state_453a28);
+        return 1;
+    }
+    case WM_TIMER:
+        if (wParam == 0xcafe) {
+            MEMORYSTATUS ms;
+            char text[0x200];
+
+            GlobalMemoryStatus(&ms);
+            if (memcmp(&ms, &mem_last_453768, sizeof(ms))) {
+                ((void (*)(void *, void *, int))fnptr_44b860)(&mem_last_453768, &ms, sizeof(ms));
+                SendDlgItemMessageA(hwnd, 0x414, WM_SETTEXT, 0, (LPARAM)num_kb_in(ms.dwTotalPhys));
+                SendDlgItemMessageA(hwnd, 0x417, WM_SETTEXT, 0, (LPARAM)num_kb_in(ms.dwAvailPhys));
+                SendDlgItemMessageA(hwnd, 0x415, WM_SETTEXT, 0, (LPARAM)num_kb_in(ms.dwTotalPageFile));
+                SendDlgItemMessageA(hwnd, 0x418, WM_SETTEXT, 0, (LPARAM)num_kb_in(ms.dwAvailPageFile));
+                SendDlgItemMessageA(hwnd, 0x41a, WM_SETTEXT, 0, (LPARAM)num_kb_in(ms.dwAvailPhys + ms.dwAvailPageFile));
+                SendDlgItemMessageA(hwnd, 0x41c, WM_SETTEXT, 0, (LPARAM)num_kb_in(ms.dwAvailPhys + ms.dwAvailPageFile - mem_need_452e7c));
+                sprintf(text, "%u%%", ms.dwMemoryLoad);
+                SendDlgItemMessageA(hwnd, 0x416, WM_SETTEXT, 0, (LPARAM)text);
+                return 0;
+            }
+        }
+        break;
+    case WM_COMMAND:
+        switch (LOWORD(wParam)) {
+        case 0x412: {
+            void *p = LocalAlloc(LPTR, mem_need_452e7c);
+
+            if (p)
+                EndDialog(hwnd, (int)p);
+            return 1;
+        }
+        case 0x3f2:
+            EndDialog(hwnd, 0);
+            return 1;
+        }
+        break;
+    case WM_SYSCOLORCHANGE:
+    case WM_WININICHANGE:
+    case WM_DEVMODECHANGE:
+        bpp_453b7c = GetDeviceCaps(hdc_453b64, BITSPIXEL);
+        window_update_title(hwnd, &dlg_state_453a28);
+        return 1;
+    case WM_NCACTIVATE:
+        if (dlg_state_453a28.active_flag) {
+            fn_42ba30(hwnd, &dlg_state_453a28, wParam, 0);
+            return wParam;
+        }
+        break;
+    case WM_NCPAINT:
+        if (dlg_state_453a28.active_flag) {
+            RECT rc;
+            GetWindowRect(hwnd, &rc);
+            if (rc.right - rc.left != dlg_state_453a28.width) {
+                window_update_title(hwnd, &dlg_state_453a28);
+                dlg_state_453a28.width = rc.right - rc.left;
+            }
+            if (wParam <= 1) {
+                HRGN rgn = CreateRectRgnIndirect(&rc);
+                fn_42ba30(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, rgn);
+                DefWindowProcA(hwnd, WM_NCPAINT, (WPARAM)rgn, lParam);
+                DeleteObject(rgn);
+                return 1;
+            } else {
+                fn_42ba30(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, (HRGN)wParam);
+                DefWindowProcA(hwnd, WM_NCPAINT, wParam, lParam);
+                return 1;
+            }
+        }
+        break;
+    case WM_NCLBUTTONDOWN:
+        if (dlg_state_453a28.active_flag) {
+            DefWindowProcA(hwnd, WM_NCLBUTTONDOWN, wParam, lParam);
+            fn_42ba30(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, 0);
+            return 1;
+        }
+        break;
+    case WM_SETCURSOR: {
+        unsigned short ht = LOWORD(lParam);
+        if (ht == 0x0f || ht == 0x0c)
+            SetCursor(LoadCursorA(0, IDC_SIZENS));
+        else if (ht == 0x0a || ht == 0x0b)
+            SetCursor(LoadCursorA(0, IDC_SIZEWE));
+        else if (ht == 0x0d || ht == 0x11)
+            SetCursor(LoadCursorA(0, IDC_SIZENWSE));
+        else if (ht == 0x0e || ht == 0x10)
+            SetCursor(LoadCursorA(0, IDC_SIZENESW));
+        else
+            SetCursor(LoadCursorA(0, IDC_ARROW));
+        return 1;
+    }
+    }
+    return 0;
 }
