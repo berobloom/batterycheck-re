@@ -14583,7 +14583,7 @@ static __inline void blt_tile(SurfaceWrap *dst, RECT *dr, TileCache1c *e, RECT *
 
 /* 0x415230: draw the 8 layers, back to front, from the tile cache surfaces, with the objects of each layer after it
  *
- * differs: 44 rows: the order of a few loads in the blits, where the grid row pointer is set, registers around the lock */
+ * differs: 22 rows: the order of a few loads in the two blits */
 void __fastcall fn_415230(SurfaceWrap *s, int player)
 {
     int i, x, y;
@@ -14597,6 +14597,7 @@ void __fastcall fn_415230(SurfaceWrap *s, int player)
     cache_tick_4527e0 = fn_41fcd0();
     for (i = 7; i >= 0; i--) {
         int *line = layer_grid_46ef40[i][0];
+        int *mline = layer_masks_4710a0[i][0];
 
         if (layer_vis_46eda8[i]) {
             if (layer_tex_flag_46ef28[i] && flag_44ae94) {
@@ -14609,12 +14610,10 @@ void __fastcall fn_415230(SurfaceWrap *s, int player)
                 dword_4db264 = 0;
                 dword_4db260 = 0;
             } else {
-                int row = 0;
-
-                for (y = layer_offy_46edc0[i]; y < vp_h_470f70; y += 32, row++, line += 8) {
+                for (y = layer_offy_46edc0[i]; y < vp_h_470f70; y += 32, line += 8, mline += 32) {
                     int *grid = line;
                     int col = 0;
-                    int *mask = layer_masks_4710a0[i][row];
+                    int *mask = mline;
                     unsigned char part = (unsigned int)y >= (unsigned int)vp_h_m32_46ee00;
 
                     for (x = layer_offx_46ede0[i]; x <= vp_w_471080; x += 128, col += 4) {

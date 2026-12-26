@@ -63,11 +63,11 @@
 18   0x427f60 fn_427f60
 21   0x403580 obj_403580             SKIP: registers in state 0x1d (field_74/a swapped, frame load order) and --field_6c; 15 spellings, locals, the declaration count, 30 positions tried
 22   0x406890 obj_406890             SKIP: registers in two draws (lamp x evaluation order, last frame load); 7 spellings, locals, the declaration count, 30 positions tried
+22   0x415230 fn_415230
 25   0x403fd0 obj_403fd0             SKIP: the third rnd() and the sound_play arguments (index arithmetic order); a second rnd form, the XOR as one expression, a local, 8 + r tried
 26   0x4110b0 fn_4110b0
 27   0x405310 obj_405310
 30   0x4150c0 fn_4150c0
-41   0x415230 fn_415230
 86   0x4115a0 fn_4115a0
 109  0x416fa0 fn_416fa0
 140  0x4187f0 fn_4187f0
