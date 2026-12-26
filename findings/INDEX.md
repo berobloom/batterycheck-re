@@ -8,7 +8,7 @@ check, do not re-derive; **OPEN** = work remains (say what).
 | Executables: format, compiler, libraries, engine, the CD's other programs | `executables.md` | OPEN (options, library split) |
 | File formats: J2L levels, J2T tilesets, J2A animations, J2D data, XM music | `formats.md` | OPEN (magics only) |
 | Memory map: sections, globals, tables | `memory.md` | not started |
-| Startup chain, WinMain, main loop, frame timing | `game-loop.md` | not started |
+| Startup chain, WinMain, main loop, frame timing | `game-loop.md` | OPEN (startup done, the frame loop is not) |
 | Input: window messages, DirectInput or keyboard state | `input.md` | not started |
 | Video: DirectDraw modes, palette, blitter, present | `video.md` | not started |
 | Sound: GALAXY, DirectSound, XM, samples | `sound.md` | not started |

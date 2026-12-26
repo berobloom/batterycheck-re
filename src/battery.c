@@ -246,7 +246,7 @@ void fn_41c040(int a, int b);                           /* 0x41c040 */
 int fn_40fa00(int a, int b);                            /* 0x40fa00 */
 int fn_40fc80(int a, int b, unsigned char c);                     /* 0x40fc80 */
 int fn_40d2b0(int a, int b);                            /* 0x40d2b0 */
-int fn_40c9d0(int a, int b);                            /* 0x40c9d0 */
+int layer_draw_persp(int a, int b);                            /* 0x40c9d0 */
 char music_open(const char *name);                      /* 0x4250f0 */
 void fn_4194f0(void);                                   /* 0x4194f0 */
 void fn_420580(int a, int b, int c);                    /* 0x420580 */
@@ -254,7 +254,9 @@ void fn_42a970(int a);                                  /* 0x42a970 */
 int galaxy_438e83(int a);                                /* 0x438e83 */
 void fn_401000(int n);                                  /* 0x401000 */
 void fn_40af90(int n);                                  /* 0x40af90 */
-void player_input_anim(int n);                                  /* 0x409f00 */
+void player_input_anim(int n);                                  /* 0x409f00
+ *
+ * differs: 43 rows: operand order of objects[k], the first random number held in edi, two store orders */
 void sound_play(int x, int y, int sample, int volume, int a); /* 0x418ea0 */
 void sprite_draw(int x, int y, int layer, int dir, int a, int b, int frame); /* 0x40e080 */
 int object_create(int x, int y, int event, int creator); /* 0x4096e0 */
@@ -1021,7 +1023,7 @@ int __fastcall fn_40c9a0(int a, int b)
 {
     if (flag_44ae8c && flag_453b58)
         return fn_40d2b0(a, b);
-    return fn_40c9d0(a, b);
+    return layer_draw_persp(a, b);
 }
 
 /* 0x4249d0 */
@@ -4969,14 +4971,14 @@ void fn_40e2e0(int color)
 }
 
 extern HHOOK kbd_hook_453788;           /* 0x453788 */
-extern LRESULT CALLBACK fn_41f810(int, WPARAM, LPARAM); /* 0x41f810 */
+extern LRESULT CALLBACK keyboard_hook(int, WPARAM, LPARAM); /* 0x41f810 */
 
 /* 0x41f770: install WH_KEYBOARD hook and initialize key state table */
 void fn_41f770(void)
 {
     int i;
 
-    kbd_hook_453788 = SetWindowsHookExA(WH_KEYBOARD, (HOOKPROC)fn_41f810, 0, GetCurrentThreadId());
+    kbd_hook_453788 = SetWindowsHookExA(WH_KEYBOARD, (HOOKPROC)keyboard_hook, 0, GetCurrentThreadId());
     if (!kbd_hook_453788)
         error_dialog("Could not obtain keyboard hook!");
     memset(keys_4db2c0, 0, 0x203);
@@ -5452,7 +5454,7 @@ void fn_427640(void)
 
 extern HMENU hmenu_453b94;              /* 0x453b94 */
 extern HICON hicon_453b68;              /* 0x453b68 */
-extern LRESULT CALLBACK fn_41e610(HWND, UINT, WPARAM, LPARAM); /* 0x41e610 */
+extern LRESULT CALLBACK window_proc(HWND, UINT, WPARAM, LPARAM); /* 0x41e610 */
 extern LRESULT CALLBACK fn_42cb90(HWND, UINT, WPARAM, LPARAM); /* 0x42cb90 */
 
 /* 0x41d9f0: register DDWndClass and DDWinSock window classes */
@@ -5464,7 +5466,7 @@ void fn_41d9f0(void)
     hmenu_453b94 = CreateMenu();
     hicon_453b68 = LoadIconA(hinst_453b60, MAKEINTRESOURCEA(0x66));
     wc.style = CS_HREDRAW | CS_VREDRAW;
-    wc.lpfnWndProc = fn_41e610;
+    wc.lpfnWndProc = window_proc;
     wc.hInstance = hinst_453b60;
     wc.hIcon = hicon_453b68;
     wc.lpszClassName = "DDWndClass";
@@ -5846,7 +5848,7 @@ unsigned int fn_410170(File *f, unsigned int len)
     return crc;
 }
 
-extern int __stdcall fn_4218b0(HWND, UINT, WPARAM, LPARAM); /* 0x4218b0 */
+extern int __stdcall dlg_crash_proc(HWND, UINT, WPARAM, LPARAM); /* 0x4218b0 */
 
 /* 0x41d8e0: SEH exception filter showing crash dialog 0x93 */
 int fn_41d8e0(void **ep)
@@ -5877,7 +5879,7 @@ int fn_41d8e0(void **ep)
     t0 = raw - timer_base_4539d0;
     fn_427f60(0);
     ShowWindow(main_window, 0);
-    ret = DialogBoxParamA(hinst_453b60, MAKEINTRESOURCEA(0x93), NULL, fn_4218b0, (LPARAM)ep);
+    ret = DialogBoxParamA(hinst_453b60, MAKEINTRESOURCEA(0x93), NULL, dlg_crash_proc, (LPARAM)ep);
     if (timer_qpc_ok) {
         QueryPerformanceCounter(&cnt2);
         __asm {
@@ -7118,7 +7120,7 @@ void fn_401860(void)
 
 extern void *buf_4533f4;                /* 0x4533f4 */
 extern int count_4533ec;                /* 0x4533ec */
-extern BOOL CALLBACK fn_41c1d0(HWND, UINT, WPARAM, LPARAM); /* 0x41c1d0 */
+extern BOOL CALLBACK dlg_memory_proc(HWND, UINT, WPARAM, LPARAM); /* 0x41c1d0 */
 
 /* 0x41c040: allocate tile/data buffer with OOM dialog retry and copy via fnptr_44b860 */
 void fn_41c040(int a, int b)
@@ -7156,7 +7158,7 @@ void fn_41c040(int a, int b)
             was_dd = (unsigned char)(video_system == 5);
             if (was_dd)
                 fn_428650(0);
-            ret = DialogBoxParamA(hinst_453b60, MAKEINTRESOURCEA(0x8f), main_window, fn_41c1d0, size);
+            ret = DialogBoxParamA(hinst_453b60, MAKEINTRESOURCEA(0x8f), main_window, dlg_memory_proc, size);
             if (was_dd)
                 fn_4289c0();
             if (timer_qpc_ok) {
@@ -10804,7 +10806,7 @@ extern int val_4db250;                  /* 0x4db250 */
 extern int fps_on_4c542c;               /* 0x4c542c */
 extern int dword_4c1408;                /* 0x4c1408 */
 extern int slots_drawn_452840;          /* 0x452840 */
-extern void __fastcall fn_415cb0(int, int, int, int); /* 0x415cb0 */
+extern void __fastcall tile_draw_quarter(int, int, int, int); /* 0x415cb0 */
 extern void fn_41ad70(int, int, int, int); /* 0x41ad70 */
 extern char flag_454920;                /* 0x454920 */
 extern void *ddclip_45493c;             /* 0x45493c */
@@ -11039,7 +11041,7 @@ void *mem_alloc_zero(unsigned int size)
     full = video_system == 5;
     if (full)
         fn_428650(0);
-    size = DialogBoxParamA(hinst_453b60, MAKEINTRESOURCE(0x8f), main_window, fn_41c1d0, size);
+    size = DialogBoxParamA(hinst_453b60, MAKEINTRESOURCE(0x8f), main_window, dlg_memory_proc, size);
     if (full)
         fn_4289c0();
     timer_pause_453b80 += timer_now_in() - t;
@@ -12398,7 +12400,7 @@ void fn_4178a0(int n)
         y = (s->y - p->view_y) / 65536;
         if (kind >= 0x40) {
             if (x >= -64 && y >= -128 && x < screen_width + 48 && y < screen_height + 48) {
-                fn_415cb0(x, y, s->pad_10, s->field_17);
+                tile_draw_quarter(x, y, s->pad_10, s->field_17);
                 s->field_16++;
             }
         } else if (kind == 6) {
@@ -15659,8 +15661,8 @@ extern RECT win_rect_453398;            /* 0x453398 */
 extern unsigned char cursor_mode_44b8ac; /* 0x44b8ac: 0 hides the pointer over the window, 2 hides it in full screen */
 extern unsigned char in_menu_453bb8;    /* 0x453bb8: a menu is open */
 extern char *no_browser_449af4;         /* 0x449af4 */
-extern BOOL CALLBACK fn_420dc0(HWND, UINT, WPARAM, LPARAM); /* 0x420dc0 */
-extern BOOL CALLBACK fn_423bf0(HWND, UINT, WPARAM, LPARAM); /* 0x423bf0 */
+extern BOOL CALLBACK dlg_sound_proc(HWND, UINT, WPARAM, LPARAM); /* 0x420dc0 */
+extern BOOL CALLBACK dlg_viewer_proc(HWND, UINT, WPARAM, LPARAM); /* 0x423bf0 */
 
 #define WINSTATE (*(TitleState *)window_state)
 #define VIDEO_SET(m) (((void (*)(VideoMode *))fnptr_4548cc)(m))
@@ -15682,8 +15684,8 @@ static __inline int dialog_in(int id, DLGPROC proc, LPARAM arg)
 
 /* 0x41e610: the window procedure: title bar, cursor, keys and mouse into their queues, menu commands, sizing in whole multiples
  *
- * differs: 17 rows: the stack slots of the video modes and the paint struct, the order of two sums in WM_SIZING */
-LRESULT CALLBACK fn_41e610(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
+ * differs: 19 rows: the stack slots of the video modes and the paint struct, the order of two sums in WM_SIZING */
+LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     extern int screen_height;           /* 0x4db258 */
     RECT rc;
@@ -15872,12 +15874,12 @@ LRESULT CALLBACK fn_41e610(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
                     info_dialog(no_browser_449af4);
                 break;
             case 0x41:
-                dialog_in(0x89, fn_423bf0, (LPARAM)item->ptr);
+                dialog_in(0x89, dlg_viewer_proc, (LPARAM)item->ptr);
                 break;
             case 0x42: {
                 unsigned int t = timer_now_in();
 
-                dialog_in(0x77, fn_420dc0, 0);
+                dialog_in(0x77, dlg_sound_proc, 0);
                 timer_pause_453b80 += timer_now_in() - t;
                 break;
             }
@@ -16098,7 +16100,7 @@ static __inline LRESULT key_in(WPARAM wParam, LPARAM lParam)
 }
 
 /* 0x41f810: keyboard hook: marks keys up and down, queues them for the game, Pause, Alt+F4 and Alt+Enter */
-LRESULT CALLBACK fn_41f810(int code, WPARAM wParam, LPARAM lParam)
+LRESULT CALLBACK keyboard_hook(int code, WPARAM wParam, LPARAM lParam)
 {
     if (code < 0)
         return CallNextHookEx(kbd_hook_453788, code, wParam, lParam);
@@ -16114,7 +16116,7 @@ typedef struct EditStream {             /* 0x0c bytes: EDITSTREAM */
 } EditStream;
 
 /* 0x423bf0: dialog that shows a text file (lParam: its name) in a rich edit control */
-BOOL CALLBACK fn_423bf0(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
+BOOL CALLBACK dlg_viewer_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     RECT rc;
 
@@ -16235,7 +16237,7 @@ BOOL CALLBACK fn_423bf0(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 /* 0x415cb0: draw one 16x16 quarter of a tile (part: 1 right, 2 lower), clipped to the view
  *
  * differs: 6 rows: which registers hold the count and the two row starts in the last loop */
-void __fastcall fn_415cb0(int x, int y, int tile, int part)
+void __fastcall tile_draw_quarter(int x, int y, int tile, int part)
 {
     SurfaceWrap *screen = 0;
     RECT quarter, dst;
@@ -16389,7 +16391,7 @@ static __inline void reg_get_data_in(const char *subkey, const char *name, void 
 }
 
 /* 0x420610: read the settings from the registry; when some are damaged a dialog says so and the defaults are used */
-void fn_420610(void)
+void settings_load(void)
 {
     char path[0x100];
     DWORD size = 0x2c;
@@ -16477,7 +16479,7 @@ static __inline char *num_kb_in(int bytes)
 /* 0x41c1d0: dialog for a failed allocation: shows the memory of the machine and tries again on demand
  *
  * differs: 5 rows: the size asked for goes to ecx, not edx, in the last sum */
-BOOL CALLBACK fn_41c1d0(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
+BOOL CALLBACK dlg_memory_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     RECT rc;
 
@@ -16614,9 +16616,9 @@ extern unsigned char cpu_step_44f2dd;   /* 0x44f2dd */
 extern unsigned char cpu_model_44f2de;  /* 0x44f2de */
 extern char cpu_vendor_44f2e0[];        /* 0x44f2e0 */
 extern unsigned int cpu_features_44f2f0; /* 0x44f2f0 */
-void fn_438edc(void);                   /* 0x438edc */
-void fn_438f73(void);                   /* 0x438f73 */
-extern void fn_439068();                /* 0x439068 */
+void cpu_id(void);                   /* 0x438edc */
+void fpu_id(void);                   /* 0x438f73 */
+extern void memcpy_fpu();                /* 0x439068 */
 
 static __inline int cpu_is_in(const char *vendor)
 {
@@ -16624,7 +16626,7 @@ static __inline int cpu_is_in(const char *vendor)
 }
 
 /* 0x4233d0: find out which processor the machine has, log it and pick the block copy for a Pentium */
-void fn_4233d0(void)
+void cpu_detect(void)
 {
     char name[64] = "";
     unsigned char vendor = 0;
@@ -16633,8 +16635,8 @@ void fn_4233d0(void)
 
     if (!cpu_detect_44b864)
         return;
-    fn_438edc();
-    fn_438f73();
+    cpu_id();
+    fpu_id();
     if (cpu_features_44f2f0 & 1)
         has_fpu_453b5c = 1;
     if (cpu_features_44f2f0 & 0x800000)
@@ -16721,14 +16723,14 @@ void fn_4233d0(void)
     if (cpu_family_44f2da == 4 && cpu_fpu_44f2db)
         has_fpu_453b5c = 1;
     if (has_fpu_453b5c && cpu_family_44f2da >= 5)
-        fnptr_44b860 = (void *)fn_439068;
+        fnptr_44b860 = (void *)memcpy_fpu;
 }
 
 extern TitleState dlg_state_4533a8;     /* 0x4533a8 */
 extern char err_name_4539d8[];          /* 0x4539d8: the name of the exception */
 
 /* 0x4218b0: the crash dialog: the registers, what went wrong and where */
-int __stdcall fn_4218b0(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
+int __stdcall dlg_crash_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     char rw[2][16] = { "\"read\" from", "\"write\" to" };
     RECT rc;
@@ -16938,7 +16940,7 @@ static __inline unsigned int timer_70_in(void)
 
 /* 0x41cfb0: start of the program: one copy only, the clock, the command line, the log, the Windows version, the window, then the game
  *
- * differs: 8 rows: the offset of the text after -log= is worked out once, not twice */
+ * differs: 14 rows: the offset of the text after -log= is worked out once, not twice */
 int WINAPI WinMain(HINSTANCE hinst, HINSTANCE prev, LPSTR cmd_line, int show)
 {
     char os_name[64];
@@ -17097,7 +17099,7 @@ int WINAPI WinMain(HINSTANCE hinst, HINSTANCE prev, LPSTR cmd_line, int show)
     fn_41f770();
     hdc_453b64 = CreateCompatibleDC(0);
     fn_424cd0();
-    fn_4233d0();
+    cpu_detect();
     fn_41fc90();
     fn_41d9f0();
     saved_x_4db280 = saved_y_4db284 = CW_USEDEFAULT;
@@ -17107,7 +17109,7 @@ int WINAPI WinMain(HINSTANCE hinst, HINSTANCE prev, LPSTR cmd_line, int show)
     saved_h_4db28c = win_border_h + 240;
     saved_field_4db29c = saved_field_4db2a0 = 0x90000000;
     saved_zoomed_4db290 = saved_field_4db2a4 = 0;
-    fn_420610();
+    settings_load();
     style = WS_OVERLAPPEDWINDOW;
     if (saved_zoomed_4db290)
         style |= WS_MAXIMIZE;
@@ -17159,7 +17161,7 @@ static __inline void mus_icon_in(HWND hwnd)
 }
 
 /* 0x420dc0: dialog with the sound settings: volumes, on and off, mixing rate and options */
-BOOL CALLBACK fn_420dc0(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
+BOOL CALLBACK dlg_sound_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     RECT rc;
 
@@ -17383,12 +17385,11 @@ BOOL CALLBACK fn_420dc0(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 }
 
 extern int persp_shade_4af560[];        /* 0x4af560: light per row of the plane, doubled */
-extern void fn_40da00(void);            /* 0x40da00 */
+extern void persp_shade_build(void);            /* 0x40da00 */
 
-#pragma optimize("", off)
 /* 0x40c9d0: draw layer 'layer' as a plane seen in perspective (the 8 bit background texture), two screen rows and two pixels at a
- * time; tile rows and columns without a mask bit are skipped */
-int fn_40c9d0(int layer, int unused)
+ * time; tile rows and columns without a mask bit are skipped. The jumps from __asm to C labels turn the optimizer off */
+int layer_draw_persp(int layer, int unused)
 {
     int trow;
     int wy;
@@ -17411,7 +17412,7 @@ int fn_40c9d0(int layer, int unused)
     height2 = vp_h_470f70 / 2;
     top = -height2;
     cols = (vp_w_471080 + 31) >> 5;
-    fn_40da00();
+    persp_shade_build();
     sy = 0;
     wy = top;
     while (sy < vp_h_470f70) {
@@ -17808,4 +17809,3 @@ done:       ;
         }
     }
 }
-#pragma optimize("", on)

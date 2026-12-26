@@ -530,7 +530,7 @@
 0x4100c0 fn_4100c0                    # CONFIRMED: resets frames, anim sets, pools, objects, slots, and window title (byte-matched in src/battery.c)
 0x40e2e0 fn_40e2e0                    # CONFIRMED: fills backbuffer with byte color (byte-matched in src/battery.c)
 0x453788 kbd_hook_453788              # CONFIRMED: HHOOK from SetWindowsHookExA(WH_KEYBOARD, ...) (fn_41f770)
-0x41f810 fn_41f810                    # CONFIRMED: WH_KEYBOARD hook callback installed by fn_41f770
+0x41f810 keyboard_hook                # CONFIRMED: WH_KEYBOARD hook callback installed by fn_41f770; matched in src/battery.c
 0x41f770 fn_41f770                    # CONFIRMED: installs WH_KEYBOARD hook and initializes keys_4db2c0 (byte-matched in src/battery.c)
 0x4162a0 fn_4162a0                    # CONFIRMED: spawns type-5 particle slot (byte-matched in src/battery.c)
 0x429610 fn_429610                    # CONFIRMED: IDirectDrawSurface::Lock (vtable +0x64) with DDLOCK_NOSYSLOCK fallback and inlined ddraw_check (byte-matched in src/battery.c)
@@ -590,7 +590,7 @@
 0x427640 fn_427640                    # CONFIRMED: computes RGB shift/bit-width fields from r/g/b masks (byte-matched in src/battery.c)
 0x453b94 hmenu_453b94                 # CONFIRMED: HMENU created by fn_41d9f0
 0x453b68 hicon_453b68                 # CONFIRMED: HICON loaded from resource 0x66 by fn_41d9f0
-0x41e610 fn_41e610                    # CONFIRMED: DDWndClass WndProc registered by fn_41d9f0
+0x41e610 window_proc                  # CONFIRMED: DDWndClass WndProc registered by fn_41d9f0
 0x42cb90 fn_42cb90                    # CONFIRMED: DDWinSock WndProc registered by fn_41d9f0
 0x41d9f0 fn_41d9f0                    # CONFIRMED: registers DDWndClass and DDWinSock window classes (byte-matched in src/battery.c)
 0x429380 fn_429380                    # CONFIRMED: attaches DirectDraw backbuffer surfaces to primary surface (byte-matched in src/battery.c)
@@ -623,7 +623,7 @@
 0x44df14 net_list_44df14              # CONFIRMED: linked list of NetNode records dispatched by fn_42d050
 0x42b520 crc32_42b520                 # LIKELY: zlib crc32 called by fn_410170
 0x410170 fn_410170                    # CONFIRMED: computes CRC32 over len bytes of File* in 32KB chunks (byte-matched in src/battery.c)
-0x4218b0 fn_4218b0                    # LIKELY: crash dialog DialogProc passed to DialogBoxParamA(0x93) by fn_41d8e0
+0x4218b0 dlg_crash_proc               # CONFIRMED: dialog of the exception filter 0x41d8e0, its texts; matched in src/battery.c
 0x41d8e0 fn_41d8e0                    # CONFIRMED: SEH exception filter showing crash dialog 0x93 (byte-matched in src/battery.c)
 0x417810 fn_417810                    # CONFIRMED: draws 1x1/2x1/2x2/3x3+wings solid particle on locked surface (byte-matched in src/battery.c)
 0x40e800 fn_40e800                    # CONFIRMED: draws sprite frame with viewport culling and flip/mode dispatch (byte-matched in src/battery.c)
@@ -746,7 +746,7 @@
 0x401860 fn_401860                    # CONFIRMED: main in-level gameplay loop (70Hz logic + render + pause/menu) (byte-matched in src/battery.c)
 0x4533f4 buf_4533f4                   # LIKELY: LocalAlloc buffer for tile/data strip (0x41c040)
 0x4533ec count_4533ec                 # LIKELY: count of 128-byte blocks in buf_4533f4 (0x41c040)
-0x41c1d0 fn_41c1d0                    # LIKELY: OOM retry DialogProc passed to DialogBoxParamA (0x41c040)
+0x41c1d0 dlg_memory_proc              # CONFIRMED: dialog for a failed allocation, its texts; 5 rows from a match
 0x41abf0 fn_41abf0                    # CONFIRMED: draw sine-waving sprite-font text string (byte-matched in src/battery.c)
 0x418a00 fn_418a00                    # CONFIRMED: write 8-bit RLE-compressed PCX image with optional palette (byte-matched in src/battery.c)
 0x4283d0 fn_4283d0                    # CONFIRMED: alt-tab / minimize suspend and restore of DirectDraw and audio (byte-matched in src/battery.c)
@@ -851,8 +851,8 @@
 0x407cc0 fn_407cc0                    # STRONGLY SUPPORTED: counts common pixels of two sprite masks, up to 8; near miss in src/battery.c
 0x401000 fn_401000                    # STRONGLY SUPPORTED: moves the camera of a player; near miss in src/battery.c
 0x409f00 player_input_anim            # STRONGLY SUPPORTED: reads the input bits of a player, picks the animation state and frame
-0x40af90 fn_40af90                    # SPECULATIVE: role unknown, called from src/battery.c
-0x40c9d0 fn_40c9d0                    # SPECULATIVE: role unknown, called from src/battery.c
+0x40af90 fn_40af90                    # CONFIRMED: movement of the player, matched in src/battery.c
+0x40c9d0 layer_draw_persp             # CONFIRMED: draws a layer as a plane in perspective; matched in src/battery.c
 0x40d2b0 fn_40d2b0                    # SPECULATIVE: role unknown, called from src/battery.c
 0x40fc80 fn_40fc80                    # CONFIRMED: loads one set of the animation library ("ANIM" magic, its error texts); matched in src/battery.c
 0x42ded0 fn_42ded0                    # SPECULATIVE: role unknown, called from src/battery.c
@@ -973,7 +973,7 @@
 0x429c40 fn_429c40                    # STRONGLY SUPPORTED: sets up a video mode on GDI with one DIB section; near miss in src/battery.c
 0x4178a0 fn_4178a0                    # STRONGLY SUPPORTED: draws the particle slots; near miss in src/battery.c
 0x410cf0 fn_410cf0                    # LIKELY: called last but one by the level loader 0x4106a0; hand-written asm
-0x415cb0 fn_415cb0                    # LIKELY: __fastcall(x, y, dword, byte), draws particle kinds from 0x40 up (0x4178a0)
+0x415cb0 tile_draw_quarter            # LIKELY: __fastcall(x, y, dword, byte), draws particle kinds from 0x40 up (0x4178a0): a quarter of a 32x32 tile
 0x41ad70 fn_41ad70                    # STRONGLY SUPPORTED: (x, y, object, below) tints the box of a water object; near miss in src/battery.c
 0x44a9b8 cheat_words_44a9b8           # CONFIRMED: 12 pointers to the hh... cheat words (read from the binary)
 0x44ac7c level_magic_44ac7c           # CONFIRMED: "LEVL" and 4 bytes, compared with the start of a .j2l file (0x4106a0)
@@ -1036,3 +1036,59 @@
 0x452838 lock_off_452838              # STRONGLY SUPPORTED: offset of the view in the locked surface, kept while it is unlocked (0x415230)
 0x44b870 menu_44b870                  # CONFIRMED: pointer to the menu table 0x449af8, 0x10 bytes an entry, ended by type 0x11 (menu_build)
 0x452c70 menu_modes_452c70            # CONFIRMED: size and driver of each size offered in the menu, command 0xa032 + index (menu_build)
+0x420610 settings_load                # CONFIRMED: reads the settings from the registry; matched in src/battery.c
+0x420dc0 dlg_sound_proc               # CONFIRMED: dialog with the sound settings; matched in src/battery.c
+0x4233d0 cpu_detect                   # CONFIRMED: names the processor in the log, picks the FPU block copy; matched in src/battery.c
+0x423bf0 dlg_viewer_proc              # CONFIRMED: shows a text file in a rich edit control; matched in src/battery.c
+0x40da00 persp_shade_build            # LIKELY: fills 0x4af560 for layer_draw_persp when the height changes
+0x438edc cpu_id                       # CONFIRMED: cpuid, writes 0x44f2da..0x44f2f0
+0x438f73 fpu_id                       # CONFIRMED: fninit/fnstsw test, writes 0x44f2db
+0x439068 memcpy_fpu                   # CONFIRMED: block copy with fild/fistp, used on a Pentium (0x4233d0)
+0x42c5d0 fn_42c5d0                    # SPECULATIVE: role unknown, called by WinMain
+0x42d0e0 fn_42d0e0                    # LIKELY: starts the thread 0x42d1e0 when the spy option is on, called by WinMain
+0x42dcc0 fn_42dcc0                    # LIKELY: loads the bitmap resource 0x70 when 0x449ae4 is set, called by WinMain
+0x449ae0 log_on_449ae0                # CONFIRMED: WinMain -log/-nolog
+0x449af0 log_default_449af0           # CONFIRMED: name of the log when -log= gives none (0x41cfb0)
+0x449af4 no_browser_449af4            # LIKELY: tested by the window procedure 0x41e610
+0x44b864 cpu_detect_44b864            # CONFIRMED: WinMain -nocpucheck clears it
+0x44b86c network_on_44b86c            # CONFIRMED: WinMain -nonetwork clears it
+0x44b87c err_trap_44b87c              # CONFIRMED: WinMain -noerrtrap clears it
+0x44b8ac cursor_mode_44b8ac           # LIKELY: when the pointer is hidden (0x41e610)
+0x44b9d0 snd_icon_on_44b9d0           # CONFIRMED: icon shown by 0x420dc0, -1 before the first
+0x44b9d4 mus_icon_on_44b9d4           # CONFIRMED: icon shown by 0x420dc0
+0x44f2da cpu_family_44f2da            # CONFIRMED: log text of 0x4233d0
+0x44f2db cpu_fpu_44f2db               # CONFIRMED: 0 none, 2 287, 3 387 (0x4233d0)
+0x44f2dc cpu_has_id_44f2dc            # CONFIRMED: log text of 0x4233d0
+0x44f2dd cpu_step_44f2dd              # CONFIRMED: log text of 0x4233d0
+0x44f2de cpu_model_44f2de             # CONFIRMED: log text of 0x4233d0
+0x44f2e0 cpu_vendor_44f2e0            # CONFIRMED: log text of 0x4233d0
+0x44f2f0 cpu_features_44f2f0          # CONFIRMED: log text of 0x4233d0
+0x4521f4 lock_off_4521f4              # CONFIRMED: skips the one-copy test of WinMain
+0x452d70 log_name_452d70              # CONFIRMED: name of the log file (0x41cfb0)
+0x452e78 old_music_452e78             # CONFIRMED: music on/off before the dialog 0x420dc0
+0x452e7c mem_need_452e7c              # CONFIRMED: size asked for, shown by 0x41c1d0
+0x45300c old_sound_vol_45300c         # CONFIRMED: sound volume before the dialog 0x420dc0
+0x453398 win_rect_453398              # LIKELY: window rectangle kept by 0x41e610
+0x4533a8 dlg_state_4533a8             # CONFIRMED: title state of the crash dialog 0x4218b0
+0x453420 num_buf_453420               # CONFIRMED: text of a number with thousands dots (0x41c1d0)
+0x453548 exe_path_453548              # CONFIRMED: GetModuleFileNameA in WinMain
+0x453650 timer_hz_453650              # CONFIRMED: QueryPerformanceFrequency in WinMain
+0x453658 viewer_edit_453658           # CONFIRMED: rich edit control of 0x423bf0
+0x453768 mem_last_453768              # CONFIRMED: last GlobalMemoryStatus of 0x41c1d0
+0x4539cc old_music_vol_4539cc         # CONFIRMED: music volume before the dialog 0x420dc0
+0x4539d8 err_name_4539d8              # CONFIRMED: name of the exception (0x4218b0)
+0x453a18 old_sound_453a18             # CONFIRMED: sound on/off before the dialog 0x420dc0
+0x453a50 old_rate_453a50              # CONFIRMED: mixing rate before the dialog 0x420dc0
+0x453b5c has_fpu_453b5c               # CONFIRMED: set by 0x4233d0
+0x453b78 is_nt_453b78                 # CONFIRMED: set by WinMain on Windows NT
+0x453bb8 in_menu_453bb8               # LIKELY: a menu is open (0x41e610)
+0x453bec pause_key_453bec             # LIKELY: set by 0x41f810
+0x453bf8 snd_dialog_453bf8            # CONFIRMED: window of 0x420dc0
+0x453c00 snd_icons_453c00             # CONFIRMED: two icons, sound off and on (0x420dc0)
+0x453c08 mus_icons_453c08             # CONFIRMED: two icons, music off and on (0x420dc0)
+0x4af560 persp_shade_4af560           # LIKELY: light per screen row, doubled (0x40c9d0)
+0x4db294 saved_field_4db294           # SPECULATIVE: 0x90000000 at the start (0x41cfb0)
+0x4db298 saved_field_4db298           # SPECULATIVE: 0x90000000 at the start (0x41cfb0)
+0x4db29c saved_field_4db29c           # SPECULATIVE: 0x90000000 at the start (0x41cfb0)
+0x4db2a0 saved_field_4db2a0           # SPECULATIVE: 0x90000000 at the start (0x41cfb0)
+0x4db2a4 saved_field_4db2a4           # SPECULATIVE: 0 at the start (0x41cfb0)

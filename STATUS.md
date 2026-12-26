@@ -12,7 +12,7 @@ keep a session diary here.
 - Harness: works. Wine 9.0 on Xvfb, `tools/winrun.py`; menu, new game,
   walking and jumping checked by screenshot. No debugger yet.
 - Ghidra: whole-program dump in about a minute, 581 functions on the first
-  pass; `analysis/battery_names.txt` now holds 954 named addresses.
+  pass; `analysis/battery_names.txt` now holds 1092 named addresses.
 - Matching: the game's toolchain is pinned: VC5 + VS97 SP3 (linker 5.10.7303,
   SP3 compiler, SP3 LIBC), installed under Wine by `harness/vc5-install.sh`
   and run by `tools/vc5/cl.sh`. `tools/vc5/objmatch.py` (match, search, diff,
@@ -20,13 +20,13 @@ keep a session diary here.
   Named by byte match: 107 CRT functions, 17 zlib functions.
 - Decompilation: `src/*.c` (each file one translation unit, types in
   `src/battery.h`, per-file options by a `/* cflags: */` line), checked by
-  `src/check.sh`. **314 of 349 written functions match** (0 wrong references; 410 game functions in all),
+  `src/check.sh`. **321 of 360 written functions match** (0 wrong references; 410 game functions in all),
   including `event_info_setup` 0x407170 (`/Od /Oi`), `objects_update`,
   `object_create` 0x4096e0, `obj_water` 0x404c60 (missing `else` block at
   0x404f22..0x404f42 fixed, resolving QUESTIONS 7), `obj_406f10` 0x406f10,
   `obj_404250` 0x404250 (2573 bytes), `obj_401f50` 0x401f50 (2529 bytes),
   and `video_driver_name` 0x426fb0.
-  35 near misses remain (`src/nearmiss.txt`; the open ones have 2-344 rows). The older 9: `obj_405db0` 0x405db0 (5
+  39 near misses remain (`src/nearmiss.txt`; the open ones have 1-344 rows). The older 9: `obj_405db0` 0x405db0 (5
   rows, one register), `obj_4029f0` 0x4029f0 (6 rows, operand order),
   `obj_405890` 0x405890 (6 rows, registers), `obj_402db0` 0x402db0 (7 rows,
   two registers swapped), `event_param` 0x408950 (9 rows, registers),
@@ -34,9 +34,10 @@ keep a session diary here.
   registers), `obj_403fd0` 0x403fd0 (25 rows, third inlined rnd and sound
   schedule), `obj_405310` 0x405310 (27 rows, ebp vs ebx zero reg and dead
   spill of `players[0].y` at 0x4054fe).
-  Next: the open near misses in `src/nearmiss.txt`, or more unwritten
-  functions (`tools/vc5/todo.py`, which also lists some tails and jump
-  tables as functions; 0x40da00 is the light table with inline asm). The
+  Next: the open near misses in `src/nearmiss.txt`, or the light
+  table 0x40da00 (inline asm), the last C function not written: what
+  `tools/vc5/todo.py` lists besides it is hand-written assembler, tails and
+  jump tables (LIKELY, from their listings). The
   hybrid build has not been run with the functions added since 2026-11-22.
 - Hybrid build: `tools/vc5/hybrid.py` puts every written function (102
   matched, 14 near misses) into a `.hybrid` section of the original exe and

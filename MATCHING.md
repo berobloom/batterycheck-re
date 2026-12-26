@@ -156,6 +156,28 @@ Traps of a VARIANTS.py (2026-11-17/18):
   and the diff showed it; obj_401f50 left case 5 early, which only the hybrid showed. Read
   the diff for wrong constants before blaming registers.
 
+Levers found on 2026-12-26 (each one moved a function here to a match, or most of the way):
+- `LOWORD(x)` and `x & 0xffff` differ: `EndDialog(hwnd, wParam & 0xffff)` and a `switch
+  (wParam & 0xffff)` share one register (0x423bf0). The same for `(unsigned char)x` and
+  `x & 0xff` in a product: the cast swaps the operands (0x420dc0, 220 rows to 0).
+- Late register saves in reverse order after an early return: the rest of the body is an
+  inlined function (0x41f810).
+- Two equal bodies in an if/else are merged in the output, but raise the register priority
+  of the variables in them (0x41dc90).
+- `cond ? 1 : 0` assigned, then tested, puts the "0" block after the epilogue; an if/else
+  leaves it in line (0x41cfb0).
+- Buffers in separate blocks share stack: a big `char cmd[512]` that starts below the others
+  but overlaps them is in its own block (0x41cfb0).
+- A jump from `__asm` to a C label outside the block turns the optimizer off for the whole
+  function, without a pragma (0x40c9d0, tested both ways). **In such /Od code the stack slot of a
+  local depends on its name**: 16 hash buckets, in bucket order from ebp down, last declared first inside a
+  bucket; an inner scope comes after the outer one; unused locals get a slot too. A single
+  letter is in bucket `c & 15`. Choose names by bucket (0x40c9d0).
+- Nested or anonymous structs and unions add symbols, plain bitfields do not.
+- `tools/vc5/permute.py` is the last step: it rewrites one function at random (statement
+  order, declarations, commuted operands, casts) and keeps what lowers the row count; it
+  parses C with `cparse.py`, which needs unknown Windows types added to its list.
+
 ## 6. A near miss is not a proof: the hybrid
 
 A MATCH proves the C does what the game's code does; a near miss does not.
