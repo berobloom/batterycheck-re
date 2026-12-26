@@ -10916,45 +10916,53 @@ extern void fn_417cc0(Quad *);          /* 0x417cc0 */
 
 /* 0x4187f0: draw queued sprite n turned by field_0b / 256 of a circle and scaled by field_0a / 64
  *
- * differs: 186 rows: a first draft, the corner products are ordered differently */
+ * differs: 127 rows: registers from the first loads on; the eight products are as in the game */
 void fn_4187f0(int n)
 {
     DrawEnt *e = &draw_ents_4b0120[n];
     Frame *f = &frames_481f80[e->frame];
-    int s = sine[((signed char)e->field_0b * 4) & 0x3ff];
-    int c = sine[((signed char)e->field_0b * 4 + 0x100) & 0x3ff];
+    int a = (signed char)e->field_0b * 4;
+    int c = sine[(a + 0x100) & 0x3ff];
+    int s = sine[a & 0x3ff];
     int ex = e->x;
     int ey = e->y;
     int w = f->width;
     int h = f->height;
     int x0 = f->pad_08;
     int y0 = f->field_0a;
-    int scale = e->field_0a * 1024 / 256;
-    int x1, y1;
+    int scale = e->field_0a << 10;
+    int sx0, cx0, sx1, cx1, sy0, cy0, sy1, cy1;
     Quad q;
 
     w--;
     h--;
+    scale /= 256;
     q.dx = scale * c / 256;
     q.dy = scale * s / 256;
     c = (c << 8) / scale;
     s = (s << 8) / scale;
-    x1 = x0 + w;
-    y1 = y0 + h;
-    q.v[0].x = ex + s * y0 + c * x0;
-    q.v[0].y = ey - s * x0 + c * y0;
+    sx0 = s * x0;
+    cx0 = c * x0;
+    sx1 = s * (x0 + w);
+    cx1 = c * (x0 + w);
+    sy0 = s * y0;
+    cy0 = c * y0;
+    sy1 = s * (y0 + h);
+    cy1 = c * (y0 + h);
+    q.v[0].x = ex + sy0 + cx0;
+    q.v[0].y = ey - sx0 + cy0;
     q.v[0].u = 0;
     q.v[0].v = 0;
-    q.v[1].x = ex + s * y0 + c * x1;
-    q.v[1].y = ey - s * x1 + c * y0;
+    q.v[1].x = ex + sy0 + cx1;
+    q.v[1].y = ey - sx1 + cy0;
     q.v[1].u = w << 16;
     q.v[1].v = 0;
-    q.v[2].x = ex + s * y1 + c * x1;
-    q.v[2].y = ey - s * x1 + c * y1;
+    q.v[2].x = ex + sy1 + cx1;
+    q.v[2].y = ey - sx1 + cy1;
     q.v[2].u = w << 16;
     q.v[2].v = h << 16;
-    q.v[3].x = ex + s * y1 + c * x0;
-    q.v[3].y = ey - s * x0 + c * y1;
+    q.v[3].x = ex + sy1 + cx0;
+    q.v[3].y = ey - sx0 + cy1;
     q.v[3].u = 0;
     q.v[3].v = h << 16;
     q.data = f->data;

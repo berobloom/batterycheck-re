@@ -22,7 +22,6 @@
 0    0x40af90 fn_40af90              MATCH
 0    0x40e080 sprite_draw            MATCH
 0    0x40f100 fn_40f100              MATCH
-0    0x40fc80 fn_40fc80              MATCH
 0    0x414e50 fn_414e50              MATCH
 0    0x415710 fn_415710              MATCH
 0    0x415840 fn_415840              MATCH
@@ -37,19 +36,20 @@
 0    0x428ca0 fn_428ca0              MATCH
 2    0x40da00 persp_shade_build
 4    0x405890 obj_405890             SKIP: registers only (imul's dst and the view_x/view_y load homes swapped); placesweep cannot move it (externs); operand order of the multiply, product-first and the rnd result in a local tried (2026-12-08), none moves imul's dst
+5    0x40fc80 fn_40fc80              MATCH
+5    0x41c1d0 dlg_memory_proc
 6    0x4106a0 fn_4106a0
 6    0x415cb0 tile_draw_quarter
 6    0x429c40 fn_429c40
 7    0x402db0 obj_402db0             SKIP: x/y0 home registers swapped (edi/ebp); declaration order, reusing tx/ty, a ternary, split assignment, the declaration count (declsweep) tried
-7    0x41c1d0 dlg_memory_proc
 8    0x4095a0 object_pre_update
 9    0x408950 event_param            SKIP: registers only (m and m >> 1 homes swapped, bits negated in place); declaration order, types, three shift spellings and six more tried
 9    0x417cc0 fn_417cc0
 9    0x42a230 mem_init
-10   0x41e610 window_proc
 11   0x418230 fn_418230
 11   0x425fa0 fn_425fa0
 12   0x40beb0 fn_40beb0
+12   0x41e610 window_proc
 15   0x407870 fn_407870
 16   0x414f80 fn_414f80
 18   0x4178a0 fn_4178a0
@@ -66,9 +66,9 @@
 66   0x411180 fn_411180
 104  0x41ad70 fn_41ad70
 117  0x401000 fn_401000
+140  0x4187f0 fn_4187f0
 161  0x40b800 fn_40b800
 185  0x416fa0 fn_416fa0
-186  0x4187f0 fn_4187f0
 236  0x415230 fn_415230
 299  0x4115a0 fn_4115a0
 344  0x407cc0 fn_407cc0
