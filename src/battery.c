@@ -13096,7 +13096,7 @@ unsigned char fn_427240(VideoMode *m)
         mb = 1 << (ib & 31);                                                  \
         va = NEXT_##A(pa);                                                    \
         vb = NEXT_##B(pb);                                                    \
-        x = w;                                                                \
+        x = right;                                                            \
         do {                                                                  \
             unsigned int hit = vb & mb;                                       \
             if ((va & ma) && hit) {                                           \
@@ -13113,7 +13113,7 @@ unsigned char fn_427240(VideoMode *m)
 
 /* 0x407cc0: do the player's and the object's pictures overlap? The number of common pixels, up to 8
  *
- * differs: 215 rows: same steps, other registers and stack slots */
+ * differs: 62 rows: order of the two frame indexes, the second offset, stack slots */
 int fn_407cc0(Player *p, Object *o)
 {
     Frame *fa, *fb;
@@ -13180,16 +13180,16 @@ int fn_407cc0(Player *p, Object *o)
     else
         ib = (top - by) * bw - bx + left;
     if (adir > 0 && bdir > 0) {
-        w = right - left;
+        right -= left;
         COLLIDE_ROWS(UP, UP);
     } else if (adir > 0 && bdir < 0) {
-        w = right - left;
+        right -= left;
         COLLIDE_ROWS(UP, DOWN);
     } else if (adir < 0 && bdir > 0) {
-        w = right - left;
+        right -= left;
         COLLIDE_ROWS(DOWN, UP);
     } else if (adir < 0 && bdir < 0) {
-        w = right - left;
+        right -= left;
         COLLIDE_ROWS(DOWN, DOWN);
     }
 done:
