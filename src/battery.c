@@ -10917,7 +10917,7 @@ extern void fn_417cc0(Quad *);          /* 0x417cc0 */
 
 /* 0x4187f0: draw queued sprite n turned by field_0b / 256 of a circle and scaled by field_0a / 64
  *
- * differs: 91 rows, 45 of them structural: the game keeps c in ebp */
+ * differs: 82 rows, 26 of them structural: order of the end products, one stack slot less */
 void fn_4187f0(int n)
 {
     DrawEnt *e = &draw_ents_4b0120[n];
@@ -10933,20 +10933,21 @@ void fn_4187f0(int n)
     int y0 = f->field_0a;
     int scale = (e->field_0a << 10) / 256;
     int sx0, cx0, sx1, cx1, sy0, cy0, sy1, cy1;
+    int ic, is;
     Quad q;
 
     q.dx = scale * c / 256;
     q.dy = scale * s / 256;
-    c = (c << 8) / scale;
-    s = (s << 8) / scale;
-    cx0 = c * x0;
-    sx0 = s * x0;
-    cy0 = c * y0;
-    sy0 = s * y0;
-    cx1 = c * (x0 + w);
-    sx1 = s * (x0 + w);
-    cy1 = c * (y0 + h);
-    sy1 = s * (y0 + h);
+    ic = (c << 8) / scale;
+    is = (s << 8) / scale;
+    sx0 = is * x0;
+    cx0 = ic * x0;
+    sx1 = is * (x0 + w);
+    cx1 = ic * (x0 + w);
+    sy0 = is * y0;
+    cy0 = ic * y0;
+    sy1 = is * (y0 + h);
+    cy1 = ic * (y0 + h);
     w <<= 16;
     h <<= 16;
     sy0 += ex;
@@ -11496,9 +11497,6 @@ typedef struct AnimSetHdr {             /* 0x2c bytes, in the animation library 
 
 extern int sound_num_4a87c0;            /* 0x4a87c0 */
 extern int sound_bytes_4a87c4;          /* 0x4a87c4 */
-
-extern int flag_4d7ec0;                 /* 0x4d7ec0 */
-extern char next_level_49f4b3[];        /* 0x49f4b3 */
 extern char level_magic_44ac74[8];      /* 0x44ac74 */
 extern char byte_454950;                /* 0x454950 */
 extern char byte_4548dc;                /* 0x4548dc */
@@ -11575,6 +11573,9 @@ int fn_40fc80(int n, int idx, unsigned char skip)
     }
     return 0;
 }
+
+extern int flag_4d7ec0;                 /* 0x4d7ec0 */
+extern char next_level_49f4b3[];        /* 0x49f4b3 */
 
 /* the palette colour nearest to (r, g, b): from the RGB555 table, or searched for when that has none yet */
 static __inline int pal_near(int r, int g, int b)
