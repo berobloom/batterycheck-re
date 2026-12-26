@@ -11906,7 +11906,7 @@ void fn_419100(void)
 
 /* 0x4115a0: draw all layers into s in software, last one first, and after each the sprites that lie on it
  *
- * differs: 299 rows: same structure, other registers and spills */
+ * differs: 75 rows: registers in the first strip, a few spills */
 void fn_4115a0(SurfaceWrap *s)
 {
     char *d, *dst;
@@ -11978,26 +11978,25 @@ void fn_4115a0(SurfaceWrap *s)
                     y += 32;
                 }
                 if (y < vp_h_470f70) {
-                    int h = vp_h_470f70 - y;
                     w = word;
                     m = mask;
                     x = layer_offx_46ede0[i];
                     if (x < 0) {
-                        fn_411960(w, m, dst, 1, h, -1, -x, x);
+                        fn_411960(w, m, dst, 1, (vp_h_470f70 - y), -1, -x, x);
                         x += 128;
                         w++;
                         m += 4;
                         dst += 128;
                     }
                     while (x <= vp_w_m128_46ee80) {
-                        fn_411960(w, m, dst, 1, h, 0, 0, 0);
+                        fn_411960(w, m, dst, 1, (vp_h_470f70 - y), 0, 0, 0);
                         m += 4;
                         dst += 128;
                         w++;
                         x += 128;
                     }
                     if (x < vp_w_471080)
-                        fn_411960(w, m, dst, 1, h, 1, vp_w_471080 - x, x);
+                        fn_411960(w, m, dst, 1, (vp_h_470f70 - y), 1, vp_w_471080 - x, x);
                 }
             }
         }
