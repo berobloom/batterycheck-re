@@ -14297,10 +14297,7 @@ void fn_416fa0(void)
                 s->x += s->vx;
                 s->y += s->vy;
                 s->vx += (rnd() & 0x3ff) - 0x1ff;
-                if (s->field_19)
-                    s->vy += (rnd() & 0x3ff) + 0x1000;
-                else
-                    s->vy += (rnd() & 0x3ff) - 0x1ff;
+                s->vy += s->field_19 ? (rnd() & 0x3ff) + 0x1000 : (rnd() & 0x3ff) - 0x1ff;
                 s->field_17 = ((unsigned int)game_ticks >> 2) & 1;
                 if (fn_407990(s->x, s->y)) {
                     sound_play(s->x, s->y, 0x2b, 10, 0);
