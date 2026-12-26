@@ -14766,7 +14766,7 @@ void fn_40af90(int n)
         if (v > 0) {
             if (v > 32)
                 v = 32;
-            f = 44100 - (p->field_0ec << 7);
+            f = 44100 - (p->field_0ec * 128);
             if (f < 11025)
                 f = 11025;
             p->field_0e8 = sound_loop(0, 0, 0x2f, v, f, p->field_0e8);
