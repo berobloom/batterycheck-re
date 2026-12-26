@@ -12775,8 +12775,8 @@ void fn_40f570(int n)
             cheat_len_4af540++;
             cheat_buf_4af520[cheat_len_4af540] = 0;
         } else if (c >= 'a' && c <= 'z') {
-            memset(cheat_buf_4af520, 0, 32);
             cheat_len_4af540 = 0;
+            memset(cheat_buf_4af520, 0, 32);
         } else if (key == VK_BACK && cheat_len_4af540 > 0) {
             cheat_len_4af540--;
             cheat_buf_4af520[cheat_len_4af540] = 0;
@@ -12784,8 +12784,8 @@ void fn_40f570(int n)
         return;
     }
     if (key == VK_SPACE || key == VK_RETURN) {
-        memset(cheat_buf_4af520, 0, 32);
         cheat_len_4af540 = 0;
+        memset(cheat_buf_4af520, 0, 32);
     } else if (key == VK_BACK) {
         cheat_len_4af540--;
         cheat_buf_4af520[cheat_len_4af540] = 0;
@@ -12844,16 +12844,17 @@ void fn_40f570(int n)
                 }
             }
         } else if (i == 9) {
+            k = 0;
             memset(flags_4b11e0, 0xff, 256);
-            for (k = 0; k < 256; k++)
+            for (; k < 256; k++)
                 triggers_4d7dc0[k]++;
         } else if (i == 10) {
             players[0].field_1dc = !players[0].field_1dc;
         } else if (i == 11) {
             players[0].field_118++;
         }
-        memset(cheat_buf_4af520, 0, 32);
         cheat_len_4af540 = 0;
+        memset(cheat_buf_4af520, 0, 32);
     }
 }
 

@@ -23,6 +23,7 @@
 0    0x40b800 fn_40b800              MATCH
 0    0x40e080 sprite_draw            MATCH
 0    0x40f100 fn_40f100              MATCH
+0    0x40f570 fn_40f570              MATCH
 0    0x40fc80 fn_40fc80              MATCH
 0    0x414e50 fn_414e50              MATCH
 0    0x415710 fn_415710              MATCH
@@ -60,7 +61,6 @@
 25   0x403fd0 obj_403fd0             SKIP: the third rnd() and the sound_play arguments (index arithmetic order); a second rnd form, the XOR as one expression, a local, 8 + r tried
 27   0x405310 obj_405310
 30   0x4150c0 fn_4150c0
-41   0x40f570 fn_40f570
 51   0x4110b0 fn_4110b0
 60   0x409f00 player_input_anim
 64   0x41aa50 fn_41aa50
