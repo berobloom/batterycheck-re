@@ -9785,13 +9785,13 @@ void fn_402940(int n)
 
 /* 0x4095a0: before an object's behaviour: bullets (class 1) hit things, others touch the player and ride belts (event 0xa)
  *
- * differs: 12 rows: n is in eax in the game, in ecx here */
+ * differs: 6 rows: the game adds objects to n * 128 before it reads kind */
 void object_pre_update(int n)
 {
     Object *o = &objects[n];
 
     if ((o->kind & 0xf) == 1) {
-        if (o->state != 0 && o->state != 0xa)
+        if (objects[n].state != 0 && objects[n].state != 0xa)
             fn_407870(n);
     } else {
         fn_40be70(n);
@@ -12373,7 +12373,7 @@ void fn_40beb0(int n)
 
 /* 0x4178a0: draw the particles, seen from player n
  *
- * differs: 16 rows: registers for kind and one frame number; the loop ends on the pointer (cmp esi) in the game, on i here */
+ * differs: 13 rows: registers for kind and one frame number; the loop ends on the pointer (cmp esi) in the game, on i here */
 void fn_4178a0(int n)
 {
     int i, x, y;
@@ -12383,7 +12383,7 @@ void fn_4178a0(int n)
     Slot *s;
 
     slots_drawn_452840 = 1;
-    for (i = 0, s = slots; i < 512; i++, s++) {
+    for (i = 0, s = slots; i < 512; s++, i++) {
         int kind;
 
         if (!s->used)
@@ -13831,7 +13831,7 @@ void fn_425fa0(void)
 
 /* 0x417cc0: draw a textured quad (128 by 128 picture, colour 0 see-through)
  *
- * differs: 22 rows: register choice for the picture index and the row step, and one store order */
+ * differs: 8 rows: with v >= 0 the game works out the row of the picture before the column */
 void fn_417cc0(Quad *q)
 {
     int i, first, y, y0, y1, ly, ry, left, right, k, n, x, w;
@@ -13860,11 +13860,11 @@ void fn_417cc0(Quad *q)
     if (y1 > screen_height)
         y1 = screen_height;
     y = y0;
-    left = right = first;
     row = (unsigned char *)(y0 * dword_4db260 + dword_4db264);
     ly = y0 - 255;
     ry = y0 - 255;
     dx = q->dx;
+    left = right = first;
     dy = q->dy;
     data = q->data;
     if (dy == 0) {
@@ -13924,8 +13924,8 @@ void fn_417cc0(Quad *q)
             }
             next1:
             v += dv;
-            row += dword_4db260;
             y++;
+            row += dword_4db260;
         } while (y < y1);
     } else {
         do {
@@ -13989,7 +13989,7 @@ void fn_417cc0(Quad *q)
                             if (tv < 0)
                                 c = data[(tu >> 16) & 0x7f];
                             else
-                                c = data[((tv >> 9) & 0x7f80) + ((tu >> 16) & 0x7f)];
+                                c = data[((tu >> 16) & 0x7f) + ((tv >> 9) & 0x7f80)];
                             if (c)
                                 *d = c;
                             d++;
@@ -14003,17 +14003,17 @@ void fn_417cc0(Quad *q)
             next2:
             lx += dlx;
             u += du;
-            rx += drx;
             v += dv;
-            row += dword_4db260;
+            rx += drx;
             y++;
+            row += dword_4db260;
         } while (y < y1);
     }
 }
 
 /* 0x418230: draw a textured quad (128 by 128 picture, colour 0 see-through) through the translucency table of its colour
  *
- * differs: 63 rows: register choice in the set-up and the edge steps */
+ * differs: 10 rows: as in its twin fn_417cc0 */
 void fn_418230(Quad *q)
 {
     int i, first, y, y0, y1, ly, ry, left, right, k, n, x, w;
@@ -14041,14 +14041,14 @@ void fn_418230(Quad *q)
         return;
     if (y1 > screen_height)
         y1 = screen_height;
+    y = y0;
     row = (unsigned char *)(y0 * dword_4db260 + dword_4db264);
     ly = y0 - 255;
-    dx = q->dx;
     ry = y0 - 255;
-    y = y0;
-    data = q->data;
+    dx = q->dx;
     left = right = first;
     dy = q->dy;
+    data = q->data;
     lut = trans_lut_4c58e0[q->colour];
     if (dy == 0) {
         do {
@@ -14059,9 +14059,9 @@ void fn_418230(Quad *q)
                     left += 4;
                 ly = q->v[left].y / 65536;
                 if (ly >= 0) {
-                    v = q->v[k].v;
-                    u = q->v[k].u;
                     lx = q->v[k].x;
+                    u = q->v[k].u;
+                    v = q->v[k].v;
                     n = ly - y;
                     if (n > 0)
                         dv = (q->v[left].v - v) / n;
@@ -14107,8 +14107,8 @@ void fn_418230(Quad *q)
             }
             next1:
             v += dv;
-            row += dword_4db260;
             y++;
+            row += dword_4db260;
         } while (y < y1);
     } else {
         do {
@@ -14172,7 +14172,7 @@ void fn_418230(Quad *q)
                             if (tv < 0)
                                 c = data[(tu >> 16) & 0x7f];
                             else
-                                c = (((tv >> 9) & 0x7f80) + data)[(tu >> 16) & 0x7f];
+                                c = data[((tu >> 16) & 0x7f) + ((tv >> 9) & 0x7f80)];
                             if (c)
                                 *d = lut[c];
                             d++;
@@ -14186,10 +14186,10 @@ void fn_418230(Quad *q)
             next2:
             lx += dlx;
             u += du;
-            rx += drx;
             v += dv;
-            row += dword_4db260;
+            rx += drx;
             y++;
+            row += dword_4db260;
         } while (y < y1);
     }
 }
@@ -15677,7 +15677,7 @@ static __inline int dialog_in(int id, DLGPROC proc, LPARAM arg)
 
 /* 0x41e610: the window procedure: title bar, cursor, keys and mouse into their queues, menu commands, sizing in whole multiples
  *
- * differs: 19 rows: the stack slots of the video modes and the paint struct, the order of two sums in WM_SIZING */
+ * differs: 10 rows: the order of the terms in three sums of WM_SIZING, and one lea scheduled earlier */
 LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     extern int screen_height;           /* 0x4db258 */
@@ -15841,6 +15841,7 @@ LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         return 0;
     case WM_COMMAND: {
         unsigned int cmd = wParam & 0xffff;
+        VideoMode m;
 
         if (cmd >= 0xa032 && cmd <= 0xa095) {
             if (fnptr_4548cc) {
@@ -16931,11 +16932,10 @@ static __inline unsigned int timer_70_in(void)
     return timeGetTime() / 14;
 }
 
-/* 0x41cfb0: start of the program: one copy only, the clock, the command line, the log, the Windows version, the window, then the game
- *
- * differs: 14 rows: the offset of the text after -log= is worked out once, not twice */
+/* 0x41cfb0: start of the program: one copy only, the clock, the command line, the log, the Windows version, the window, then the game */
 int WINAPI WinMain(HINSTANCE hinst, HINSTANCE prev, LPSTR cmd_line, int show)
 {
+    int at;
     char os_name[64];
     int i;
     DWORD style;
@@ -16972,17 +16972,17 @@ int WINAPI WinMain(HINSTANCE hinst, HINSTANCE prev, LPSTR cmd_line, int show)
     _strlwr(cmd);
     if (strstr(cmd, "-log=")) {
         int n = 5;
-        int at = strstr(cmd, "-log=") - cmd;
         char c;
         char *p;
 
+        at = strstr(cmd, "-log=") - cmd;
         do {
             c = str_4db268[at + n];
             log_name_452d70[n - 5] = c;
             n++;
         } while (c && c != ' ');
-        memmove(cmd + at, cmd + at + n, strlen(cmd) - at);
         log_name_452d70[n - 6] = 0;
+        memmove(cmd + at, cmd + at + n, strlen(cmd) - at);
         memmove(str_4db268 + at, str_4db268 + at + n, strlen(str_4db268) - at);
     }
     if (fn_4239a0(cmd, "-safe", 1))
@@ -17823,7 +17823,9 @@ static __inline int light_curve_in(int r)
     return v;
 }
 
-/* 0x40da00: the light per screen row for layer_draw_persp: dark at the horizon, smoothed, the lower half a mirror of the upper */
+/* 0x40da00: the light per screen row for layer_draw_persp: dark at the horizon, smoothed, the lower half a mirror of the upper
+ *
+ * differs: 2 rows: the game tests i before it makes the two pointers of the mirror loop */
 void persp_shade_build(void)
 {
     int y = vp_h_470f70 / -2;
@@ -17846,11 +17848,13 @@ void persp_shade_build(void)
             v = 63;
         persp_shade_4af560[i] = v;
     }
-    {
+    if (i < vp_h_470f70) {
+        int n = vp_h_470f70 - i;
         int *p = &persp_shade_4af560[i];
         int *q = &persp_shade_4af560[i - 1];
 
-        for (; i < vp_h_470f70; i++)
+        do {
             *p++ = *q--;
+        } while (--n);
     }
 }

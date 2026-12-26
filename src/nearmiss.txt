@@ -29,6 +29,7 @@
 0    0x416850 fn_416850              MATCH
 0    0x418f90 sound_loop             MATCH
 0    0x419100 fn_419100              MATCH
+0    0x41cfb0 WinMain                MATCH
 0    0x426560 fn_426560              MATCH
 0    0x427810 fn_427810              MATCH
 0    0x427940 fn_427940              MATCH
@@ -40,28 +41,27 @@
 6    0x429c40 fn_429c40
 7    0x402db0 obj_402db0             SKIP: x/y0 home registers swapped (edi/ebp); declaration order, reusing tx/ty, a ternary, split assignment, the declaration count (declsweep) tried
 7    0x41c1d0 dlg_memory_proc
-8    0x40da00 persp_shade_build
+8    0x4095a0 object_pre_update
 9    0x408950 event_param            SKIP: registers only (m and m >> 1 homes swapped, bits negated in place); declaration order, types, three shift spellings and six more tried
+9    0x417cc0 fn_417cc0
 9    0x42a230 mem_init
+10   0x41e610 window_proc
+11   0x418230 fn_418230
 11   0x425fa0 fn_425fa0
 12   0x40beb0 fn_40beb0
-14   0x41cfb0 WinMain
+14   0x4178a0 fn_4178a0
 15   0x407870 fn_407870
-15   0x4095a0 object_pre_update
 16   0x414f80 fn_414f80
-16   0x4178a0 fn_4178a0
 18   0x427f60 fn_427f60
-19   0x41e610 window_proc
 21   0x403580 obj_403580             SKIP: registers in state 0x1d (field_74/a swapped, frame load order) and --field_6c; 15 spellings, locals, the declaration count, 30 positions tried
 22   0x406890 obj_406890             SKIP: registers in two draws (lamp x evaluation order, last frame load); 7 spellings, locals, the declaration count, 30 positions tried
-22   0x417cc0 fn_417cc0
 25   0x403fd0 obj_403fd0             SKIP: the third rnd() and the sound_play arguments (index arithmetic order); a second rnd form, the XOR as one expression, a local, 8 + r tried
 27   0x405310 obj_405310
 30   0x4150c0 fn_4150c0
 41   0x40f570 fn_40f570
+47   0x40da00 persp_shade_build
 51   0x4110b0 fn_4110b0
 60   0x409f00 player_input_anim
-63   0x418230 fn_418230
 65   0x41aa50 fn_41aa50
 66   0x411180 fn_411180
 104  0x41ad70 fn_41ad70
