@@ -10154,8 +10154,8 @@ void mem_init(void)
     heap_left_4561c0 -= 16;
     mem_heap_size = heap_left_4561c0;
     mem_blocks = heap_first_4561b8 = (MemBlock *)(((unsigned int)mem_heap + 15) & ~15);
+    heap_last_454968 = (MemBlock *)((char *)mem_blocks + mem_heap_size - 16);
     heap_end_45495c = (char *)mem_blocks + mem_heap_size;
-    heap_last_454968 = (MemBlock *)((char *)heap_end_45495c - 16);
     mem_blocks->next = heap_last_454968;
     mem_blocks->prev = 0;
     mem_blocks->size = (char *)heap_last_454968 - (char *)mem_blocks - sizeof(MemBlock);
@@ -12100,12 +12100,11 @@ void fn_429c40(VideoMode38 *m)
     size = pitch * m->height;
     if (m->bpp == 8) {
         if (GetDeviceCaps(hdc_453b64, BITSPIXEL) == 8) {
+            unsigned short *q = dib_453cd8.u.index;
+
             usage = DIB_PAL_COLORS;
-            {
-                unsigned short *q = dib_453cd8.u.index;
-                for (i = 0; i < 256; i++)
-                    *q++ = i;
-            }
+            for (i = 0; i < 256; i++)
+                *q++ = i;
         } else {
             RGBQUAD *q = dib_453cd8.u.rgb;
             for (i = 0; i < 256; q++, i++) {

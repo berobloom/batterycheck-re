@@ -43,15 +43,15 @@
 0    0x428ca0 fn_428ca0              MATCH
 2    0x40da00 persp_shade_build
 4    0x405890 obj_405890             SKIP: registers only (imul's dst and the view_x/view_y load homes swapped); placesweep cannot move it (externs); operand order of the multiply, product-first and the rnd result in a local tried (2026-12-08), none moves imul's dst
+4    0x429c40 fn_429c40
 5    0x41c1d0 dlg_memory_proc
 6    0x4106a0 fn_4106a0
 6    0x415cb0 tile_draw_quarter
-6    0x429c40 fn_429c40
 7    0x402db0 obj_402db0             SKIP: x/y0 home registers swapped (edi/ebp); declaration order, reusing tx/ty, a ternary, split assignment, the declaration count (declsweep) tried
+7    0x42a230 mem_init
 8    0x4095a0 object_pre_update
 9    0x408950 event_param            SKIP: registers only (m and m >> 1 homes swapped, bits negated in place); declaration order, types, three shift spellings and six more tried
 9    0x417cc0 fn_417cc0
-9    0x42a230 mem_init
 11   0x418230 fn_418230
 11   0x425fa0 fn_425fa0
 12   0x40beb0 fn_40beb0
