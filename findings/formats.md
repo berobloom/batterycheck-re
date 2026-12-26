@@ -59,6 +59,27 @@ Loader: 0x4106a0 (near miss, 6 rows). Reader and check: `tools/j2l.py FILE`.
 - CONFIRMED (byte match of 0x410200): errors from unpacking are -9 (read), -6 (bad data) and
   -8 (other). From 0x4106a0: -3 wrong magic, -4 version, -5 length, -6 checksum.
 
+## Tilesets (.j2t)
+
+Loader: 0x4104c0 (byte match). Reader and check: `tools/j2t.py FILE`.
+
+- CONFIRMED (experiment: `tools/j2t.py` on all three tilesets; lengths and checksum agree and
+  no byte is left over): the header has the level file's form, 0x52 bytes, with version
+  0x200 (the loader does not look at the version). The four zlib streams are: info, pictures, runs, masks.
+- CONFIRMED (same experiment and code): the info block is 0x6c04 bytes and goes to 0x4a87e0:
+  the palette (0x400 bytes), the number of tiles at 0x400, a solid flag per tile at 0x404,
+  and three tables of 0x800 offsets: pictures at 0x0c04, runs at 0x2c04, masks at 0x4c04.
+- CONFIRMED (same experiment): a picture is 32 by 32 bytes, colour 0 is not drawn.
+- CONFIRMED (same experiment, all 2580 tiles): an entry of the runs block is 128 bytes of
+  bits (32 rows, lowest bit on the left, set where the tile is drawn) and then per row a
+  count and that many pairs of skip and length. The runs always say the same as the bits.
+- CONFIRMED (same experiment): masks are 128 bytes of bits in the same order. The second
+  half of the mask table holds the mirrored masks; for pictures and runs that half is empty in the files.
+- CONFIRMED (same experiment): the solid flag means that the tile has no colour 0, with
+  exceptions. 20 full tiles do not have the flag. In `Boss.j2t` tiles 3, 4, 5, 13, 14 and
+  15 have it although 32 of their pixels are colour 0.
+- Open: in `Boss.j2t` the bits of 17 tiles differ from the picture.
+
 ## Next
 
 - What `Data.j2d` holds (menu pictures, sounds, texts?).

@@ -6,7 +6,7 @@ check, do not re-derive; **OPEN** = work remains (say what).
 | Question | File | Status |
 |---|---|---|
 | Executables: format, compiler, libraries, engine, the CD's other programs | `executables.md` | OPEN (options, library split) |
-| File formats: J2L levels, J2T tilesets, J2A animations, J2D data, XM music | `formats.md` | OPEN (J2L read; the others magics only) |
+| File formats: J2L levels, J2T tilesets, J2A animations, J2D data, XM music | `formats.md` | OPEN (J2L and J2T read; the others magics only) |
 | Memory map: sections, globals, tables | `memory.md` | not started |
 | Startup chain, WinMain, main loop, frame timing | `game-loop.md` | OPEN (startup done, the frame loop is not) |
 | Input: window messages, DirectInput or keyboard state | `input.md` | not started |

@@ -30,7 +30,8 @@ word list. Drawn by 0x415230.
   0; `~bit` or `!(mask & bit)` was probably meant (SPECULATIVE). It costs time only.
 - STRONGLY SUPPORTED (0x415840 matches; 0x415230 is a near miss): a section whose four tiles
   all have their flag in 0x4a8be4 set is blitted in mode 1, any other in mode 2. LIKELY:
-  opaque and with a transparent colour. Gap: the blitter's modes are not written up.
+  opaque and with a transparent colour, since the flag marks tiles without colour 0
+  (`formats.md`). Gap: the blitter's modes are not written up.
 - STRONGLY SUPPORTED (code 0x415230): empty sections are skipped by the layer's masks, and
   the objects of a layer are drawn after its tiles, for layers 7 down to 0.
 - STRONGLY SUPPORTED (code, not run): this path needs the setting `Hardware Acceleration`, a display
