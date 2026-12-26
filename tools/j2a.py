@@ -41,6 +41,20 @@ def mask_rows(b, off, w, h):
     return [v >> (y * w) & ((1 << w) - 1) for y in range(h)]
 
 
+def samples_ok(b, count):
+    """How many samples have the expected header, and how many of those loop."""
+    good = loops = off = 0
+    for _ in range(count):
+        size, = struct.unpack_from("<i", b, off)
+        s = b[off + 4:off + size]
+        flags, length, start, end, rate = struct.unpack_from("<5I", s, 0x30)
+        good += (s[:4] == b"RIFF" and s[8:16] == b"ASFFSAMP" and length == len(s) - 0x4c
+                 and rate in (11025, 22050) and bool(flags & 0x80000) == (end > start))
+        loops += end > start
+        off += size
+    return good if off == len(b) else 0, loops
+
+
 def main(args):
     verbose = "-v" in args
     paths = [a for a in args if a != "-v"]
@@ -53,6 +67,7 @@ def main(args):
     pos = hdr_size
     total = [0, 0, 0]
     size_ok = mask_ok = no_mask = bad = 0
+    good = loops = 0
     for s, off in enumerate(struct.unpack_from(f"<{sets}I", d, 0x1c)):
         magic, anims, samples, frames, first = struct.unpack_from("<4sBBHi", d, off)
         sizes = struct.unpack_from("<8i", d, off + 12)
@@ -68,6 +83,9 @@ def main(args):
         if verbose:
             print(f"  set {s}: {anims} animations, {frames} frames, {samples} samples from {first}")
         total = [t + n for t, n in zip(total, (anims, frames, samples))]
+        n, looped = samples_ok(blocks[3], samples)
+        good += n
+        loops += looped
         for i in range(frames):
             w, h = struct.unpack_from("<HH", blocks[1], i * 24)
             data, mask = struct.unpack_from("<II", blocks[1], i * 24 + 16)
@@ -84,6 +102,7 @@ def main(args):
     print(f"{total[0]} animations, {total[1]} frames, {total[2]} samples, {len(d) - pos} bytes left over")
     print(f"frames: {bad} do not decode, size agrees in {size_ok}, mask equals the drawn pixels in {mask_ok}, "
           f"no mask in {no_mask}")
+    print(f"samples: {good} as expected, {loops} of them loop")
 
 
 if __name__ == "__main__":

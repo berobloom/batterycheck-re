@@ -100,6 +100,11 @@ Loaders: 0x40ff60 (header) and 0x40fc80 (one set), both byte matches. Reader and
 - CONFIRMED (same experiment): stream 1 has 8 bytes per animation, stream 2 has 24 per frame: width and
   height (words) at 0, offset of the picture at 0x10 and of the mask at 0x14, both in
   stream 3. Stream 4 holds the samples, each starting with its own length.
+- CONFIRMED (same experiment, all 67 samples): a sample is a `RIFF` file of form `ASFF` with one chunk
+  `SAMP`. Counted from `RIFF`: flags 0x30, length in bytes 0x34, loop start 0x38, loop
+  end 0x3c, rate in Hz 0x40 (22050, one is 11025), data from 0x4c, one byte per sample point.
+  Flag 0x80000 is set in exactly the 12 samples that have a loop; in 10 of them the loop is the whole sample.
+- STRONGLY SUPPORTED (first bytes of four samples run smoothly through 0xff to 0x00): the data is signed 8-bit.
 - CONFIRMED (same experiment, all 1520 frames): a picture is width and height again, then
   codes: below 0x80 skip that many pixels, 0x80 ends the row, above 0x80 copy (code & 0x7f) bytes.
 - CONFIRMED (same experiment, all 1520 frames; used so by 0x407cc0): a mask has one bit per
@@ -123,5 +128,5 @@ Loaders: 0x40faf0 (directory), 0x40fa00 (one entry by name). Reader and check:
 
 ## Next
 
-- The fields of a frame at 0x04 to 0x0f, the format of a sample, and the rest of the level's
+- The fields of a frame at 0x04 to 0x0f and the rest of the level's
   header block.
