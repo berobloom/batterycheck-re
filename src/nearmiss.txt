@@ -10,6 +10,7 @@
 # Take the FIRST line with an empty status. Write the status in the same commit
 # as the code. The function's own `differs:` note in src/ has the details.
 
+0    0x401000 fn_401000              MATCH
 0    0x401f50 obj_401f50             MATCH
 0    0x4029f0 obj_4029f0             MATCH
 0    0x404250 obj_404250             MATCH
@@ -66,7 +67,6 @@
 26   0x4110b0 fn_4110b0
 27   0x405310 obj_405310
 30   0x4150c0 fn_4150c0
-40   0x401000 fn_401000
 86   0x4115a0 fn_4115a0
 136  0x416fa0 fn_416fa0
 140  0x4187f0 fn_4187f0

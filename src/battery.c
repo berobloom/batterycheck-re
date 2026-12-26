@@ -13480,163 +13480,7 @@ void fn_416850(int n, int kind)
     } while (--left > 0);
 }
 
-/* 0x401000: move player n's camera: over the level at the start and the end, behind the player otherwise
- *
- * differs: 21 rows: half a view is shl 15 in the four / 32 lines (plain * 0x8000 gives that, but reorders the sum) */
-void fn_401000(int n)
-{
-    int step = 0x10000;
-    Player *p = &players[n];
-    int w = vp_w_4b0104 - dword_4d7d00;
-    int goal = 0;
-    int h = vp_h_4b0100 - dword_4d7d00 / 2;
-
-    if (level_4d82e0.won) {
-        if (level_4d82e0.won_ticks < 0x40) {
-            p->view_x += (p->x - w * 0x8000 - p->view_x) / 4;
-            p->view_y += (p->y - h * 0x8000 - p->view_y) / 4;
-        } else {
-            p->view_x = p->x - w * 0x8000;
-            p->view_y = p->y - h * 0x8000;
-        }
-        if (p->view_x < 0)
-            p->view_x = 0;
-        else if (p->view_x > level_4d82e0.fx_w - w * 65536)
-            p->view_x = level_4d82e0.fx_w - w * 65536;
-        if (p->view_y < 0)
-            p->view_y = 0;
-        else if (p->view_y > level_4d82e0.fx_h - h * 65536)
-            p->view_y = level_4d82e0.fx_h - h * 65536;
-        return;
-    } else if (p->field_1c4) {
-        if (p->field_1c4 < 0) {
-            if (p->field_1c4 <= -100) {
-                p->field_1c4 = -31;
-                p->field_1c8 = (p->x - w * 65536 / 2 - p->view_x) / 32;
-                p->field_1cc = (p->y - h * 65536 / 2 - p->view_y) / 32;
-            } else {
-                p->field_1c4++;
-                p->view_x += p->field_1c8;
-                p->view_y += p->field_1cc;
-            }
-        } else if (p->field_1c4 == 1) {
-            p->field_1c4 = 2;
-            p->field_1c8 = (p->field_1c8 - w * 65536 / 2 - p->view_x) / 32;
-            p->field_1cc = (p->field_1cc - h * 65536 / 2 - p->view_y) / 32;
-        } else if (p->field_1c4 > 1) {
-            p->field_1c4++;
-            if (p->field_1c4 < 33) {
-                p->view_x += p->field_1c8;
-                p->view_y += p->field_1cc;
-            }
-        }
-        if (p->view_x < 0)
-            p->view_x = 0;
-        else if (p->view_x > level_4d82e0.fx_w - w * 65536)
-            p->view_x = level_4d82e0.fx_w - w * 65536;
-        if (p->view_y < 0)
-            p->view_y = 0;
-        else if (p->view_y > level_4d82e0.fx_h - h * 65536)
-            p->view_y = level_4d82e0.fx_h - h * 65536;
-        return;
-    }
-    if (p->xspeed > 0x8000) {
-        if (p->field_0d0 > 0) {
-            goal = p->xspeed * 8;
-            if (p->field_198 < 0)
-                step = 0x20000;
-        } else {
-            step = p->field_045 < 0 ? 0x40000 : 0x20000;
-        }
-    } else if (p->xspeed < -0x8000) {
-        if (p->field_0d0 < 0) {
-            goal = p->xspeed * 8;
-            if (p->field_198 > 0)
-                step = 0x20000;
-        } else {
-            step = p->field_045 > 0 ? 0x40000 : 0x20000;
-        }
-    }
-    if (p->field_198 == 0) {
-        if ((goal > 0 ? goal : -goal) < step * 2)
-            goal = 0;
-    }
-    if (p->field_198 < goal) {
-        p->field_198 += step;
-        if (p->field_198 > goal)
-            p->field_198 = goal;
-    } else if (p->field_198 > goal) {
-        p->field_198 -= step;
-        if (p->field_198 < goal)
-            p->field_198 = goal;
-    }
-    if (p->field_17c > 0) {
-        p->field_17c--;
-        p->field_180 = (rnd() & 0x7fff) * 4;
-        p->field_184 = (rnd() & 0x7fff) * p->field_17c * 4;
-    } else if (p->field_17c < 0) {
-        if (p->field_07c == 0) {
-            p->field_17c++;
-            p->field_180 = (rnd() & 0x7fff) * 4;
-            p->field_184 = (rnd() & 0x7fff) * p->field_17c * 4;
-        }
-    } else {
-        p->field_180 = 0;
-        p->field_184 = 0;
-    }
-    p->view_x = p->field_180 - (w << 15) + p->x + p->field_198;
-    if (!p->field_1a8) {
-        if (p->view_x < 0)
-            p->view_x = 0;
-        else if (p->view_x > level_4d82e0.fx_w - w * 65536 + 0x10000)
-            p->view_x = level_4d82e0.fx_w - w * 65536 + 0x10000;
-    } else {
-        if (p->field_1ac > level_4d82e0.fx_w - w * 65536)
-            p->field_1ac = level_4d82e0.fx_w - w * 65536;
-        if (p->field_1ac < p->field_1a8 - 0x10000)
-            p->field_1ac += 0x10000;
-        else
-            p->field_1ac = p->field_1a8;
-        if (p->view_x < p->field_1ac)
-            p->view_x = p->field_1ac;
-        else if (p->view_x > level_4d82e0.fx_w - w * 65536 + 0x10000)
-            p->view_x = level_4d82e0.fx_w - w * 65536 + 0x10000;
-    }
-    step = 0x10000;
-    goal = 0;
-    if (p->yspeed > 0x10000) {
-        goal = p->yspeed * 4;
-        if (p->field_19c < 0)
-            step = 0x20000;
-    } else if (p->yspeed < -0x10000) {
-        goal = p->yspeed * 4;
-        if (p->field_19c > 0)
-            step = 0x20000;
-    }
-    if (p->field_19c < goal) {
-        p->field_19c += step;
-        if (p->field_19c > goal)
-            p->field_19c = goal;
-    } else if (p->field_19c > goal) {
-        p->field_19c -= step;
-        if (p->field_19c < goal)
-            p->field_19c = goal;
-    }
-    p->view_y = ((p->field_07c - h / 2) << 16) + p->field_184 + p->y;
-    p->field_19c = 0;
-    if (p->view_y < 0)
-        p->view_y = 0;
-    else if (p->view_y > level_4d82e0.fx_h - h * 65536 + 0x10000)
-        p->view_y = level_4d82e0.fx_h - h * 65536 + 0x10000;
-    if (!p->field_1a0) {
-        p->view_x = p->field_190 / 2 + p->view_x / 2;
-        p->view_y = p->field_194 / 2 + p->view_y / 2;
-    } else {
-        p->field_1a0--;
-    }
-    p->field_190 = p->view_x;
-    p->field_194 = p->view_y;
-}
+void fn_401000(int n);
 
 /* 0x40c4f0: the main menu; in_game leaves out one line. Sets dword_4daba8 to what was chosen */
 void fn_40c4f0(int in_game)
@@ -14001,6 +13845,162 @@ void fn_417cc0(Quad *q)
     }
 }
 
+/* 0x401000: move player n's camera: over the level at the start and the end, behind the player otherwise.
+ * The volatile reads are ours: view_x and view_y are taken last in the four / 32 sums, and only this form gives that. */
+void fn_401000(int n)
+{
+    int step = 0x10000;
+    Player *p = &players[n];
+    int w = vp_w_4b0104 - dword_4d7d00;
+    int goal = 0;
+    int h = vp_h_4b0100 - dword_4d7d00 / 2;
+
+    if (level_4d82e0.won) {
+        if (level_4d82e0.won_ticks < 0x40) {
+            p->view_x += (p->x - w * 0x8000 - p->view_x) / 4;
+            p->view_y += (p->y - h * 0x8000 - p->view_y) / 4;
+        } else {
+            p->view_x = p->x - w * 0x8000;
+            p->view_y = p->y - h * 0x8000;
+        }
+        if (p->view_x < 0)
+            p->view_x = 0;
+        else if (p->view_x > level_4d82e0.fx_w - w * 65536)
+            p->view_x = level_4d82e0.fx_w - w * 65536;
+        if (p->view_y < 0)
+            p->view_y = 0;
+        else if (p->view_y > level_4d82e0.fx_h - h * 65536)
+            p->view_y = level_4d82e0.fx_h - h * 65536;
+        return;
+    } else if (p->field_1c4) {
+        if (p->field_1c4 < 0) {
+            if (p->field_1c4 <= -100) {
+                p->field_1c4 = -31;
+                p->field_1c8 = (p->x - w * 0x8000 - *(volatile int *)&p->view_x) / 32;
+                p->field_1cc = (p->y - h * 0x8000 - *(volatile int *)&p->view_y) / 32;
+            } else {
+                p->field_1c4++;
+                p->view_x += p->field_1c8;
+                p->view_y += p->field_1cc;
+            }
+        } else if (p->field_1c4 == 1) {
+            p->field_1c4 = 2;
+            p->field_1c8 = (p->field_1c8 - w * 0x8000 - *(volatile int *)&p->view_x) / 32;
+            p->field_1cc = (p->field_1cc - h * 0x8000 - *(volatile int *)&p->view_y) / 32;
+        } else if (p->field_1c4 > 1) {
+            p->field_1c4++;
+            if (p->field_1c4 < 33) {
+                p->view_x += p->field_1c8;
+                p->view_y += p->field_1cc;
+            }
+        }
+        if (p->view_x < 0)
+            p->view_x = 0;
+        else if (p->view_x > level_4d82e0.fx_w - w * 65536)
+            p->view_x = level_4d82e0.fx_w - w * 65536;
+        if (p->view_y < 0)
+            p->view_y = 0;
+        else if (p->view_y > level_4d82e0.fx_h - h * 65536)
+            p->view_y = level_4d82e0.fx_h - h * 65536;
+        return;
+    }
+    if (p->xspeed > 0x8000) {
+        if (p->field_0d0 > 0) {
+            goal = p->xspeed * 8;
+            if (p->field_198 < 0)
+                step = 0x20000;
+        } else {
+            step = p->field_045 < 0 ? 0x40000 : 0x20000;
+        }
+    } else if (p->xspeed < -0x8000) {
+        if (p->field_0d0 < 0) {
+            goal = p->xspeed * 8;
+            if (p->field_198 > 0)
+                step = 0x20000;
+        } else {
+            step = p->field_045 > 0 ? 0x40000 : 0x20000;
+        }
+    }
+    if (p->field_198 == 0) {
+        if ((goal > 0 ? goal : -goal) < step * 2)
+            goal = 0;
+    }
+    if (p->field_198 < goal) {
+        p->field_198 += step;
+        if (p->field_198 > goal)
+            p->field_198 = goal;
+    } else if (p->field_198 > goal) {
+        p->field_198 -= step;
+        if (p->field_198 < goal)
+            p->field_198 = goal;
+    }
+    if (p->field_17c > 0) {
+        p->field_17c--;
+        p->field_180 = (rnd() & 0x7fff) * 4;
+        p->field_184 = (rnd() & 0x7fff) * p->field_17c * 4;
+    } else if (p->field_17c < 0) {
+        if (p->field_07c == 0) {
+            p->field_17c++;
+            p->field_180 = (rnd() & 0x7fff) * 4;
+            p->field_184 = (rnd() & 0x7fff) * p->field_17c * 4;
+        }
+    } else {
+        p->field_180 = 0;
+        p->field_184 = 0;
+    }
+    p->view_x = p->field_180 - (w << 15) + p->x + p->field_198;
+    if (!p->field_1a8) {
+        if (p->view_x < 0)
+            p->view_x = 0;
+        else if (p->view_x > level_4d82e0.fx_w - w * 65536 + 0x10000)
+            p->view_x = level_4d82e0.fx_w - w * 65536 + 0x10000;
+    } else {
+        if (p->field_1ac > level_4d82e0.fx_w - w * 65536)
+            p->field_1ac = level_4d82e0.fx_w - w * 65536;
+        if (p->field_1ac < p->field_1a8 - 0x10000)
+            p->field_1ac += 0x10000;
+        else
+            p->field_1ac = p->field_1a8;
+        if (p->view_x < p->field_1ac)
+            p->view_x = p->field_1ac;
+        else if (p->view_x > level_4d82e0.fx_w - w * 65536 + 0x10000)
+            p->view_x = level_4d82e0.fx_w - w * 65536 + 0x10000;
+    }
+    step = 0x10000;
+    goal = 0;
+    if (p->yspeed > 0x10000) {
+        goal = p->yspeed * 4;
+        if (p->field_19c < 0)
+            step = 0x20000;
+    } else if (p->yspeed < -0x10000) {
+        goal = p->yspeed * 4;
+        if (p->field_19c > 0)
+            step = 0x20000;
+    }
+    if (p->field_19c < goal) {
+        p->field_19c += step;
+        if (p->field_19c > goal)
+            p->field_19c = goal;
+    } else if (p->field_19c > goal) {
+        p->field_19c -= step;
+        if (p->field_19c < goal)
+            p->field_19c = goal;
+    }
+    p->field_19c = 0;
+    p->view_y = ((p->field_07c - h / 2) << 16) + p->field_184 + p->y + p->field_19c;
+    if (p->view_y < 0)
+        p->view_y = 0;
+    else if (p->view_y > level_4d82e0.fx_h - h * 65536 + 0x10000)
+        p->view_y = level_4d82e0.fx_h - h * 65536 + 0x10000;
+    if (!p->field_1a0) {
+        p->view_x = p->field_190 / 2 + p->view_x / 2;
+        p->view_y = p->field_194 / 2 + p->view_y / 2;
+    } else {
+        p->field_1a0--;
+    }
+    p->field_190 = p->view_x;
+    p->field_194 = p->view_y;
+}
 /* 0x418230: draw a textured quad (128 by 128 picture, colour 0 see-through) through the translucency table of its colour
  *
  * differs: 10 rows: as in its twin fn_417cc0 */

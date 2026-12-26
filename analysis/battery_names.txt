@@ -849,7 +849,7 @@
 0x4239a0 fn_4239a0                    # CONFIRMED: is a word a whole option in a string, optionally cutting it out (byte-matched in src/battery.c)
 0x424770 fn_424770                    # CONFIRMED: mouse message: scales the position, queues an event (byte-matched in src/battery.c)
 0x407cc0 fn_407cc0                    # STRONGLY SUPPORTED: counts common pixels of two sprite masks, up to 8; near miss in src/battery.c
-0x401000 fn_401000                    # STRONGLY SUPPORTED: moves the camera of a player; near miss in src/battery.c
+0x401000 fn_401000                    # CONFIRMED: moves the camera of a player; matched in src/battery.c
 0x409f00 player_input_anim            # STRONGLY SUPPORTED: reads the input bits of a player, picks the animation state and frame
 0x40af90 fn_40af90                    # CONFIRMED: movement of the player, matched in src/battery.c
 0x40c9d0 layer_draw_persp             # CONFIRMED: draws a layer as a plane in perspective; matched in src/battery.c
