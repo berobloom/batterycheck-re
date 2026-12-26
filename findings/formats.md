@@ -49,6 +49,11 @@ Loader: 0x4106a0 (near miss, 6 rows). Reader and check: `tools/j2l.py FILE`.
   animated tile 0x226b (word), layer settings 0x20d3: flags (8 dwords), at +0x28 a byte
   per layer that says whether it has a map, at +0x50 the widths and at +0x70 the heights
   in tiles.
+- CONFIRMED (the three files; the names' use in 0x4106a0, 0x40f570 and the log): more texts in the header
+  block: level name 0x13, next level 0x73, music file 0xb3. They chain `binnen` to `rain` to
+  `boss`; the boss level has no next level.
+- CONFIRMED (the three files): the header block ends exactly after 128 animated tiles of 0x89 bytes
+  from 0x3e6d. At 0x0b their number, at 0x07 of each the speed (10 in the ones looked at), at 0x08 the number of tiles.
 - CONFIRMED (same experiment): events are one dword per tile of layer 3, row by row.
 - CONFIRMED (same experiment): a section is four tile words, side by side. A layer's map
   has one section number (word) per four tiles, rows rounded up to whole sections; layers
@@ -119,4 +124,4 @@ Loaders: 0x40faf0 (directory), 0x40fa00 (one entry by name). Reader and check:
 ## Next
 
 - The fields of a frame at 0x04 to 0x0f, the format of a sample, and the rest of the level's
-  header block (help texts, music name, next level).
+  header block.

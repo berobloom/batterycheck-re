@@ -239,7 +239,7 @@
 0x4b11d4 flag_4b11d4                  # SPECULATIVE: set by joystick_init
 0x4b11d8 joystick_found               # LIKELY: set when joyGetPos(0) succeeds
 0x44b874 joystick_enabled             # SPECULATIVE: joystick_present returns 0 without it
-0x49f4f3 level_music                  # STRONGLY SUPPORTED: logged as LoadLevelMusic "%s"
+0x49f4f3 level_music                  # CONFIRMED: logged as LoadLevelMusic "%s" (tools/j2l.py, formats.md)
 0x453bc8 flag_453bc8                  # SPECULATIVE
 0x4c5434 value_4c5434                 # SPECULATIVE
 0x44c638 music_param                  # SPECULATIVE
@@ -830,7 +830,7 @@
 0x46ee60 layer_map_46ee60             # LIKELY: per-layer row pointer tables; layer_rows 0x46ee6c is entry 3 (0x412df0, 0x410be0)
 0x46ef40 layer_grid_46ef40            # LIKELY: visible tile-section grid of the 8 layers (0x412df0)
 0x44c8c4 dd_fmt_44c8c4                # LIKELY: DirectDraw pixel format (0x427b80)
-0x49f453 lvl_name_49f453              # LIKELY: level name (0x41b240)
+0x49f453 lvl_name_49f453              # CONFIRMED: level name (0x41b240) (tools/j2l.py, formats.md)
 0x470f60 event_map_size_470f60        # LIKELY: size of the event map (0x41b240)
 0x4c58e0 trans_lut_4c58e0             # LIKELY: 256x256 translucency table (0x417700)
 0x4b1400 tex_bg_4b1400                # LIKELY: 256x256 textured background buffer (0x410be0)
@@ -887,7 +887,7 @@
 0x4790a0 rgb555_lut_4790a0            # LIKELY: palette index of each RGB555 cell (0x4110b0)
 0x4810a0 pal_cand_4810a0              # LIKELY: palette colours sorted by luminance (0x4110b0)
 0x46ef00 layer_tw_46ef00              # LIKELY: layer widths in tiles (0x414f80)
-0x4a1513 lvl_layers_4a1513            # LIKELY: layer settings in the loaded level header (0x414f80)
+0x4a1513 lvl_layers_4a1513            # CONFIRMED: layer settings in the loaded level header (0x414f80) (tools/j2l.py, formats.md)
 0x4a2aad tile_type_4a2aad             # LIKELY: type of each tile (0x4150c0)
 0x4a8be0 tile_count_4a8be0            # LIKELY: number of tiles (0x4150c0)
 0x453bb0 log_file_453bb0              # CONFIRMED: File * of battery.log (log_printf)
@@ -989,7 +989,7 @@
 0x454950 byte_454950                  # STRONGLY SUPPORTED: 1 after 0x42ded0 ran once (0x427240)
 0x4710a0 layer_masks_4710a0           # LIKELY: 4 row masks per layer word (0x4115a0)
 0x49f440 level_info_49f440            # CONFIRMED: the first unpacked block of a level file (0x4106a0)
-0x49f4b3 next_level_49f4b3            # LIKELY: level name copied to the current one by the cheat hhvolgende (0x40f570)
+0x49f4b3 next_level_49f4b3            # CONFIRMED: level name copied to the current one by the cheat hhvolgende (0x40f570) (tools/j2l.py, formats.md)
 0x4af520 cheat_buf_4af520             # CONFIRMED: typed letters compared with the cheat words (0x40f570)
 0x4af540 cheat_len_4af540             # CONFIRMED: number of letters in cheat_buf (0x40f570)
 0x4c542c fps_on_4c542c                # CONFIRMED: toggled by tab (0x40f570), makes the HUD call fps_draw (0x40beb0)
