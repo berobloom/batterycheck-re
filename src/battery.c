@@ -13520,18 +13520,18 @@ void fn_401000(int n)
 
     if (level_4d82e0.won) {
         if (level_4d82e0.won_ticks < 0x40) {
-            p->view_x += (p->x - (w << 15) - p->view_x) / 4;
-            p->view_y += (p->y - (h << 15) - p->view_y) / 4;
+            p->view_x += (p->x - w * 0x8000 - p->view_x) / 4;
+            p->view_y += (p->y - h * 0x8000 - p->view_y) / 4;
         } else {
-            p->view_x = p->x - (w << 15);
-            p->view_y = p->y - (h << 15);
+            p->view_x = p->x - w * 0x8000;
+            p->view_y = p->y - h * 0x8000;
         }
     } else if (p->field_1c4) {
         if (p->field_1c4 < 0) {
             if (p->field_1c4 <= -100) {
                 p->field_1c4 = -31;
-                p->field_1c8 = (p->x - (w << 15) - p->view_x) / 32;
-                p->field_1cc = (p->y - (h << 15) - p->view_y) / 32;
+                p->field_1c8 = (p->x - w * 65536 / 2 - p->view_x) / 32;
+                p->field_1cc = (p->y - h * 65536 / 2 - p->view_y) / 32;
             } else {
                 p->field_1c4++;
                 p->view_x += p->field_1c8;
@@ -13539,8 +13539,8 @@ void fn_401000(int n)
             }
         } else if (p->field_1c4 == 1) {
             p->field_1c4 = 2;
-            p->field_1c8 = (p->field_1c8 - (w << 15) - p->view_x) / 32;
-            p->field_1cc = (p->field_1cc - (h << 15) - p->view_y) / 32;
+            p->field_1c8 = (p->field_1c8 - w * 65536 / 2 - p->view_x) / 32;
+            p->field_1cc = (p->field_1cc - h * 65536 / 2 - p->view_y) / 32;
         } else if (p->field_1c4 > 1) {
             p->field_1c4++;
             if (p->field_1c4 < 33) {
@@ -13567,7 +13567,7 @@ void fn_401000(int n)
             if (p->field_198 < 0)
                 step = 0x20000;
         } else {
-            step = p->field_045 >= 0 ? 0x20000 : 0x40000;
+            step = p->field_045 < 0 ? 0x40000 : 0x20000;
         }
     } else if (p->xspeed < -0x8000) {
         if (p->field_0d0 < 0) {
@@ -13575,7 +13575,7 @@ void fn_401000(int n)
             if (p->field_198 > 0)
                 step = 0x20000;
         } else {
-            step = p->field_045 <= 0 ? 0x20000 : 0x40000;
+            step = p->field_045 > 0 ? 0x40000 : 0x20000;
         }
     }
     if (p->field_198 == 0) {
