@@ -19,6 +19,7 @@ Every tool prints its usage with no arguments.
 | `winrun.py start --exe PATH` | run another build (the hybrid) as `Hybrid.exe` in the game folder |
 | `vc5/variants.py FUNC 0xADDR FILE.py` | compile many spellings of one function (copies of battery.c that FILE.py puts in `V`) and print each one's differing-row count |
 | `vc5/symshift.py [N...]` | rows of each near miss against the number of symbols before it: which ones depend on it, and the best number for `permute.py 0xADDR+N` |
+| `vc5/aliasclimb.py SECONDS 0xADDR[+N] 'A=>B'...` | hill climb over which references use the local pointer (`o->`) and which are written out (`objects[n].`) |
 | `vc5/permmin.py 0xADDR[+N] [--apply]` | takes out of a permuter result what its score does not need |
 | `vc5/nearrefs.py [NAME...]` | addresses and strings a near miss uses that the game's function does not (the row diff masks them) |
 | `vc5/placesweep.py FUNC 0xADDR [LAST]` | the function's row count when moved after each of the last LAST functions in battery.c (its code follows what comes before it, GOTCHAS) |

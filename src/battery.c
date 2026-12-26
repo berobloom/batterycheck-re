@@ -473,17 +473,14 @@ unsigned int event_difficulty(unsigned int x, unsigned int y)
     return 0;
 }
 
+extern int anim_base_4a7750;            /* 0x4a7750 */
+
 /* 0x408950: parameter field at bit 12 + pos, bits wide; bits < 0 reads it
- * signed.
- * differs: 9 rows, registers only - the game keeps m in esi and m >> 1 in
- * edx (ours the other way round) and negates bits in place. Declaration
- * order, types, h = m >> 1 / h >>= 1 / m / 2 and six other spellings tried
- * (.work/src/field2, field3); none closer. */
+ * signed. */
 int event_param(unsigned int x, unsigned int y, int pos, int bits)
 {
     unsigned int v;
     unsigned int m;
-    unsigned int h;
 
     pos += 12;
     if (x < level_4d82e0.map_w && y < level_4d82e0.map_h) {
@@ -491,10 +488,10 @@ int event_param(unsigned int x, unsigned int y, int pos, int bits)
         if (bits < 0) {
             bits = -bits;
             m = 1 << bits;
-            h = m >> 1;
             v = (v >> pos) & (m - 1);
-            if ((v & h) == h)
-                return v - m;
+            m >>= 1;
+            if ((v & m) == m)
+                return v - (1 << bits);
             return v;
         }
         return (v >> pos) & ((1 << bits) - 1);
@@ -3193,7 +3190,6 @@ void obj_403580(int n)
     }
 }
 
-extern int anim_base_4a7750;            /* 0x4a7750 */
 
 /* 0x404250 (event 52): event 51's creature (obj_401f50) with its own anim
  * base 0x4a7750 and a second walk: in state 5 it walks (vx 0x100000, a step
@@ -9277,9 +9273,7 @@ extern char err_name_4539d8[];          /* 0x4539d8: the name of the exception *
 extern char lock_off_4521f4;            /* 0x4521f4: set when a second copy may run */
 extern char log_name_452d70[];          /* 0x452d70 */
 
-/* 0x4150c0: build one 32-bit strip of all tiles of type 4 and up and hand it to 0x41c040
- *
- * differs: 5 rows: the game reads the byte at c + 2 with xor, mov cl; ours reads four bytes, needing 4 more of stack */
+/* 0x4150c0: build one 32-bit strip of all tiles of type 4 and up and hand it to 0x41c040 */
 void fn_4150c0(void)
 {
     unsigned int i;
@@ -9310,8 +9304,7 @@ void fn_4150c0(void)
         }
     }
     for (i = 0; i < (unsigned int)k * 1024; i++) {
-        unsigned int c = buf[i];
-        buf[i] = ((unsigned char *)&c)[2] + (c & 0xff00) + ((c & 0xff) << 16);
+        buf[i] = ((buf[i] & 0xff) << 16) + (buf[i] & 0xff00) + ((buf[i] >> 16) & 0xff);
     }
     fn_41c040((int)buf, k * 32);
 }
@@ -10915,7 +10908,7 @@ extern void fn_417cc0(Quad *);          /* 0x417cc0 */
 
 /* 0x4187f0: draw queued sprite n turned by field_0b / 256 of a circle and scaled by field_0a / 64
  *
- * differs: 82 rows, 26 of them structural: order of the end products, one stack slot less */
+ * differs: 63 rows: registers and stack slots of the eight products */
 void fn_4187f0(int n)
 {
     DrawEnt *e = &draw_ents_4b0120[n];
@@ -10946,11 +10939,11 @@ void fn_4187f0(int n)
     cy0 = ic * y0;
     sy1 = is * (y0 + h);
     cy1 = ic * (y0 + h);
-    w <<= 16;
     h <<= 16;
+    w <<= 16;
+    sx0 = ey - sx0;
     sy0 += ex;
     q.v[0].x = sy0 + cx0;
-    sx0 = ey - sx0;
     q.v[0].y = sx0 + cy0;
     q.v[0].u = 0;
     q.v[0].v = 0;
@@ -12078,9 +12071,7 @@ static __inline void surf_link_in(SurfaceWrap *s)
     list_4548f8 = (ListNode *)s;
 }
 
-/* 0x429c40: set up video mode m on GDI: one DIB section that holds all buffers, and a surface for each
- *
- * differs: 6 rows: one load in the index loop stands elsewhere, and an add in the surfaces loop is scheduled later */
+/* 0x429c40: set up video mode m on GDI: one DIB section that holds all buffers, and a surface for each */
 void fn_429c40(VideoMode38 *m)
 {
     int i;
@@ -12140,16 +12131,15 @@ void fn_429c40(VideoMode38 *m)
     memset(bits, 0, size * m->flag_1f);
     SelectObject(gdi_dc_45494c, gdi_bmp_454944);
     for (i = 0; i < m->flag_1f; i++) {
-        SurfaceWrap **s = (SurfaceWrap **)&surfaces_454910[i];
-        *s = mem_alloc_zero(sizeof(SurfaceWrap));
-        fnptr_44b860(*s, m, 0x1c);
-        (*s)->mem_type = 3;
-        (*s)->pixels = 0;
-        (*s)->pitch = 0;
-        (*s)->kind = 4;
-        (*s)->ddsurf = bits + i * size;
-        (*s)->sw_pitch = pitch;
-        surf_link_in(*s);
+        surfaces_454910[i] = mem_alloc_zero(sizeof(SurfaceWrap));
+        fnptr_44b860((SurfaceWrap *)surfaces_454910[i], m, 0x1c);
+        ((SurfaceWrap *)surfaces_454910[i])->mem_type = 3;
+        ((SurfaceWrap *)surfaces_454910[i])->pixels = 0;
+        ((SurfaceWrap *)surfaces_454910[i])->pitch = 0;
+        ((SurfaceWrap *)surfaces_454910[i])->kind = 4;
+        ((SurfaceWrap *)surfaces_454910[i])->ddsurf = bits + i * size;
+        ((SurfaceWrap *)surfaces_454910[i])->sw_pitch = pitch;
+        surf_link_in((SurfaceWrap *)surfaces_454910[i]);
     }
     surface_454900 = mem_alloc_zero(sizeof(SurfaceWrap));
     fnptr_44b860(surface_454900, m, 0x1c);
@@ -13096,7 +13086,7 @@ unsigned char fn_427240(VideoMode *m)
         vb = NEXT_##B(pb);                                                    \
         x = right;                                                            \
         do {                                                                  \
-            unsigned int hit = vb & mb;                                       \
+            hit = vb & mb;                                                    \
             if ((va & ma) && hit) {                                           \
                 if (++hits > 7)                                               \
                     goto done;                                                \
@@ -13109,90 +13099,11 @@ unsigned char fn_427240(VideoMode *m)
         ib += bw;                                                             \
     }
 
-/* 0x407cc0: do the player's and the object's pictures overlap? The number of common pixels, up to 8
- *
- * differs: 56 rows: the second offset, stack slots */
-int fn_407cc0(Player *p, Object *o)
-{
-    Frame *fa, *fb;
-    unsigned int hits = 0;
-    int adir, bdir, ax, ay, bx, by, abottom, bbottom, top, bottom, y, x;
-    unsigned int aw, ah, bw, bh, aleft, aright, bleft, bright, left, right;
-    unsigned int ia, ib, ma, mb, va, vb;
-    unsigned int *pa, *pb;
+extern unsigned char cpu_model_44f2de;  /* 0x44f2de */
+extern char log_on_449ae0;              /* 0x449ae0 */
+extern char network_on_44b86c;          /* 0x44b86c */
+extern char err_trap_44b87c;            /* 0x44b87c */
 
-    if ((unsigned int)p->frame <= 0 || (unsigned int)p->frame >= 5000)
-        return 0;
-    if ((unsigned int)o->frame <= 0 || (unsigned int)o->frame >= 5000)
-        return 0;
-    fa = &frames_481f80[p->frame];
-    fb = &frames_481f80[o->frame];
-    ax = p->x / 65536;
-    aw = fa->width;
-    adir = p->field_045;
-    ay = p->y / 65536 + fa->field_0a;
-    ah = fa->height;
-    bx = o->x / 65536;
-    bw = fb->width;
-    bdir = o->direction;
-    by = o->y / 65536 + fb->field_0a;
-    bh = fb->height;
-    if (adir < 0) {
-        ax -= fa->pad_08;
-        aleft = ax - aw;
-    } else {
-        adir = 1;
-        ax += fa->pad_08;
-        aleft = ax;
-    }
-    if (bdir < 0) {
-        bx -= fb->pad_08;
-        bleft = bx - bw;
-    } else {
-        bdir = 1;
-        bx += fb->pad_08;
-        bleft = bx;
-    }
-    aright = aleft + aw;
-    if (aright <= bleft)
-        return 0;
-    bright = bleft + bw;
-    if (aleft >= bright)
-        return 0;
-    abottom = ay + ah;
-    if (abottom <= by)
-        return 0;
-    bbottom = by + bh;
-    if (ay >= bbottom)
-        return 0;
-    left = aleft > bleft ? aleft : bleft;
-    right = aright < bright ? aright : bright;
-    top = ay > by ? ay : by;
-    bottom = abottom < bbottom ? abottom : bbottom;
-    if (adir < 0)
-        ia = (top - ay) * aw - left + ax;
-    else
-        ia = (top - ay) * aw - ax + left;
-    if (bdir < 0)
-        ib = (top - by) * bw - left + bx;
-    else
-        ib = (top - by) * bw - bx + left;
-    if (adir > 0 && bdir > 0) {
-        right -= left;
-        COLLIDE_ROWS(UP, UP);
-    } else if (adir > 0 && bdir < 0) {
-        right -= left;
-        COLLIDE_ROWS(UP, DOWN);
-    } else if (adir < 0 && bdir > 0) {
-        right -= left;
-        COLLIDE_ROWS(DOWN, UP);
-    } else if (adir < 0 && bdir < 0) {
-        right -= left;
-        COLLIDE_ROWS(DOWN, DOWN);
-    }
-done:
-    return hits;
-}
 
 /* 0x416ce0: what does this projectile hit? An object's index, -1 for the player (who loses energy), or 0 */
 int fn_416ce0(Slot *s)
@@ -13262,7 +13173,13 @@ extern unsigned char cpu_family_44f2da; /* 0x44f2da */
 extern unsigned char cpu_fpu_44f2db;    /* 0x44f2db: 0 none, 2 287, 3 387 */
 extern char cpu_has_id_44f2dc;          /* 0x44f2dc */
 extern unsigned char cpu_step_44f2dd;   /* 0x44f2dd */
-extern unsigned char cpu_model_44f2de;  /* 0x44f2de */
+
+extern char exe_path_453548[];          /* 0x453548 */
+extern char is_nt_453b78;               /* 0x453b78 */
+extern int saved_field_4db294;          /* 0x4db294 */
+extern int saved_field_4db298;          /* 0x4db298 */
+extern int saved_field_4db29c;          /* 0x4db29c */
+extern int saved_field_4db2a0;          /* 0x4db2a0 */
 
 /* 0x41ad70: tint the box of water object n at (x, y), the part above y or (below set) the part under it
  *
@@ -13371,6 +13288,7 @@ void fn_41ad70(int x, int y, int n, int below)
     dword_4db264 = base;
     screen_height = height;
 }
+
 
 extern void fn_41b680(void *, void *);  /* 0x41b680: unpack a picture */
 
@@ -13483,6 +13401,91 @@ void fn_416850(int n, int kind)
 
 void fn_401000(int n);
 
+/* 0x407cc0: do the player's and the object's pictures overlap? The number of common pixels, up to 8
+ *
+ * Placed here: its sums come out subtraction first, as in the game, only with 116 to 176 more
+ * symbols before it than it had next to its macros (MATCHING.md on symbol numbers). */
+int fn_407cc0(Player *p, Object *o)
+{
+    Frame *fa, *fb;
+    unsigned int hits = 0;
+    int adir, bdir, ax, ay, bx, by, abottom, bbottom, top, bottom, y, x;
+    unsigned int aw, ah, bw, bh, aleft, aright, bleft, bright, left, right;
+    unsigned int ia, ib, ma, mb, va, vb, hit;
+    unsigned int *pa, *pb;
+
+    if ((unsigned int)p->frame <= 0 || (unsigned int)p->frame >= 5000)
+        return 0;
+    if ((unsigned int)o->frame <= 0 || (unsigned int)o->frame >= 5000)
+        return 0;
+    fa = &frames_481f80[p->frame];
+    fb = &frames_481f80[o->frame];
+    ax = p->x / 65536;
+    aw = fa->width;
+    adir = p->field_045;
+    ay = p->y / 65536 + fa->field_0a;
+    ah = fa->height;
+    bx = o->x / 65536;
+    bw = fb->width;
+    bdir = o->direction;
+    by = o->y / 65536 + fb->field_0a;
+    bh = fb->height;
+    if (adir < 0) {
+        ax -= fa->pad_08;
+        aleft = ax - aw;
+    } else {
+        adir = 1;
+        ax += fa->pad_08;
+        aleft = ax;
+    }
+    if (bdir < 0) {
+        bx -= fb->pad_08;
+        bleft = bx - bw;
+    } else {
+        bdir = 1;
+        bx += fb->pad_08;
+        bleft = bx;
+    }
+    aright = aleft + aw;
+    if (aright <= bleft)
+        return 0;
+    bright = bleft + bw;
+    if (aleft >= bright)
+        return 0;
+    abottom = ay + ah;
+    if (abottom <= by)
+        return 0;
+    bbottom = by + bh;
+    if (ay >= bbottom)
+        return 0;
+    left = aleft > bleft ? aleft : bleft;
+    right = aright < bright ? aright : bright;
+    top = ay > by ? ay : by;
+    bottom = abottom < bbottom ? abottom : bbottom;
+    if (adir < 0)
+        ia = (top - ay) * aw - left + ax;
+    else
+        ia = (top - ay) * aw - ax + left;
+    if (bdir < 0)
+        ib = (top - by) * bw - left + bx;
+    else
+        ib = (top - by) * bw - bx + left;
+    if (adir > 0 && bdir > 0) {
+        right -= left;
+        COLLIDE_ROWS(UP, UP);
+    } else if (adir > 0 && bdir < 0) {
+        right -= left;
+        COLLIDE_ROWS(UP, DOWN);
+    } else if (adir < 0 && bdir > 0) {
+        right -= left;
+        COLLIDE_ROWS(DOWN, UP);
+    } else if (adir < 0 && bdir < 0) {
+        right -= left;
+        COLLIDE_ROWS(DOWN, DOWN);
+    }
+done:
+    return hits;
+}
 /* 0x40c4f0: the main menu; in_game leaves out one line. Sets dword_4daba8 to what was chosen */
 void fn_40c4f0(int in_game)
 {
@@ -16245,9 +16248,7 @@ BOOL CALLBACK dlg_viewer_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     return 0;
 }
 
-/* 0x415cb0: draw one 16x16 quarter of a tile (part: 1 right, 2 lower), clipped to the view
- *
- * differs: 6 rows: which registers hold the count and the two row starts in the last loop */
+/* 0x415cb0: draw one 16x16 quarter of a tile (part: 1 right, 2 lower), clipped to the view */
 void __fastcall tile_draw_quarter(int x, int y, int tile, int part)
 {
     SurfaceWrap *screen = 0;
@@ -16359,18 +16360,14 @@ void __fastcall tile_draw_quarter(int x, int y, int tile, int part)
                     }
                 }
             } else {
-                int i, y;
-
-                for (y = h; y > 0; y--) {
-                    unsigned char *sn = s + 32;
+                while (h-- > 0) {
                     unsigned char *dn = d + dword_4db260;
+                    unsigned char *sn = s + 32;
+                    int i;
 
-                    for (i = 0; i < w; i++) {
+                    for (i = 0; i < w; i++, s++, d++)
                         if (*s)
                             *d = *s;
-                        s++;
-                        d++;
-                    }
                     d = dn;
                     s = sn;
                 }
@@ -16943,15 +16940,6 @@ int __stdcall dlg_crash_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 
 extern const char *log_default_449af0;  /* 0x449af0 */
 extern LARGE_INTEGER timer_hz_453650;   /* 0x453650 */
-extern char log_on_449ae0;              /* 0x449ae0 */
-extern char network_on_44b86c;          /* 0x44b86c */
-extern char err_trap_44b87c;            /* 0x44b87c */
-extern char exe_path_453548[];          /* 0x453548 */
-extern char is_nt_453b78;               /* 0x453b78 */
-extern int saved_field_4db294;          /* 0x4db294 */
-extern int saved_field_4db298;          /* 0x4db298 */
-extern int saved_field_4db29c;          /* 0x4db29c */
-extern int saved_field_4db2a0;          /* 0x4db2a0 */
 extern int saved_field_4db2a4;          /* 0x4db2a4 */
 void fn_42dcc0(void);                   /* 0x42dcc0 */
 void fn_42d0e0(void);                   /* 0x42d0e0 */
