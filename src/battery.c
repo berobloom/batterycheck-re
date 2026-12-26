@@ -121,9 +121,10 @@ typedef struct Player {                 /* 0x1e0 bytes */
     int field_1cc;                      /* 0x1cc */
     unsigned char field_1d0;            /* 0x1d0: low nibble picks sound 0x2b or 0x49 (obj_4029f0) */
     unsigned char field_1d1;            /* 0x1d1: bit 1 tested by obj_403090 */
-    char pad_1d2[0x1d8 - 0x1d2];
+    char pad_1d2[0x1d4 - 0x1d2];
+    int cheats_used;                    /* 0x1d4 */
     int field_1d8;                      /* 0x1d8: levels finished (fn_40af90) */
-    char pad_1dc[0x1e0 - 0x1dc];
+    int field_1dc;                      /* 0x1dc */
 } Player;
 
 #include "battery.h"
@@ -10797,7 +10798,6 @@ extern void *ddclip_45493c;             /* 0x45493c */
 extern int pause_held_45227c;           /* 0x45227c */
 extern int cheat_len_4af540;            /* 0x4af540 */
 extern char cheat_buf_4af520[32];       /* 0x4af520 */
-extern int cheats_used_4c57b4;          /* 0x4c57b4 */
 
 /* 0x40edf0: set video mode m, with two buffers or, if the card has the memory, three; no change when it is set already */
 char video_try_mode(VideoMode *vm)
@@ -11471,7 +11471,6 @@ typedef struct AnimSetHdr {             /* 0x2c bytes, in the animation library 
 extern int sound_num_4a87c0;            /* 0x4a87c0 */
 extern int sound_bytes_4a87c4;          /* 0x4a87c4 */
 
-extern int flag_4c57bc;                 /* 0x4c57bc */
 extern int flag_4d7ec0;                 /* 0x4d7ec0 */
 extern char next_level_49f4b3[];        /* 0x49f4b3 */
 extern char level_magic_44ac7c[8];      /* 0x44ac7c */
@@ -12787,7 +12786,7 @@ void fn_40f570(int n)
     for (i = 0; i < 12; i++) {
         if (_stricmp(cheat_buf_4af520, cheat_words_44a9b8[i]) != 0)
             continue;
-        cheats_used_4c57b4++;
+        players[0].cheats_used++;
         if (i == 0) {
             players[0].field_070 = !players[0].field_070;
         } else if (i == 1) {
@@ -12830,7 +12829,7 @@ void fn_40f570(int n)
             for (k = 0; k < 256; k++)
                 triggers_4d7dc0[k]++;
         } else if (i == 10) {
-            flag_4c57bc = !flag_4c57bc;
+            players[0].field_1dc = !players[0].field_1dc;
         } else if (i == 11) {
             players[0].field_118++;
         }
