@@ -13482,7 +13482,7 @@ void fn_416850(int n, int kind)
 
 /* 0x401000: move player n's camera: over the level at the start and the end, behind the player otherwise
  *
- * differs: 117 rows: the view width is in esi and the goal in edi in the game, the other way round here */
+ * differs: 21 rows: half a view is shl 15 in the four / 32 lines (plain * 0x8000 gives that, but reorders the sum) */
 void fn_401000(int n)
 {
     int step = 0x10000;
@@ -13499,6 +13499,15 @@ void fn_401000(int n)
             p->view_x = p->x - w * 0x8000;
             p->view_y = p->y - h * 0x8000;
         }
+        if (p->view_x < 0)
+            p->view_x = 0;
+        else if (p->view_x > level_4d82e0.fx_w - w * 65536)
+            p->view_x = level_4d82e0.fx_w - w * 65536;
+        if (p->view_y < 0)
+            p->view_y = 0;
+        else if (p->view_y > level_4d82e0.fx_h - h * 65536)
+            p->view_y = level_4d82e0.fx_h - h * 65536;
+        return;
     } else if (p->field_1c4) {
         if (p->field_1c4 < 0) {
             if (p->field_1c4 <= -100) {
@@ -13521,19 +13530,16 @@ void fn_401000(int n)
                 p->view_y += p->field_1cc;
             }
         }
-    } else {
-        goto play;
+        if (p->view_x < 0)
+            p->view_x = 0;
+        else if (p->view_x > level_4d82e0.fx_w - w * 65536)
+            p->view_x = level_4d82e0.fx_w - w * 65536;
+        if (p->view_y < 0)
+            p->view_y = 0;
+        else if (p->view_y > level_4d82e0.fx_h - h * 65536)
+            p->view_y = level_4d82e0.fx_h - h * 65536;
+        return;
     }
-    if (p->view_x < 0)
-        p->view_x = 0;
-    else if (p->view_x > level_4d82e0.fx_w - w * 65536)
-        p->view_x = level_4d82e0.fx_w - w * 65536;
-    if (p->view_y < 0)
-        p->view_y = 0;
-    else if (p->view_y > level_4d82e0.fx_h - h * 65536)
-        p->view_y = level_4d82e0.fx_h - h * 65536;
-    return;
-    play:
     if (p->xspeed > 0x8000) {
         if (p->field_0d0 > 0) {
             goal = p->xspeed * 8;
