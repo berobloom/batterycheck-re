@@ -288,6 +288,7 @@ char music_start(void);                                 /* 0x425490 */
 void music_4252b0(int a);                               /* 0x4252b0 */
 char video_try_mode(VideoMode *m);                      /* 0x40edf0 */
 void fn_40e9f0(void);                                   /* 0x40e9f0 */
+void fn_412cd0(void);                                   /* 0x412cd0: hand-written; here for its symbol number, see obj_405db0 */
 
 /* ---- globals (addresses in Battery.exe; names: analysis/battery_names.txt) */
 
@@ -2103,25 +2104,22 @@ void obj_405db0(int n);
  * light), raises player byte 0x3c to phase * 3 / 200 (up to 5), and is a
  * 50 x 120 px platform at (x - 22, y - 20).
  * Placed here, after obj_404fd0, not at the end of the file: its code
- * depends on what comes before it (GOTCHAS, position in the file). At the
- * end it needed 6 more new declarations (105 rows without, 9 with); here
- * the call order and field_6c's sum come out as the game's. fn_402940 is
- * declared inside it so that the functions after it keep their count.
- * differs: 105 rows now (5 before commit c37b596 moved it, see QUESTIONS 8), counter + field_5c goes through ebp (the game: eax).
- * Not moved by both operand orders, long/unsigned casts, += and &= as
- * statements (23), or 20 other positions in the file. */
+ * depends on the symbols before it, with a period of 8 (one more gave 3 rows
+ * instead of 94, see fn_412cd0's declaration). fn_402940 is declared inside
+ * it so that the functions after it keep their count. */
 void obj_405db0(int n)
 {
+    long ty;
     void fn_402940(int n);
-    Object *o;
-    int tx;
-    int ty;
     int k;
+    int tx;
+    Object *o = &objects[n];
+    Player *q1;
 
     o = &objects[n];
     if (o->state == 0) {
-        tx = o->x / (32*65536);
-        ty = o->y / (32*65536);
+        tx = o->x / (32 * 65536);
+        ty = o->y / (32 * 65536);
         o->field_50 = event_param(tx, ty, 0, 6) + event_difficulty(tx, ty);
         o->xspeed = event_param(tx, ty, 6, 1) << 9;
         o->yspeed = event_param(tx, ty, 8, 1) << 9;
@@ -2132,9 +2130,9 @@ void obj_405db0(int n)
         o->counter = o->xspeed;
         o->state = 0x1c;
         if (o->counter > 0x1ff)
-            o->y = o->y0 + (1024 - o->counter) * 15000 - 120*65536;
+            o->y = o->y0 + (1024 - o->counter) * 15000 - 120 * 65536;
         else
-            o->y = o->y0 + o->counter * 15000 - 120*65536;
+            o->y = o->y0 + o->counter * 15000 - 120 * 65536;
         o->field_70 = triggers_4d7dc0[o->field_50];
     }
     o->frame = anims[o->anim].frames[2];
@@ -2150,8 +2148,8 @@ void obj_405db0(int n)
         else
             o->counter = (o->field_5c + o->counter) & 0x3ff;
         if (o->counter < o->field_5c && players[0].standing_on == n) {
-            players[0].yspeed = -8*65536;
-            players[0].y -= 4*65536;
+            players[0].yspeed = -8 * 65536;
+            players[0].y -= 4 * 65536;
             if (players[0].field_10c == 0 && players[0].field_150 == 0)
                 if (players[0].xdir)
                     fn_409880(&players[0], 0x2b, 0);
@@ -2159,26 +2157,26 @@ void obj_405db0(int n)
                     fn_409880(&players[0], 0x49, 0);
         }
         if (o->counter > 0x1ff) {
-            o->vy = -4*65536;
-            o->y = o->y0 + (1024 - o->counter) * 15000 - 120*65536;
+            o->vy = -4 * 65536;
+            o->y = o->y0 + (1024 - o->counter) * 15000 - 120 * 65536;
         } else {
-            o->y = o->y0 + o->counter * 15000 - 120*65536;
+            o->y = o->y0 + o->counter * 15000 - 120 * 65536;
             if (o->counter > 0x1e0 && o->field_64 == 0)
                 o->field_64 = -1;
             if (o->counter > 200) {
-                o->vy = 4*65536;
+                o->vy = 4 * 65536;
                 fn_402940(n);
             } else
                 o->vy = 0;
         }
     } else
         o->vy = 0;
-    if (players[0].field_150 == n && players[0].standing_on != n && o->counter < 400
-            && players[0].field_03c < 6)
-        players[0].field_03c = o->counter * 3 / 200;
+    q1 = &players[0];
+    if (q1->field_150 == n && q1->standing_on != n && 400 > o->counter && q1->field_03c < 6)
+        q1->field_03c = 3 * o->counter / 200;
     if (o->field_64 < 0) {
         o->field_64--;
-        k = o->field_64 / 4 + 2;
+        k = 2 + o->field_64 / 4;
         if (k <= 0)
             k = -2 - o->field_64 / 4;
         if (k > 2) {
@@ -2202,8 +2200,10 @@ void obj_405db0(int n)
     sprite_draw(o->x0, o->y0, 3, 0, 9, 0, anims[o->anim].frames[6]);
     if ((unsigned)(game_ticks & 0x1f) < 0xf)
         sprite_draw(o->x0, o->y0, 3, 0, 9, 0, anims[o->anim].frames[7]);
-    fn_40b800(n, o->x - 22*65536, o->y - 20*65536, 50, 120, 1);
+    fn_40b800(n, o->x - 22 * 65536, o->y - 20 * 65536, 50, 120, 1);
 }
+
+void fn_41b680(void *, void *);                          /* 0x41b680: hand-written; keeps the symbol numbers of what follows */
 
 /* declared here, not at the top: see GOTCHAS (declaration count) */
 extern unsigned short **layer_rows;      /* 0x46ee6c: per row, words of 4 tiles */
@@ -2229,21 +2229,23 @@ void obj_405890(int n)
     int tx;
     int i;
     int y;
+    int t1;
 
     o = &objects[n];
     if (o->state == 0) {
         rain_rate = event_param(o->x / 0x200000, o->y / 0x200000, 0, 5) << 4;
         o->state = 8;
     }
-    x = players[0].view_x + (rnd() & 0x7fff) * (screen_width + 256) * 2 - 128*65536;
+    x = players[0].view_x + (rnd() & 0x7fff) * (screen_width + 256) * 2 - 128 * 65536;
     tx = x / 0x200000;
-    for (i = 0; layer_words[(tx & 3) + layer_rows[i][tx >> 2] * 4] == 0; ) {
+    for (i = 0; layer_words[(tx & 3) + layer_rows[i][tx >> 2] * 4] == 0;) {
         i++;
         if (i >= level_4d82e0.map_h)
             break;
     }
-    y = players[0].view_y - 32*65536;
-    if ((i << 21) > y)
+    t1 = players[0].view_y;
+    y = t1 - 32 * 65536;
+    if (i << 21 > y)
         particle_spawn(x, (rnd() & 0x7fd7) * 64 + y);
 }
 

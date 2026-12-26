@@ -22,12 +22,13 @@ import permute as p  # noqa: E402
 
 def search(src, addr, tag):
     """(start, body start, body end, a Search that can build) for the function at addr"""
+    addr, _, n = addr.partition("+")
     i, j = p.span(src, addr)
     f = src[i:j]
     k = f.index("\n{\n") + 3
     s = p.Search.__new__(p.Search)
-    s.a, s.pre, s.head = addr, src[:i], f[:k]
-    s.d = p.R / ".work/permute" / addr / tag
+    s.a, s.pre, s.head = addr, p.shift(src[:i], int(n or 0)), f[:k]
+    s.d = p.R / ".work/permute" / (addr + ("+" + n if n else "")) / tag
     s.d.mkdir(parents=True, exist_ok=True)
     shutil.copy(p.R / "src/battery.h", s.d)
     s.exe = p.objmatch.Exe(p.R / "original/game/Battery.exe")
@@ -51,7 +52,7 @@ def main():
     def lines(t):
         return "".join(cparse.st(q) for q in cparse.P(t, names).stmts()).splitlines(True)
     base, cur = lines(src[k:e]), lines(g)
-    r = s.build(["".join(base), "".join(cur)])
+    r = [s.place("".join(base)), s.place("".join(cur))]
     print("source", r[0], "result", r[1])
     score = r[1]
     if score is None:
@@ -66,8 +67,12 @@ def main():
         ok = [(q[1], x) for q, x in zip(s.build(["".join(x) for x in c]), c) if q and q[1] <= score[1] and q[0] <= score[0]] if c else []
         if not ok:
             break
-        cur = min(ok, key=lambda q: q[0])[1]
-    final = s.build(["".join(cur)])[0]
+        ok = [x for _, x in sorted(ok, key=lambda q: q[0])]
+        nxt = next((x for x in ok if (s.place("".join(x)) or (99, 99)) <= score), None)
+        if nxt is None:
+            break
+        cur = nxt
+    final = s.place("".join(cur))
     print("reduced", final)
     print("".join(difflib.unified_diff(base, cur, n=1)))
     if a.apply and final and final <= score:
