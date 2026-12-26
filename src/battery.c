@@ -14188,10 +14188,11 @@ extern int fn_416ce0(Slot *s);
 
 /* 0x416fa0: move all particle slots one tick; what each kind does is in the branches
  *
- * differs: 126 rows: the game adds y and vy with a lea in kind 2; from there on other registers in the random generator */
+ * differs: 103 rows: the game adds y and vy with a lea in kind 2; from there on other registers in the random generator */
 void fn_416fa0(void)
 {
     int i, hit;
+    unsigned int t;
     Slot *s;
 
     for (i = 0; i < 512; i++) {
@@ -14312,7 +14313,8 @@ void fn_416fa0(void)
                     s->vy += (rnd() & 0x3ff) + 0x1000;
                 else
                     s->vy += (rnd() & 0x3ff) - 0x1ff;
-                s->field_17 = ((unsigned int)game_ticks >> 2) & 1;
+                t = (unsigned int)game_ticks >> 2;
+                s->field_17 = t & 1;
                 if (fn_407990(s->x, s->y)) {
                     sound_play(s->x, s->y, 0x2b, 10, 0);
                     s->field_18 = 1;
