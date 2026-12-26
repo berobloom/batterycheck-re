@@ -9393,19 +9393,19 @@ extern PalCand pal_cand_4810a0[];       /* 0x4810a0 */
 extern int square_44b3f4[];             /* 0x44b3f4: squares, index -255..255 */
 extern unsigned char rgb555_lut_4790a0[]; /* 0x4790a0 */
 
-/* 0x4110b0: find the palette colour nearest to (r, g, b) among those of like luminance, store it in the RGB555 table
+/* 0x4110b0: find the palette colour nearest to (r, g, b) among those of like luminance, store it in the RGB555 table and return it
  *
- * differs: registers: which parameters live in esi and ebp */
-void fn_4110b0(int r, int g, int b)
+ * differs: 26 rows: b is in ebp and g on the stack in the game */
+int fn_4110b0(int r, int g, int b)
 {
     int best = 0x70000000;
-    int lum = (lut_r_452400[r] + lut_b_452300[b] + lut_g_452500[g]) >> 2;
+    int lum = (lut_b_452300[b] + lut_g_452500[g] + lut_r_452400[r]) >> 2;
     PalCand *p = &pal_cand_4810a0[lum_first_4522c0[lum]];
     int n = lum_count_452600[lum];
     int c = g;
 
     do {
-        int d = square_44b3f4[r - p->r] + square_44b3f4[g - p->g] + square_44b3f4[b - p->b];
+        int d = square_44b3f4[b - p->b] + square_44b3f4[g - p->g] + square_44b3f4[r - p->r];
         if (d < best) {
             best = d;
             c = p->index;
@@ -9415,6 +9415,7 @@ void fn_4110b0(int r, int g, int b)
         p++;
     } while (--n);
     rgb555_lut_4790a0[((((r & 0xf8) << 5) | (g & 0xf8)) << 2) | ((b >> 3) & 0x1f)] = c;
+    return c;
 }
 
 /* 0x41fcd0: milliseconds since the game's timer base, by the performance counter or timeGetTime */
@@ -11574,73 +11575,20 @@ int fn_40fc80(int n, int idx, unsigned char skip)
     return 0;
 }
 
-#define PAL_FIND(r, g, b) rgb555_lut_4790a0[((((r) & 0xf8) << 5 | ((g) & 0xf8)) << 2) | (((b) >> 3) & 0x1f)]
-
-/* 0x411180: make the colour tables: shadow, 32 shades, mixes with each colour, and eight steps to white
- *
- * differs: 66 rows, registers in the two colour lookups */
-void fn_411180(void)
+/* the palette colour nearest to (r, g, b): from the RGB555 table, or searched for when that has none yet */
+static __inline int pal_near(int r, int g, int b)
 {
-    int i, j, k, c, r, g, b, v;
-    unsigned char *q;
+    int c = rgb555_lut_4790a0[((((r & 0xf8) << 5) | (g & 0xf8)) << 2) | ((b >> 3) & 0x1f)];
 
-    fn_41fcd0();
-    fn_410e60();
-    fn_420420();
-    ((void (*)(void))nothing_401560)();
-    for (i = 0; i < 256; i++) {
-        trans_lut_4c58e0[i][0] = i;
-        trans_lut_4c58e0[0][i] = i;
-        trans_lut_4c58e0[1][i] = i;
-    }
-    memset(&trans_lut_4c58e0[15][1], 15, 255);
-    for (k = 0; k < 32; k++) {
-        for (i = 0; i < 256; i++) {
-            c = i & 0x7f;
-            if (c >= 48 && c < 80) {
-                v = ((80 - c) * (32 - k) >> 5) + c;
-                if (v < 49)
-                    v = 49;
-                else if (v > 78)
-                    v = 78;
-            } else {
-                v = i;
-            }
-            shade_4d5900[k][i] = v;
-        }
-    }
-    fn_420420();
-    for (i = 16; i < 240; i++) {
-        int r0 = pal_4d7900[i][0] * 2;
-        int g0 = pal_4d7900[i][1] * 2;
-        int b0 = pal_4d7900[i][2] * 2;
-        for (j = 0; j < 256; j++) {
-            r = (pal_4d7900[j][0] + r0) / 3;
-            g = (pal_4d7900[j][1] + g0) / 3;
-            b = (pal_4d7900[j][2] + b0) / 3;
-            c = PAL_FIND(r, g, b);
-            if (c == 1)
-                c = ((int (*)(int, int, int))fn_4110b0)(r, g, b);
-            trans_lut_4c58e0[i][j] = c;
-        }
-    }
-    fn_420420();
-    q = trans_lut_4c58e0[240];
-    for (k = 0x1e00; q < trans_lut_4c58e0[248]; k += 32) {
-        int w = k - 0x1d00;
-        for (j = 0; j < 256; j++) {
-            r = (pal_4d7900[j][0] * 7 + w) / 8;
-            g = (pal_4d7900[j][1] * 7 + w) / 8;
-            b = (pal_4d7900[j][2] * 7 + w) / 8;
-            b = b < 255 ? b : 255;
-            g = g < 255 ? g : 255;
-            r = r < 255 ? r : 255;
-            c = PAL_FIND(r, g, b);
-            *q++ = c != 1 ? c : ((int (*)(int, int, int))fn_4110b0)(r, g, b);
-        }
-    }
-    fn_420420();
+    if (c != 1)
+        return c;
+    return fn_4110b0(r, g, b);
 }
+
+extern char cpu_vendor_44f2e0[];        /* 0x44f2e0 */
+extern unsigned int cpu_features_44f2f0; /* 0x44f2f0 */
+
+void fn_411180(void);
 
 /* 0x415840: bring the four tiles of cache entry n up to date in its surface */
 void __fastcall fn_415840(int n, int mask)
@@ -16496,6 +16444,63 @@ static __inline char *num_kb_in(int bytes)
     return num_buf_453420;
 }
 
+/* 0x411180: make the colour tables: shadow, 32 shades, mixes with each colour, and eight steps to white */
+void fn_411180(void)
+{
+    int i, j, k, r, g, b;
+
+    fn_41fcd0();
+    fn_410e60();
+    fn_420420();
+    ((void (*)(void))nothing_401560)();
+    for (i = 0; i < 256; i++) {
+        trans_lut_4c58e0[i][0] = i;
+        trans_lut_4c58e0[0][i] = i;
+        trans_lut_4c58e0[1][i] = i;
+    }
+    memset(&trans_lut_4c58e0[15][1], 15, 255);
+    for (k = 0; k < 32; k++) {
+        for (i = 0; i < 256; i++) {
+            int c = i & 0x7f;
+            int v;
+
+            if (c >= 48 && c < 80) {
+                v = ((80 - c) * (32 - k) >> 5) + c;
+                if (v < 49)
+                    v = 49;
+                else if (v > 78)
+                    v = 78;
+            } else {
+                v = i;
+            }
+            shade_4d5900[k][i] = v;
+        }
+    }
+    fn_420420();
+    for (i = 16; i < 240; i++) {
+        int r0 = pal_4d7900[i][0] * 2;
+        int g0 = pal_4d7900[i][1] * 2;
+        int b0 = pal_4d7900[i][2] * 2;
+        for (j = 0; j < 256; j++) {
+            r = (pal_4d7900[j][0] + r0) / 3;
+            g = (pal_4d7900[j][1] + g0) / 3;
+            b = (pal_4d7900[j][2] + b0) / 3;
+            trans_lut_4c58e0[i][j] = pal_near(r, g, b);
+        }
+    }
+    fn_420420();
+    for (i = 240; i < 248; i++) {
+        int w = (i - 232) * 32;
+
+        for (j = 0; j < 256; j++) {
+            r = (pal_4d7900[j][0] * 7 + w) / 8;
+            g = (pal_4d7900[j][1] * 7 + w) / 8;
+            b = (pal_4d7900[j][2] * 7 + w) / 8;
+            trans_lut_4c58e0[i][j] = pal_near(min(r, 255), min(g, 255), min(b, 255));
+        }
+    }
+    fn_420420();
+}
 /* 0x41c1d0: dialog for a failed allocation: shows the memory of the machine and tries again on demand
  *
  * differs: 5 rows: the size asked for goes to ecx, not edx, in the last sum */
@@ -16627,8 +16632,6 @@ BOOL CALLBACK dlg_memory_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     return 0;
 }
 
-extern char cpu_vendor_44f2e0[];        /* 0x44f2e0 */
-extern unsigned int cpu_features_44f2f0; /* 0x44f2f0 */
 void cpu_id(void);                   /* 0x438edc */
 void fpu_id(void);                   /* 0x438f73 */
 extern void memcpy_fpu();                /* 0x439068 */
