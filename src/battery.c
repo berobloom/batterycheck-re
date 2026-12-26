@@ -10915,7 +10915,7 @@ extern void fn_417cc0(Quad *);          /* 0x417cc0 */
 
 /* 0x4187f0: draw queued sprite n turned by field_0b / 256 of a circle and scaled by field_0a / 64
  *
- * differs: 82 rows, 26 of them structural: order of the end products, one stack slot less */
+ * differs: 63 rows: registers and stack slots of the eight products */
 void fn_4187f0(int n)
 {
     DrawEnt *e = &draw_ents_4b0120[n];
@@ -10946,11 +10946,11 @@ void fn_4187f0(int n)
     cy0 = ic * y0;
     sy1 = is * (y0 + h);
     cy1 = ic * (y0 + h);
-    w <<= 16;
     h <<= 16;
+    w <<= 16;
+    sx0 = ey - sx0;
     sy0 += ex;
     q.v[0].x = sy0 + cx0;
-    sx0 = ey - sx0;
     q.v[0].y = sx0 + cy0;
     q.v[0].u = 0;
     q.v[0].v = 0;
