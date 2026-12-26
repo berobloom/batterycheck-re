@@ -45,7 +45,7 @@ typedef struct Player {                 /* 0x1e0 bytes */
     int field_058;                      /* 0x058: animation asked for (fn_409880) */
     int field_05c;                      /* 0x05c */
     int field_060;                      /* 0x060: 7000 at reset; obj_403fd0 refills it */
-    int field_064;                      /* 0x064: field_060 at the last tick (fn_409f00) */
+    int field_064;                      /* 0x064: field_060 at the last tick (player_input_anim) */
     char pad_068[0x70 - 0x68];
     int field_070;                      /* 0x070 */
     char pad_074[0x7c - 0x74];
@@ -253,7 +253,7 @@ void fn_42a970(int a);                                  /* 0x42a970 */
 int galaxy_438e83(int a);                                /* 0x438e83 */
 void fn_401000(int n);                                  /* 0x401000 */
 void fn_40af90(int n);                                  /* 0x40af90 */
-void fn_409f00(int n);                                  /* 0x409f00 */
+void player_input_anim(int n);                                  /* 0x409f00 */
 void sound_play(int x, int y, int sample, int volume, int a); /* 0x418ea0 */
 void sprite_draw(int x, int y, int layer, int dir, int a, int b, int frame); /* 0x40e080 */
 int object_create(int x, int y, int event, int creator); /* 0x4096e0 */
@@ -1123,7 +1123,7 @@ void fn_401570(int n)
     if (flag_4b1120)
         fn_401000(n);
     fn_40af90(n);
-    fn_409f00(n);
+    player_input_anim(n);
     nothing_401560(n);
     fn_401000(n);
 }
@@ -5728,7 +5728,9 @@ extern int saved_y_4db284;              /* 0x4db284 */
 extern int saved_w_4db288;              /* 0x4db288 */
 extern int saved_h_4db28c;              /* 0x4db28c */
 extern unsigned char saved_rect_ok_4db2a8; /* 0x4db2a8 */
-extern void fn_41dc90(void);            /* 0x41dc90 */
+extern void menu_build(void);            /* 0x41dc90.
+ * Some case has its last two lines in both branches of an if (the compiler
+ * merges them, but it decides the registers); which one is a guess */
 
 /* 0x41dab0: switch main_window between fullscreen (1) and windowed (0) */
 void fn_41dab0(unsigned char fullscreen, unsigned char show)
@@ -5764,7 +5766,7 @@ void fn_41dab0(unsigned char fullscreen, unsigned char show)
     }
     SetWindowLongA(main_window, GWL_STYLE, WS_OVERLAPPEDWINDOW);
     SetWindowLongA(main_window, GWL_EXSTYLE, WS_EX_WINDOWEDGE | WS_EX_CLIENTEDGE);
-    fn_41dc90();
+    menu_build();
     SetWindowPos(main_window, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
     win_mode_453bc4 = 1;
     ShowWindow(main_window, SW_SHOW);
@@ -6961,7 +6963,7 @@ unsigned char fn_426ce0(VideoCfg *cfg)
     if (dword_44c910 == 1)
         dword_4548c0 = 1;
     enum_video_modes_inline(fnptr_4548d0);
-    fn_41dc90();
+    menu_build();
     fn_41fc90();
     fn_41fb80();
     return 1;
@@ -14908,7 +14910,7 @@ void fn_40af90(int n)
 }
 
 /* 0x409f00: player n's input and animation: what the keys start, then a state per animation, its energy use and frame */
-void fn_409f00(int n)
+void player_input_anim(int n)
 {
     Player *p = &players[n];
     int drain, i, k;
@@ -15432,4 +15434,220 @@ void fn_409f00(int n)
         p->field_03c = 0;
     }
     p->frame = anims[p->anim].frames[p->field_03c];
+}
+
+typedef struct MenuDef {                /* 0x10 bytes: an entry of the window's menu */
+    unsigned short id;                  /* 0x00: low byte: 1 opens a submenu, 2 closes it, 0x10 a line, 0x11 the end, 0x22-0x25 a tick on a variable,
+                                         * others a command; 0x1000 grey, 0x2000/0x4000 ticked, 0x4000 with a dot, 0x8000 left out */
+    unsigned short group;               /* 0x02 */
+    char *text;                         /* 0x04 */
+    void *ptr;                          /* 0x08: the variable behind 0x22-0x25 */
+    int value;                          /* 0x0c: its bit or value */
+} MenuDef;
+
+extern MenuDef *menu_44b870;            /* 0x44b870 */
+extern int menu_modes_452c70[64];       /* 0x452c70 */
+
+/* 0x41dc90: build the window's menu from its table: submenus, ticks, and the colour depths and sizes the display can do */
+void menu_build(void)
+{
+    MenuDef *item = menu_44b870;
+    int last = -1;
+    int n = 0;
+    MENUITEMINFO mii;
+    HMENU menus[8];
+    int pos[8];
+    char buf[128];
+    int depth, type, i;
+    VideoMode38 *m;
+    UINT state;
+
+    if (video_system == 5)
+        return;
+    if (value_453b8c)
+        ((void (*)(int))value_453b8c)(0);
+    while (DeleteMenu(hmenu_453b94, 0, MF_BYPOSITION))
+        ;
+    if (flag_4548b0)
+        return;
+    depth = 0;
+    menus[0] = hmenu_453b94;
+    pos[0] = 0;
+    for (; (item->id & 0xff) != 0x11; item++) {
+        if (item->id & 0x8000)
+            continue;
+        memset(&mii, 0, sizeof(mii));
+        mii.cbSize = sizeof(mii);
+        mii.fMask = MIIM_STATE | MIIM_ID | MIIM_TYPE;
+        mii.fType = 0;
+        mii.wID = (item - menu_44b870) + 0x9dd0;
+        type = item->id & 0xff;
+        if (type != 2 && type != 0x10) {
+            mii.dwTypeData = item->text;
+            mii.cch = strlen(item->text);
+        }
+        if (item->id & 0x1000)
+            mii.fState |= 3;
+        if (item->id & 0x6000)
+            mii.fState |= 8;
+        if (item->id & 0x4000)
+            mii.fType = 0x200;
+        if (type == 0x10 && last == 0x10)
+            type = 0;
+        switch (type) {
+        case 0:
+            break;
+        case 1:
+            menus[depth + 1] = CreateMenu();
+            pos[depth + 1] = 0;
+            mii.hSubMenu = menus[depth + 1];
+            mii.fMask |= MIIM_SUBMENU;
+            InsertMenuItem(menus[depth], pos[depth]++, 1, &mii);
+            depth++;
+            last = 1;
+            break;
+        case 2:
+            if (last == 0x10)
+                RemoveMenu(menus[depth], --pos[depth], MF_BYPOSITION);
+            last = 2;
+            depth--;
+            break;
+        case 0x10:
+            mii.fType = MFT_SEPARATOR;
+            InsertMenuItem(menus[depth], pos[depth]++, 1, &mii);
+            last = 0x10;
+            break;
+        case 0x22:
+            if (*(char *)item->ptr)
+                mii.fState |= 8;
+            InsertMenuItem(menus[depth], pos[depth]++, 1, &mii);
+            last = 0x22;
+            break;
+        case 0x23:
+            if (*(char *)item->ptr & (char)item->value)
+                mii.fState |= 8;
+            InsertMenuItem(menus[depth], pos[depth]++, 1, &mii);
+            last = 0x23;
+            break;
+        case 0x24:
+            if (*(int *)item->ptr & item->value)
+                mii.fState |= 8;
+            InsertMenuItem(menus[depth], pos[depth]++, 1, &mii);
+            last = 0x24;
+            break;
+        case 0x25:
+            if (*(int *)item->ptr == item->value)
+                mii.fState |= 8;
+            mii.fType |= 0x200;
+            InsertMenuItem(menus[depth], pos[depth]++, 1, &mii);
+            last = 0x25;
+            break;
+        case 0x42:
+            if (!byte_44c618)
+                mii.fState |= 3;
+            InsertMenuItem(menus[depth], pos[depth]++, 1, &mii);
+            last = 0x42;
+            break;
+        case 0x43:
+            if (!byte_44c618)
+                mii.fState |= 3;
+            if (!byte_44b89c)
+                mii.fState |= 8;
+            InsertMenuItem(menus[depth], pos[depth]++, 1, &mii);
+            last = 0x43;
+            break;
+        case 0x44:
+            if (!byte_44c618)
+                mii.fState |= 3;
+            if (!byte_44b898)
+                mii.fState |= 8;
+            InsertMenuItem(menus[depth], pos[depth]++, 1, &mii);
+            last = 0x44;
+            break;
+        case 0x46:
+            if (byte_453bcc) {
+                mii.fState |= 8;
+                InsertMenuItem(menus[depth], pos[depth]++, 1, &mii);
+                last = 0x46;
+            } else {
+                InsertMenuItem(menus[depth], pos[depth]++, 1, &mii);
+                last = 0x46;
+            }
+            break;
+        case 0x30:
+            if (!fnptr_4548cc)
+                break;
+            state = mii.fState;
+            mii.fType |= 0x200;
+            mii.dwTypeData = buf;
+            for (i = 0; i < 4; i++) {
+                if (dword_4548c4 & (1 << i)) {
+                    mii.fState = state | (dword_4db224 / 8 - 1 == i) * 8;
+                    if (!(dword_4548c8 & (1 << i)))
+                        mii.fState |= 3;
+                    mii.wID = 0xa028 + i;
+                    sprintf(buf, item->text, (i + 1) * 8);
+                    mii.cch = strlen(buf);
+                    InsertMenuItem(menus[depth], pos[depth]++, 1, &mii);
+                    last = 0x30;
+                }
+            }
+            break;
+        case 0x31:
+            if (!fnptr_4548d0)
+                break;
+            state = mii.fState;
+            mii.fType |= 0x200;
+            mii.dwTypeData = buf;
+            mii.fMask |= MIIM_DATA;
+            for (i = mode_cnt_4548e8 - 1, m = &modes_4548e4[i]; i >= 0; i--, m--) {
+                if (m->kind == 4 && dd_alt_44c8fc)
+                    break;
+                if (m->kind == 4 && m->bpp == dword_4db224 && fnptr_4548d0(m)) {
+                    if (n == 64)
+                        break;
+                    sprintf(buf, item->text, m->width, m->height);
+                    mii.dwItemData = gdi_res_44cd20[i];
+                    mii.fState = state | ((m->width == screen_width && m->height == screen_height) << 3);
+                    mii.cch = strlen(buf);
+                    mii.wID = 0xa032 + n;
+                    menu_modes_452c70[n++] = (((unsigned char)*(int *)&video_system << 12 | (unsigned short)m->height) << 16) | (unsigned short)m->width;
+                    InsertMenuItem(menus[depth], pos[depth]++, 1, &mii);
+                    last = 0x31;
+                }
+            }
+            break;
+        case 0x32:
+            if (!fnptr_4548d0)
+                break;
+            mii.dwTypeData = buf;
+            for (i = mode_cnt_4548e8 - 1, m = &modes_4548e4[i]; i >= 0; i--, m--) {
+                if (m->kind == 5 && m->bpp == dword_4db224 && fnptr_4548d0(m)) {
+                    if (n == 64)
+                        break;
+                    sprintf(buf, item->text, m->width, m->height, "DirectDraw");
+                    mii.wID = 0xa032 + n;
+                    mii.cch = strlen(buf);
+                    menu_modes_452c70[n++] = ((m->kind << 12 | (unsigned short)m->height) << 16) | (unsigned short)m->width;
+                    InsertMenuItem(menus[depth], pos[depth]++, 1, &mii);
+                    last = 0x32;
+                }
+            }
+            break;
+        case 0x33:
+            if (dword_44c910 != 3)
+                break;
+            if (dword_4548c0)
+                mii.fState |= 8;
+            InsertMenuItem(menus[depth], pos[depth]++, 1, &mii);
+            last = 0x33;
+            break;
+        default:
+            InsertMenuItem(menus[depth], pos[depth]++, 1, &mii);
+            last = type;
+            break;
+        }
+    }
+    SetMenu(main_window, hmenu_453b94);
+    DrawMenuBar(main_window);
 }

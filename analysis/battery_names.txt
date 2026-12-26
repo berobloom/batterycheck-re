@@ -616,7 +616,7 @@
 0x4db288 saved_w_4db288               # CONFIRMED: saved windowed-mode width (fn_41dab0)
 0x4db28c saved_h_4db28c               # CONFIRMED: saved windowed-mode height (fn_41dab0)
 0x4db2a8 saved_rect_ok_4db2a8         # CONFIRMED: nonzero when saved windowed rect is valid (fn_41dab0)
-0x41dc90 fn_41dc90                    # LIKELY: restores window menu/chrome in windowed mode (fn_41dab0)
+0x41dc90 menu_build                   # CONFIRMED: empties the window menu and fills it from the table at 0x449af8 (DeleteMenu, InsertMenuItem, SetMenu); matched
 0x41dab0 fn_41dab0                    # CONFIRMED: switches main_window between fullscreen and windowed mode (byte-matched in src/battery.c)
 0x45ae40 net_pending_45ae40           # CONFIRMED: pending network callback flag polled by fn_42d050
 0x45ae44 net_mutex_45ae44             # CONFIRMED: mutex protecting net_list_44df14 (fn_42d050)
@@ -850,7 +850,7 @@
 0x424770 fn_424770                    # CONFIRMED: mouse message: scales the position, queues an event (byte-matched in src/battery.c)
 0x407cc0 fn_407cc0                    # STRONGLY SUPPORTED: counts common pixels of two sprite masks, up to 8; near miss in src/battery.c
 0x401000 fn_401000                    # STRONGLY SUPPORTED: moves the camera of a player; near miss in src/battery.c
-0x409f00 fn_409f00                    # SPECULATIVE: role unknown, called from src/battery.c
+0x409f00 player_input_anim            # STRONGLY SUPPORTED: reads the input bits of a player, picks the animation state and frame
 0x40af90 fn_40af90                    # SPECULATIVE: role unknown, called from src/battery.c
 0x40c9d0 fn_40c9d0                    # SPECULATIVE: role unknown, called from src/battery.c
 0x40d2b0 fn_40d2b0                    # SPECULATIVE: role unknown, called from src/battery.c
@@ -1034,3 +1034,5 @@
 0x45282c cache_miss_45282c            # STRONGLY SUPPORTED: counts entries that had no slot (0x415230)
 0x452830 cache_hit_452830             # STRONGLY SUPPORTED: counts entries that had a slot (0x415230)
 0x452838 lock_off_452838              # STRONGLY SUPPORTED: offset of the view in the locked surface, kept while it is unlocked (0x415230)
+0x44b870 menu_44b870                  # CONFIRMED: pointer to the menu table 0x449af8, 0x10 bytes an entry, ended by type 0x11 (menu_build)
+0x452c70 menu_modes_452c70            # CONFIRMED: size and driver of each size offered in the menu, command 0xa032 + index (menu_build)
