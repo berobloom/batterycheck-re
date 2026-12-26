@@ -89,7 +89,21 @@ def slim(src, keep):
 
 
 objmatch.Exe = functools.lru_cache(None)(objmatch.Exe)
-objmatch.Obj = functools.lru_cache(4)(objmatch.Obj)
+_Obj = objmatch.Obj
+
+
+@functools.lru_cache(4)
+def _obj(path, _mtime, _size):
+    return _Obj(path)
+
+
+def Obj(path):
+    """a cached objmatch.Obj; permute.py rebuilds the same path, so the key holds the file's time and size"""
+    t = os.stat(path)
+    return _obj(str(path), t.st_mtime_ns, t.st_size)
+
+
+objmatch.Obj = Obj
 
 
 def rows(obj, name, addr):

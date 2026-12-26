@@ -177,6 +177,13 @@ Levers found on 2026-12-26 (each one moved a function here to a match, or most o
 - `tools/vc5/permute.py` is the last step: it rewrites one function at random (statement
   order, declarations, commuted operands, casts) and keeps what lowers the row count; it
   parses C with `cparse.py`, which needs unknown Windows types added to its list.
+  Its runs before 2026-12-26 04:35 say nothing: `cart.py` cached object files by path, so every
+  batch after the first was scored on the first build and no gain could show. CONFIRMED (same
+  9 bodies: 1 scored before the fix, 9 after). `log.txt` with a `start` and an `end` line only,
+  over many runs, was the sign. It
+  scores several copies in one file; a gain is checked again at the function's own place, because
+  a later copy can compile differently (obj_4029f0: 2 rows as the 8th copy, 6 in place).
+  `tools/vc5/permmin.py 0xADDR [--apply]` takes out what the score does not need.
 
 ## 6. A near miss is not a proof: the hybrid
 

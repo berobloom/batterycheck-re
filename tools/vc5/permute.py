@@ -1020,6 +1020,11 @@ class Search:
         s0 = self.build([self.show(self.root)])[0]
         if s0 is None:
             raise RuntimeError('the start does not compile')
+        root0 = self.parse(cparse.split(self.src0)[1])
+        b0 = self.build([self.show(root0)])[0]
+        if b0 and b0[1] <= s0[1]:  # best.c is no gain at the function's own place
+            s0, self.root = b0, root0
+            (self.d / 'best.c').write_text(self.src0)
         best = cur = (s0, self.root)
         if s0[0] == 0:
             (self.d / 'MATCH').write_text(self.text)
@@ -1044,7 +1049,7 @@ class Search:
                     break
                 continue
             res = [(s, m, d) for s, (m, d, _) in zip(self.build([b for *_, b in c]), c) if s is not None]
-            n += len(c)
+            n += len(res)  # scored, not generated: a run that cannot score must show it
             stale += 1
             if not res:
                 continue
@@ -1059,6 +1064,8 @@ class Search:
                     if len(list(self.d.glob('far*.c'))) < 8:
                         f.write_text(self.head + self.show(x[1]) + '}\n')
                     s, m, d = min(one, key=lambda x: x[0][1])
+            if s[1] < best[0][1] and s[0]:  # the score of a copy further down the file can differ from the real place's
+                s = self.build([self.show(m)])[0] or best[0]
             if s[1] < best[0][1]:
                 best = cur = (s, m)
                 stale = 0
