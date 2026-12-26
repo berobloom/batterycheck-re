@@ -14498,83 +14498,84 @@ void fn_41fde0(void)
 void fn_40b800(int n, int x, int y, int w, int h, int kind)
 {
     Object *o = &objects[n];
+    Player *p = &players[0];
     int where = 0;
-    int right, bottom;
+    int left, right, top, bottom;
 
-    if (players[0].field_10c || players[0].field_150)
+    if (p->field_10c || p->field_150)
         return;
+    left = x - 20*65536;
+    top = y - 44*65536;
     right = x + ((w + 20) << 16);
-    x -= 20*65536;
     bottom = y + ((h + 16) << 16);
-    y -= 44*65536;
-    if (players[0].y > bottom && players[0].y < bottom + 32*65536 && players[0].x > x && players[0].x < right && players[0].yspeed < 0) {
-        players[0].yspeed = 0;
-        players[0].field_14c = n;
-    } else if (players[0].field_14c == n) {
-        players[0].field_14c = 0;
+    if (p->y > bottom && p->y < bottom + 32*65536 && p->x > left && p->x < right && p->yspeed < 0) {
+        p->yspeed = 0;
+        p->field_14c = n;
+    } else if (p->field_14c == n) {
+        p->field_14c = 0;
     }
-    if (kind == 1 && players[0].y > y && players[0].y < bottom) {
-        if (players[0].xspeed >= 0 && players[0].x <= x && players[0].x + players[0].xspeed >= x - 0x8000) {
-            players[0].x = x - 0x8000;
-            if (players[0].field_01c > 0)
-                players[0].field_01c = 0;
-            players[0].xspeed = 0;
+    if (kind == 1 && p->y > top && p->y < bottom) {
+        if (p->xspeed >= 0 && p->x <= left && players[0].x + players[0].xspeed >= left - 0x8000) {
+            p->x = left - 0x8000;
+            if (p->field_01c > 0)
+                p->field_01c = 0;
+            p->xspeed = 0;
             where = 1;
-        } else if (players[0].xspeed <= 0 && players[0].x >= right && players[0].x + players[0].xspeed <= right + 0x8000) {
-            players[0].x = right + 0x8000;
-            if (players[0].field_01c < 0)
-                players[0].field_01c = 0;
-            players[0].xspeed = 0;
+        } else if (p->xspeed <= 0 && p->x >= right && players[0].x + players[0].xspeed <= right + 0x8000) {
+            p->x = right + 0x8000;
+            if (p->field_01c < 0)
+                p->field_01c = 0;
+            p->xspeed = 0;
             where = 1;
         }
     }
     if (!where) {
         if (o->behavior != obj_405db0 && o->behavior != obj_4029f0) {
-            if (players[0].y >= y - 4*65536 && players[0].x > x + 0x8000 && players[0].x < right - 0x8000 && players[0].y < bottom && players[0].yspeed >= 0)
+            if (p->y >= top - 4*65536 && p->x > left + 0x8000 && p->x < right - 0x8000 && p->y < bottom && p->yspeed >= 0)
                 where = 2;
-        } else if (o->vy > 0 && players[0].x > x + 16*65536 && players[0].x < right - 16*65536 && players[0].y > y + 32*65536 && players[0].y < bottom + 64*65536) {
+        } else if (o->vy > 0 && p->x > left + 16*65536 && p->x < right - 16*65536 && p->y > top + 32*65536 && p->y < bottom + 64*65536) {
             where = 1;
-            if (players[0].field_150 != n)
+            if (p->field_150 != n)
                 sound_play(0, 0, 0x1a, 0, 0);
-            players[0].field_150 = n;
-        } else if (players[0].y >= y - 4*65536 && players[0].x > x + 0x8000 && players[0].x < right - 0x8000 && players[0].y < y + 62*65536) {
+            p->field_150 = n;
+        } else if (p->y >= top - 4*65536 && p->x > left + 0x8000 && p->x < right - 0x8000 && p->y < top + 62*65536) {
             where = 2;
         }
     }
     if (where == 0) {
-        if (players[0].standing_on == n) {
-            if (o->behavior == obj_405aa0 && players[0].field_174) {
-                players[0].field_15c = 35;
-                players[0].xspeed += players[0].field_174 / 2;
+        if (p->standing_on == n) {
+            if (o->behavior == obj_405aa0 && p->field_174) {
+                p->field_15c = 35;
+                p->xspeed += p->field_174 / 2;
             }
-            players[0].standing_on = 0;
-            players[0].field_164 = 0;
-            players[0].field_174 = 0;
-            players[0].field_178 = 0;
-            players[0].field_050 = 0;
+            p->standing_on = 0;
+            p->field_164 = 0;
+            p->field_174 = 0;
+            p->field_178 = 0;
+            p->field_050 = 0;
         }
-        if (players[0].field_050 == n)
-            players[0].field_050 = 0;
+        if (p->field_050 == n)
+            p->field_050 = 0;
     } else if (where == 1) {
-        players[0].field_050 = n;
-        players[0].standing_on = 0;
-        players[0].field_164 = 0;
-        players[0].field_174 = 0;
-        players[0].field_178 = 0;
-        players[0].xspeed = 0;
-        if (players[0].field_048 < 60)
-            players[0].field_048 = 60;
-        if (players[0].field_150 == 0)
-            fn_409880(&players[0], 0, 0x12);
+        p->field_050 = n;
+        p->standing_on = 0;
+        p->field_164 = 0;
+        p->field_174 = 0;
+        p->field_178 = 0;
+        p->xspeed = 0;
+        if (p->field_048 < 60)
+            p->field_048 = 60;
+        if (p->field_150 == 0)
+            fn_409880(p, 0, 0x12);
     } else {
-        players[0].field_170 = y - o->y;
-        if (players[0].standing_on != n)
-            players[0].field_16c = players[0].x - o->x;
-        players[0].standing_on = n;
-        players[0].field_164 = kind;
-        players[0].field_174 = 0;
-        players[0].field_178 = 0;
-        players[0].field_050 = 0;
+        p->field_170 = top - o->y;
+        if (p->standing_on != n)
+            p->field_16c = p->x - o->x;
+        p->standing_on = n;
+        p->field_164 = kind;
+        p->field_174 = 0;
+        p->field_178 = 0;
+        p->field_050 = 0;
     }
 }
 

@@ -20,6 +20,7 @@
 0    0x4091c0 fn_4091c0              MATCH
 0    0x4096e0 object_create          MATCH
 0    0x40af90 fn_40af90              MATCH
+0    0x40b800 fn_40b800              MATCH
 0    0x40e080 sprite_draw            MATCH
 0    0x40f100 fn_40f100              MATCH
 0    0x40fc80 fn_40fc80              MATCH
@@ -68,7 +69,6 @@
 117  0x401000 fn_401000
 140  0x4187f0 fn_4187f0
 154  0x416fa0 fn_416fa0
-161  0x40b800 fn_40b800
 236  0x415230 fn_415230
 299  0x4115a0 fn_4115a0
 344  0x407cc0 fn_407cc0
