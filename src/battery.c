@@ -10917,7 +10917,7 @@ extern void fn_417cc0(Quad *);          /* 0x417cc0 */
 
 /* 0x4187f0: draw queued sprite n turned by field_0b / 256 of a circle and scaled by field_0a / 64
  *
- * differs: 127 rows: registers from the first loads on; the eight products are as in the game */
+ * differs: 133 rows, 50 of them structural (another form had 127 and 104): the game keeps c in ebp */
 void fn_4187f0(int n)
 {
     DrawEnt *e = &draw_ents_4b0120[n];
@@ -10927,16 +10927,14 @@ void fn_4187f0(int n)
     int s = sine[a & 0x3ff];
     int ex = e->x;
     int ey = e->y;
-    int w = f->width;
-    int h = f->height;
+    int w = f->width - 1;
+    int h = f->height - 1;
     int x0 = f->pad_08;
     int y0 = f->field_0a;
     int scale = e->field_0a << 10;
     int sx0, cx0, sx1, cx1, sy0, cy0, sy1, cy1;
     Quad q;
 
-    w--;
-    h--;
     scale /= 256;
     q.dx = scale * c / 256;
     q.dy = scale * s / 256;
@@ -10950,22 +10948,28 @@ void fn_4187f0(int n)
     cy0 = c * y0;
     sy1 = s * (y0 + h);
     cy1 = c * (y0 + h);
-    q.v[0].x = ex + sy0 + cx0;
-    q.v[0].y = ey - sx0 + cy0;
+    w <<= 16;
+    h <<= 16;
+    sy0 += ex;
+    q.v[0].x = sy0 + cx0;
+    sx0 = ey - sx0;
+    q.v[0].y = sx0 + cy0;
     q.v[0].u = 0;
     q.v[0].v = 0;
-    q.v[1].x = ex + sy0 + cx1;
-    q.v[1].y = ey - sx1 + cy0;
-    q.v[1].u = w << 16;
+    q.v[1].x = sy0 + cx1;
+    sx1 = ey - sx1;
+    q.v[1].y = sx1 + cy0;
+    q.v[1].u = w;
     q.v[1].v = 0;
-    q.v[2].x = ex + sy1 + cx1;
-    q.v[2].y = ey - sx1 + cy1;
-    q.v[2].u = w << 16;
-    q.v[2].v = h << 16;
-    q.v[3].x = ex + sy1 + cx0;
-    q.v[3].y = ey - sx0 + cy1;
+    sy1 += ex;
+    q.v[2].x = sy1 + cx1;
+    q.v[2].y = sx1 + cy1;
+    q.v[2].u = w;
+    q.v[2].v = h;
+    q.v[3].x = sy1 + cx0;
+    q.v[3].y = sx0 + cy1;
     q.v[3].u = 0;
-    q.v[3].v = h << 16;
+    q.v[3].v = h;
     q.data = f->data;
     if (((unsigned char *)e)[0xd] & 1) {
         q.colour = 15;
@@ -11910,7 +11914,7 @@ void fn_419100(void)
 void fn_4115a0(SurfaceWrap *s)
 {
     char *d, *dst;
-    int x, i, y;
+    int x, y, i;
     int *word, *mask, *m, *w;
 
     for (i = 7; i >= 0;) {
@@ -11965,9 +11969,9 @@ void fn_4115a0(SurfaceWrap *s)
                     }
                     while (x <= vp_w_m128_46ee80) {
                         fn_411960(w, m, d, 0, 0, 0, 0, 0);
+                        x += 128;
                         w++;
                         m += 4;
-                        x += 128;
                         d += 128;
                     }
                     if (x < vp_w_471080)
