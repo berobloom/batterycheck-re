@@ -12373,22 +12373,22 @@ void fn_40beb0(int n)
 
 /* 0x4178a0: draw the particles, seen from player n
  *
- * differs: 13 rows: registers for kind and one frame number; the loop ends on the pointer (cmp esi) in the game, on i here */
+ * differs: 16 rows: registers for kind and one frame number. The loop over &slots[i] ends on the pointer as in the game; a kept
+ * pointer that is stepped had 13 rows but ends on i */
 void fn_4178a0(int n)
 {
     int i, x, y;
     Player *p = &players[n];
     unsigned char *q;
 
-    Slot *s;
-
     slots_drawn_452840 = 1;
-    for (i = 0, s = slots; i < 512; s++, i++) {
+    for (i = 0; i < 512; i++) {
+        Slot *s = &slots[i];
         int kind;
 
+        kind = s->used;
         if (!s->used)
             continue;
-        kind = s->used;
         x = (s->x - p->view_x) / 65536;
         y = (s->y - p->view_y) / 65536;
         if (kind >= 0x40) {
@@ -17848,13 +17848,12 @@ void persp_shade_build(void)
             v = 63;
         persp_shade_4af560[i] = v;
     }
-    if (i < vp_h_470f70) {
-        int n = vp_h_470f70 - i;
+    j = i - 1;
+    {
         int *p = &persp_shade_4af560[i];
-        int *q = &persp_shade_4af560[i - 1];
+        int *q = &persp_shade_4af560[j];
 
-        do {
+        for (; i < vp_h_470f70; i++)
             *p++ = *q--;
-        } while (--n);
     }
 }

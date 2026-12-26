@@ -35,6 +35,7 @@
 0    0x427940 fn_427940              MATCH
 0    0x427e30 fn_427e30              MATCH
 0    0x428ca0 fn_428ca0              MATCH
+2    0x40da00 persp_shade_build
 4    0x405890 obj_405890             SKIP: registers only (imul's dst and the view_x/view_y load homes swapped); placesweep cannot move it (externs); operand order of the multiply, product-first and the rnd result in a local tried (2026-12-08), none moves imul's dst
 6    0x4106a0 fn_4106a0
 6    0x415cb0 tile_draw_quarter
@@ -49,9 +50,9 @@
 11   0x418230 fn_418230
 11   0x425fa0 fn_425fa0
 12   0x40beb0 fn_40beb0
-14   0x4178a0 fn_4178a0
 15   0x407870 fn_407870
 16   0x414f80 fn_414f80
+18   0x4178a0 fn_4178a0
 18   0x427f60 fn_427f60
 21   0x403580 obj_403580             SKIP: registers in state 0x1d (field_74/a swapped, frame load order) and --field_6c; 15 spellings, locals, the declaration count, 30 positions tried
 22   0x406890 obj_406890             SKIP: registers in two draws (lamp x evaluation order, last frame load); 7 spellings, locals, the declaration count, 30 positions tried
@@ -59,7 +60,6 @@
 27   0x405310 obj_405310
 30   0x4150c0 fn_4150c0
 41   0x40f570 fn_40f570
-47   0x40da00 persp_shade_build
 51   0x4110b0 fn_4110b0
 60   0x409f00 player_input_anim
 65   0x41aa50 fn_41aa50
