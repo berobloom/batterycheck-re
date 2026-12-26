@@ -3786,7 +3786,7 @@ void fn_40ed10(void)
 typedef struct Entry34 {                /* 0x34 bytes */
     char name[0x24];                    /* 0x00 */
     int offset;                         /* 0x24 */
-    int field_28;                       /* 0x28 */
+    int field_28;                       /* 0x28: CRC-32 of the unpacked data, not checked */
     int comp_size;                      /* 0x2c */
     int uncomp_size;                    /* 0x30 */
 } Entry34;

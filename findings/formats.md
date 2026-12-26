@@ -101,6 +101,22 @@ Loaders: 0x40ff60 (header) and 0x40fc80 (one set), both byte matches. Reader and
   pixel, set where the picture is drawn, lowest bit first. Rows follow each other without
   padding, so pixel (x, y) is bit y * width + x.
 
+## Library (Data.j2d)
+
+Loaders: 0x40faf0 (directory), 0x40fa00 (one entry by name). Reader and check:
+`tools/j2d.py FILE`.
+
+- CONFIRMED (experiment: `tools/j2d.py`; all lengths and checksums agree, no byte is left
+  over): the header is 0x1c bytes: magic (8), version 0x100, file length, CRC-32 of the
+  rest, packed and unpacked length of the directory. The directory is a zlib stream of
+  0x34-byte entries: name at 0, offset from the end of the directory at 0x24, CRC-32 of the
+  unpacked data at 0x28, packed length at 0x2c, unpacked length at 0x30. Each entry's data is a zlib stream.
+- CONFIRMED (same experiment): it holds eight entries: the pictures `Picture.credits`, `.level1b`,
+  `.level2b`, `.level3b`, `.texten` and `.basisscherm`, and `Std.Palette` and `Menu.Palette`.
+- CONFIRMED (same experiment): a picture is width, height and bits per pixel (dwords: 640,
+  480, 8), a palette of 0x400 bytes and the pixels. A palette entry is 0x400 bytes.
+
 ## Next
 
-- What `Data.j2d` holds (menu pictures, sounds, texts?).
+- The fields of a frame at 0x04 to 0x0f, the format of a sample, and the rest of the level's
+  header block (help texts, music name, next level).
