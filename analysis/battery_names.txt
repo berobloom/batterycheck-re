@@ -729,7 +729,7 @@
 0x426ce0 fn_426ce0                    # CONFIRMED: applies VideoCfg settings and enumerates video modes (byte-matched in src/battery.c)
 0x4b00e4 object_cap_4b00e4            # CONFIRMED: max object slots (512) allocated by fn_407670
 0x4b00e8 dword_4b00e8                 # CONFIRMED: initialized to 1 in fn_407670
-0x4d82e0 dword_4d82e0                 # CONFIRMED: initialized to 0x2000 in fn_407670
+0x4d82e0 level_4d82e0                 # CONFIRMED: struct GameLevel, the level being played: sizes, end flag, name, playing flags (fn_40af90 matches its tail only as one struct)
 0x46ef0c layer3_w_46ef0c              # CONFIRMED: layer 3 tile width used for level bounds (fn_407670)
 0x470f4c layer3_h_470f4c              # CONFIRMED: layer 3 tile height used for level bounds (fn_407670)
 0x4d82f4 level_px_w_4d82f4            # CONFIRMED: level width in pixels - 1 (fn_407670)
