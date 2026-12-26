@@ -34,7 +34,11 @@ typedef struct Player {                 /* 0x1e0 bytes */
     unsigned char field_041;            /* 0x041: 0x3a and 0x3b tested by obj_405310 */
     char pad_042[0x45 - 0x42];
     char field_045;                     /* 0x045: 1 at reset */
-    char pad_046[0x60 - 0x46];
+    char pad_046;
+    unsigned char field_047;            /* 0x047: field_041 before the last change */
+    char pad_048[0x58 - 0x48];
+    int field_058;                      /* 0x058: animation asked for (fn_409880) */
+    int field_05c;                      /* 0x05c */
     int field_060;                      /* 0x060: 7000 at reset; obj_403fd0 refills it */
     char pad_064[0x70 - 0x64];
     int field_070;                      /* 0x070 */
@@ -42,12 +46,16 @@ typedef struct Player {                 /* 0x1e0 bytes */
     int field_0a0;                      /* 0x0a0 */
     char pad_0a4[0xb0 - 0xa4];
     int field_0b0;                      /* 0x0b0 */
-    char pad_0b4[0xc0 - 0xb4];
+    char pad_0b4[0xbc - 0xb4];
+    int field_0bc;                      /* 0x0bc */
     int field_0c0;                      /* 0x0c0: 0 after events_init */
     int field_0c4;                      /* 0x0c4 */
     char pad_0c8[0xd4 - 0xc8];
     int field_0d4;                      /* 0x0d4 */
-    char pad_0d8[0x104 - 0xd8];
+    int field_0d8;                      /* 0x0d8 */
+    char pad_0dc[0xfc - 0xdc];
+    int field_0fc;                      /* 0x0fc */
+    int field_100;                      /* 0x100 */
     int field_104;                      /* 0x104 */
     int field_108;                      /* 0x108 */
     int field_10c;                      /* 0x10c */
@@ -56,7 +64,8 @@ typedef struct Player {                 /* 0x1e0 bytes */
     int field_11c;                      /* 0x11c */
     int field_120;                      /* 0x120 */
     int field_124;                      /* 0x124 */
-    int pad_128[2];
+    int pad_128;
+    unsigned int field_12c;             /* 0x12c: fade_tick at the last HUD drawing (0x40beb0) */
     int score;                          /* 0x130 */
     int pad_134;
     int in_water;                       /* 0x138: the water object the player is in */
@@ -174,12 +183,12 @@ typedef struct Slot {                   /* 0x20 bytes, 512 of them at 0x4c1420 *
     int vx;                             /* 0x08 */
     int vy;                             /* 0x0c */
     int pad_10;
-    char used;                          /* 0x14 */
-    char field_15;                      /* 0x15 */
-    char field_16;                      /* 0x16 */
-    char field_17;                      /* 0x17 */
-    char field_18;                      /* 0x18 */
-    char field_19;                      /* 0x19 */
+    unsigned char used;                          /* 0x14 */
+    unsigned char field_15;                      /* 0x15 */
+    unsigned char field_16;                      /* 0x16 */
+    unsigned char field_17;                      /* 0x17 */
+    unsigned char field_18;                      /* 0x18 */
+    unsigned char field_19;                      /* 0x19 */
     char pad_1a[0x20 - 0x1a];
 } Slot;
 
@@ -10661,8 +10670,8 @@ extern void fn_411dc0(int, int, char *, int); /* 0x411dc0 */
 extern void fn_411ee0(int, int, int, int, char *, int); /* 0x411ee0 */
 extern void fn_412040(int, int, int, int, char *, int); /* 0x412040 */
 
-/* 0x411960: draw the four tiles of a layer word, clipped at the left (xclip -1), right (1), top (yclip -1) or bottom (1) */
-void fn_411960(int *word, int *masks, char *dst, int xclip, int xoff, int yclip, int yoff, int y)
+/* 0x411960: draw the four tiles of a layer word, clipped at the top (yclip -1) or bottom (1), left (xclip -1) or right (1) */
+void fn_411960(int *word, int *masks, char *dst, int yclip, int yoff, int xclip, int xoff, int x)
 {
     unsigned short *cell;
     int i;
@@ -10671,11 +10680,11 @@ void fn_411960(int *word, int *masks, char *dst, int xclip, int xoff, int yclip,
         return;
     cell = &layer_words[*word * 4];
     for (i = 0; i < 4; i++, dst += 32, cell++, masks++) {
-        if (yclip != 0 && y >= vp_w_471080)
+        if (xclip != 0 && x >= vp_w_471080)
             return;
-        if (yclip != 0 && y <= -32) {
-            yoff -= 32;
-            y += 32;
+        if (xclip != 0 && x <= -32) {
+            xoff -= 32;
+            x += 32;
             continue;
         }
         {
@@ -10684,35 +10693,35 @@ void fn_411960(int *word, int *masks, char *dst, int xclip, int xoff, int yclip,
                 int tile = *cell;
                 if (tile) {
                     if (tile_type_4a2aad[tile & 0x3ff] == 1 && byte_452748 == 0) {
-                        fn_414cb0(dst, xclip, xoff, yclip, yoff, y, tile);
-                    } else if (yclip == 0 || (yclip == -1 && yoff <= 0) || (yclip == 1 && yoff >= 32)) {
-                        if (xclip == -1)
-                            fn_411c80(xoff, tile, dst, mask);
-                        else if (xclip == 0)
+                        fn_414cb0(dst, yclip, yoff, xclip, xoff, x, tile);
+                    } else if (xclip == 0 || (xclip == -1 && xoff <= 0) || (xclip == 1 && xoff >= 32)) {
+                        if (yclip == -1)
+                            fn_411c80(yoff, tile, dst, mask);
+                        else if (yclip == 0)
                             fn_411b60(tile, dst, mask);
-                        else if (xclip == 1)
-                            fn_411dc0(xoff, tile, dst, mask);
-                    } else if (yclip == -1) {
-                        if (xclip == -1)
-                            fn_411ee0(xoff, 32 - xoff, yoff, tile, dst, mask);
-                        else if (xclip == 0)
-                            fn_411ee0(0, 32, yoff, tile, dst, mask);
-                        else if (xclip == 1)
-                            fn_411ee0(0, xoff, yoff, tile, dst, mask);
-                    } else if (yclip == 1) {
-                        if (xclip == -1)
-                            fn_412040(xoff, 32 - xoff, yoff, tile, dst, mask);
-                        else if (xclip == 0)
-                            fn_412040(0, 32, yoff, tile, dst, mask);
-                        else if (xclip == 1)
-                            fn_412040(0, xoff, yoff, tile, dst, mask);
+                        else if (yclip == 1)
+                            fn_411dc0(yoff, tile, dst, mask);
+                    } else if (xclip == -1) {
+                        if (yclip == -1)
+                            fn_411ee0(yoff, 32 - yoff, xoff, tile, dst, mask);
+                        else if (yclip == 0)
+                            fn_411ee0(0, 32, xoff, tile, dst, mask);
+                        else if (yclip == 1)
+                            fn_411ee0(0, yoff, xoff, tile, dst, mask);
+                    } else if (xclip == 1) {
+                        if (yclip == -1)
+                            fn_412040(yoff, 32 - yoff, xoff, tile, dst, mask);
+                        else if (yclip == 0)
+                            fn_412040(0, 32, xoff, tile, dst, mask);
+                        else if (yclip == 1)
+                            fn_412040(0, yoff, xoff, tile, dst, mask);
                     }
                 }
             }
         }
-        if (yclip != 0) {
-            yoff -= 32;
-            y += 32;
+        if (xclip != 0) {
+            xoff -= 32;
+            x += 32;
         }
     }
 }
@@ -11216,27 +11225,6 @@ int fn_41b450(int slot)
 extern int mode_w_44c8bc;               /* 0x44c8bc */
 extern int mode_h_44c8c0;               /* 0x44c8c0 */
 
-static __inline int lost1_in(SurfaceWrap *s)
-{
-    return s->kind == 5 && ((int (__stdcall **)(void *))(*(void ***)s->ddsurf))[24](s->ddsurf);
-}
-
-static __inline void rest_dd_i(void *dd, char *f)
-{
-    if (((int (__stdcall **)(void *))(*(void ***)dd))[24](dd)) {
-        *f = 1;
-        ddraw_check_in(((int (__stdcall **)(void *))(*(void ***)dd))[27](dd));
-    }
-}
-
-static __inline void rest_dd_c(void *dd, char *f)
-{
-    if (((int (__stdcall **)(void *))(*(void ***)dd))[24](dd)) {
-        *f = 1;
-        ddraw_check(((int (__stdcall **)(void *))(*(void ***)dd))[27](dd));
-    }
-}
-
 /* restore DirectDraw surface x (IDirectDrawSurface IsLost, Restore) and mark it as lost */
 #define SURF_RESTORE(x, check) \
     { \
@@ -11676,4 +11664,1597 @@ void __fastcall fn_415840(int n, int mask)
     }
     e->pad[1] = e->pad[0] == 15 ? 1 : 2;
     fn_427a80((void *)e->slot_a);
+}
+
+/* 0x409880: ask for animation a of player p; b: 1 play once, 2 keep the frame, 4 stop resting, 8 by speed, 0x10 resting */
+void fn_409880(Player *p, int a, int b)
+{
+    int speed, r;
+
+    if (a == p->field_041)
+        return;
+    p->field_047 = p->field_041;
+    p->field_058 = a;
+    if (b & 1)
+        p->field_100 = 1;
+    else
+        p->field_100 = 0;
+    if (!(b & 2)) {
+        p->field_03c = 0;
+        p->field_0fc = 0;
+        p->field_104 = 0;
+    }
+    if (b & 4) {
+        if (p->field_05c) {
+            if (p->field_060 <= 0x41a)
+                p->field_058 = 0x26;
+            else
+                p->field_058 = p->field_060 <= 0xdac ? 0x25 : 0x27;
+            p->field_05c = 0;
+            p->field_03c = 0;
+            p->field_0fc = 0;
+            p->field_100 = 0;
+        } else {
+            p->field_05c = 0;
+            if (p->field_060 <= 0x41a)
+                p->field_058 = 0x3c;
+            else
+                p->field_058 = p->field_060 <= 0xdac ? 0x38 : 0x40;
+            if (p->field_058 != p->field_041) {
+                p->field_03c = 0;
+                p->field_0fc = 0;
+            }
+            p->field_100 = 1;
+        }
+    }
+    if (b & 8) {
+        speed = p->xspeed / 65536 > 0 ? p->xspeed / 65536 : -(p->xspeed / 65536);
+        if (p->field_0b0) {
+            if (p->xspeed)
+                fn_409880(p, 0x2b, 0);
+            else
+                fn_409880(p, 0x49, 0);
+        } else if (p->field_041 != 0x35 && p->field_041 != 0x36 && p->field_041 != 0x37 && p->field_041 != 0x23) {
+            if (speed >= 6) {
+                p->field_058 = 0x37;
+                sound_play(0, 0, 0x3c, 0x14, 0);
+            } else if (speed >= 4) {
+                p->field_058 = 0x36;
+            } else if (speed >= 2) {
+                p->field_058 = 0x35;
+            } else {
+                p->field_05c = 1;
+                p->field_058 = 0x23;
+            }
+            p->field_03c = 0;
+            p->field_0fc = 0;
+            p->field_100 = 0;
+        }
+    }
+    if (b & 0x10) {
+        if (p->field_05c == 0) {
+            p->field_0d8 = 0x21;
+            p->field_100 = 0;
+            if (p->field_0bc) {
+                p->field_0d8 = 0;
+                p->field_100 = 1;
+            } else if (p->field_060 > 0x41a) {
+                p->field_0d8 = 0x22;
+            }
+            p->field_05c = 1;
+            p->field_03c = 0;
+            p->field_0fc = 0;
+            p->field_0d4 = 0;
+        } else {
+            p->field_100 = 1;
+            p->field_0d4++;
+            if (p->field_060 <= 0x41a) {
+                p->field_0d8 = 0x21;
+            } else if (p->field_104) {
+                r = rnd() & 0x3f;
+                p->field_104 = 0;
+                if (r > 0x32) {
+                    p->field_0d8 = 0x23;
+                } else if (p->field_0d4 > 0x46) {
+                    if (r < 10) {
+                        p->field_0d8 = 0x1b;
+                        sound_play(p->x, p->y, 0x14, 0, 0);
+                    } else if (r < 20) {
+                        p->field_0d8 = 0x1e;
+                        sound_play(p->x, p->y, 0x15, 0, 0);
+                    } else if (r < 30 && fn_40bbe0()) {
+                        p->field_0d8 = 0x32;
+                    } else {
+                        p->field_0d8 = 0x24;
+                    }
+                } else {
+                    p->field_0d8 = 0x24;
+                }
+            } else if (p->field_0bc == 0 && p->field_0d8 == 0) {
+                p->field_0d8 = 0x23;
+            }
+        }
+        p->field_058 = p->field_0d8;
+    }
+}
+
+/* 0x419100: once per tick: volume and panning of each sound channel from the players' places, start, stop and echo them
+ *
+ * differs: 2 rows: the operands of vol * dx are loaded the other way round */
+void fn_419100(void)
+{
+    int i, p, vol, pan, freq, dur, t;
+
+    if (!byte_44c618)
+        return;
+    for (i = 0; i < 32; i++) {
+        SoundChanFull *c = &sound_channels_base[i];
+
+        if (!c->active)
+            continue;
+        if (c->field_00 == 0) {
+            vol = c->volume;
+            pan = 32;
+        } else {
+            pan = 0;
+            vol = 0;
+            for (p = 0; p < dword_4daba4; p++) {
+                int dx = (c->field_00 - players[p].x) / 0x80000;
+                int dy = (c->field_04 - players[p].y) / 0x80000;
+                int v = dx * dx + dy * dy;
+                if (v > 16)
+                    v = c->volume - v / 16;
+                else
+                    v = c->volume;
+                if (v > vol)
+                    vol = v;
+                if (v > 0) {
+                    v = vol * dx / 128;
+                    if (v < -31)
+                        v = -31;
+                    else if (v > 31)
+                        v = 31;
+                    pan += v;
+                }
+            }
+            if (pan < -32)
+                pan = 0;
+            else if (pan > 32)
+                pan = 64;
+            else
+                pan += 32;
+        }
+        if (vol > 63)
+            vol = 63;
+        else if (vol < 0)
+            vol = 0;
+        freq = c->field_10;
+        if (freq == 0)
+            freq = -1;
+        dur = c->field_04 > snd_far_y_4d82e4 ? 20 : snd_steal_4d831c;
+        switch (c->active) {
+        case 6:
+            if (vol < 4) {
+                c->active = 0;
+                break;
+            }
+            c->sample = sound_425da0(sounds_loaded[c->field_0c], freq, vol, pan, 0);
+            c->active = 7;
+            break;
+        case 1:
+            if (vol < 4) {
+                c->active = 0;
+                break;
+            }
+            c->sample = sound_425da0(sounds_loaded[c->field_0c], freq, vol, pan, 0);
+            c->active = 2;
+            break;
+        case 5:
+            if (vol < 4) {
+                c->active = 0;
+                break;
+            }
+            c->sample = sound_425da0(sounds_loaded[c->field_0c], freq, vol, 63 - pan, 0);
+            c->active = 2;
+            break;
+        case 7:
+            sound_425e30(c->sample, freq, vol, pan);
+            c->active = 8;
+            break;
+        case 8:
+            sound_425e60(c->sample);
+            c->active = 0;
+            break;
+        case 3:
+            sound_425e60(c->sample);
+            c->active = 0;
+            break;
+        case 4:
+            if (vol < 4) {
+                c->active = 0;
+                break;
+            }
+            c->sample = sound_425da0(sounds_loaded[c->field_0c], freq, vol, pan, 0);
+            c->active = 9;
+            c->field_18 = game_ticks & 0xff;
+            break;
+        case 9:
+            t = (game_ticks & 0xff) - c->field_18;
+            if (t < 0)
+                t += 256;
+            if (t > dur) {
+                fn_419070(i, 2);
+                if (dur / 2 > 0) {
+                    c->active = 10;
+                    c->field_18 = game_ticks & 0xff;
+                } else {
+                    c->active = 2;
+                }
+            }
+            break;
+        case 10:
+            t = (game_ticks & 0xff) - c->field_18;
+            if (t < 0)
+                t += 256;
+            if (t > dur / 2) {
+                fn_419070(i, 4);
+                if (dur / 4 > 0) {
+                    c->active = 11;
+                    c->field_18 = game_ticks & 0xff;
+                } else {
+                    c->active = 2;
+                }
+            }
+            break;
+        case 11:
+            t = (game_ticks & 0xff) - c->field_18;
+            if (t < 0)
+                t += 256;
+            if (t > dur / 4) {
+                fn_419070(i, 8);
+                c->active = 2;
+            }
+            break;
+        case 2:
+            break;
+        default:
+            c->active = 0;
+            break;
+        }
+    }
+}
+
+extern int layer_masks_4710a0[8][32][32]; /* 0x4710a0: 4 row masks per layer word */
+extern void fn_40e3f0(int, int);        /* 0x40e3f0 */
+
+/* 0x4115a0: draw all layers into s in software, last one first, and after each the sprites that lie on it
+ *
+ * differs: 299 rows: same structure, other registers and spills */
+void fn_4115a0(SurfaceWrap *s)
+{
+    int i, x, y;
+    int *word, *mask, *w, *m;
+    char *dst, *d;
+
+    for (i = 7; i >= 0; i--) {
+        y = layer_offy_46edc0[i];
+        x = layer_offx_46ede0[i];
+        word = layer_grid_46ef40[i][0];
+        mask = layer_masks_4710a0[i][0];
+        dst = (vp_rect_471090.top + y) * pitch_4526f8 + vp_rect_471090.left + x + (char *)s->pixels;
+        if (layer_vis_46eda8[i]) {
+            if (layer_tex_flag_46ef28[i] && flag_44ae94) {
+                fn_40c9a0(7, vp_cur_4526f4);
+            } else {
+                if (y < 0) {
+                    int yo = -y;
+                    word = layer_grid_46ef40[i][0];
+                    mask = layer_masks_4710a0[i][0];
+                    if (y > -32) {
+                        d = dst + yo * pitch_4526f8;
+                        if (x < 0) {
+                            fn_411960(word, mask, d, -1, yo, -1, -x, x);
+                            word++;
+                            mask += 4;
+                            x += 128;
+                            d += 128;
+                        }
+                        while (x <= vp_w_m128_46ee80) {
+                            fn_411960(word, mask, d, -1, yo, 0, 0, 0);
+                            word++;
+                            mask += 4;
+                            x += 128;
+                            d += 128;
+                        }
+                        if (x < vp_w_471080)
+                            fn_411960(word, mask, d, -1, yo, 1, vp_w_471080 - x, x);
+                    }
+                    dst += pitch32_4526f0;
+                    word = layer_grid_46ef40[i][1];
+                    mask = layer_masks_4710a0[i][1];
+                    y += 32;
+                }
+                while (y <= vp_h_m32_46ee00) {
+                    x = layer_offx_46ede0[i];
+                    w = word;
+                    m = mask;
+                    d = dst;
+                    if (x < 0) {
+                        fn_411960(w, m, d, 0, 0, -1, -x, x);
+                        w++;
+                        m += 4;
+                        x += 128;
+                        d += 128;
+                    }
+                    while (x <= vp_w_m128_46ee80) {
+                        fn_411960(w, m, d, 0, 0, 0, 0, 0);
+                        w++;
+                        m += 4;
+                        x += 128;
+                        d += 128;
+                    }
+                    if (x < vp_w_471080)
+                        fn_411960(w, m, d, 0, 0, 1, vp_w_471080 - x, x);
+                    dst += pitch32_4526f0;
+                    word += 8;
+                    mask += 32;
+                    y += 32;
+                }
+                if (y < vp_h_470f70) {
+                    int h = vp_h_470f70 - y;
+                    x = layer_offx_46ede0[i];
+                    if (x < 0) {
+                        fn_411960(word, mask, dst, 1, h, -1, -x, x);
+                        word++;
+                        mask += 4;
+                        x += 128;
+                        dst += 128;
+                    }
+                    while (x <= vp_w_m128_46ee80) {
+                        fn_411960(word, mask, dst, 1, h, 0, 0, 0);
+                        word++;
+                        mask += 4;
+                        x += 128;
+                        dst += 128;
+                    }
+                    if (x < vp_w_471080)
+                        fn_411960(word, mask, dst, 1, h, 1, vp_w_471080 - x, x);
+                }
+            }
+        }
+        fn_40e3f0(i, vp_cur_4526f4);
+    }
+}
+
+/* 0x426960: list the video modes that fit want (all of them without one) into out, at most max; returns how many */
+int fn_426960(VideoMode38 *want, VideoMode38 *out, int max)
+{
+    enum_video_modes_inline(fnptr_4548d0);
+    if (want) {
+        VideoMode38 *m = modes_4548e4;
+        int n = 0, i;
+
+        for (i = 0; i < mode_cnt_4548e8; i++, m++) {
+            if (!max)
+                break;
+            switch (want->kind) {
+            case 0:
+                break;
+            case 1:
+                if (m->kind != 4)
+                    continue;
+                break;
+            case 2:
+                if (m->kind != 5)
+                    continue;
+                break;
+            default:
+                if (m->kind != want->kind)
+                    continue;
+                break;
+            }
+            if (want->flag_1d == 1 && !m->flag_1d)
+                continue;
+            if (want->width && want->width != m->width)
+                continue;
+            if (want->height && want->height != m->height)
+                continue;
+            if (want->bpp && want->bpp != m->bpp)
+                continue;
+            if (want->has_masks && (want->r_mask != m->r_mask || want->g_mask != m->g_mask || want->b_mask != m->b_mask))
+                continue;
+            out[0] = *m;
+            n++;
+            out++;
+            max--;
+        }
+        return n;
+    } else {
+        int n = max < mode_cnt_4548e8 ? max : mode_cnt_4548e8;
+
+        fnptr_44b860(out, modes_4548e4, n * sizeof(VideoMode38));
+        return n;
+    }
+}
+
+typedef struct DibInfo {
+    BITMAPINFOHEADER h;
+    union {
+        RGBQUAD rgb[256];
+        unsigned short index[256];
+        unsigned int mask[3];
+    } u;
+} DibInfo;
+
+extern DibInfo dib_453cd8;              /* 0x453cd8 */
+extern HBITMAP gdi_bmp_454944;          /* 0x454944 */
+extern int val_4db250;                  /* 0x4db250 */
+
+static __inline void surf_link_in(SurfaceWrap *s)
+{
+    if (list_4548f8) {
+        list_4548f8->prev = (ListNode *)s;
+        s->next = (SurfaceWrap *)list_4548f8;
+    }
+    list_4548f8 = (ListNode *)s;
+}
+
+/* 0x429c40: set up video mode m on GDI: one DIB section that holds all buffers, and a surface for each
+ *
+ * differs: 6 rows: one load in the index loop stands elsewhere, and an add in the surfaces loop is scheduled later */
+void fn_429c40(VideoMode38 *m)
+{
+    int i;
+    unsigned int pitch, size;
+    int usage = 0;
+    char *bits = 0;
+
+    memset(&dib_453cd8.h, 0, sizeof(BITMAPINFOHEADER));
+    dib_453cd8.h.biSize = sizeof(BITMAPINFOHEADER);
+    dib_453cd8.h.biWidth = (m->width + 3) & ~3;
+    dib_453cd8.h.biHeight = -(m->flag_1f * m->height);
+    dib_453cd8.h.biPlanes = 1;
+    dib_453cd8.h.biBitCount = m->bpp;
+    dib_453cd8.h.biCompression = 0;
+    pitch = (unsigned int)(((m->width + 3) & ~3) * m->bpp) >> 3;
+    size = pitch * m->height;
+    if (m->bpp == 8) {
+        if (GetDeviceCaps(hdc_453b64, BITSPIXEL) == 8) {
+            usage = DIB_PAL_COLORS;
+            {
+                unsigned short *q = dib_453cd8.u.index;
+                for (i = 0; i < 256; i++)
+                    *q++ = i;
+            }
+        } else {
+            RGBQUAD *q = dib_453cd8.u.rgb;
+            for (i = 0; i < 256; q++, i++) {
+                (*q).rgbRed = dd_pal_entries_44c91c[i].peRed;
+                (*q).rgbGreen = dd_pal_entries_44c91c[i].peGreen;
+                (*q).rgbReserved = 0;
+                (*q).rgbBlue = dd_pal_entries_44c91c[i].peBlue;
+            }
+        }
+    } else if (m->bpp > 8) {
+        unsigned int masks[2][3] = { { 0xf800, 0x7e0, 0x1f }, { 0xff0000, 0xff00, 0xff } };
+        unsigned char k = (m->bpp >> 4) - 1;
+        dd_fmt_44c8c4.flags = 1;
+        dib_453cd8.h.biCompression = BI_BITFIELDS;
+        dd_fmt_44c8c4.r_mask = masks[k][0];
+        dd_fmt_44c8c4.g_mask = masks[k][1];
+        dd_fmt_44c8c4.b_mask = masks[k][2];
+        dib_453cd8.u.mask[0] = dd_fmt_44c8c4.r_mask;
+        dib_453cd8.u.mask[1] = dd_fmt_44c8c4.g_mask;
+        dib_453cd8.u.mask[2] = dd_fmt_44c8c4.b_mask;
+    }
+    if (gdi_dc_45494c)
+        DeleteDC(gdi_dc_45494c);
+    gdi_dc_45494c = CreateCompatibleDC(0);
+    if (m->bpp == 8) {
+        if (!gdi_pal_454948)
+            gdi_pal_454948 = CreatePalette(&log_pal_44c918);
+        SelectPalette(gdi_dc_45494c, gdi_pal_454948, 0);
+        RealizePalette(gdi_dc_45494c);
+    }
+    gdi_bmp_454944 = CreateDIBSection(gdi_dc_45494c, (BITMAPINFO *)&dib_453cd8, usage, (void **)&bits, 0, 0);
+    if (!gdi_bmp_454944)
+        error_dialog("Could not create DIBSection");
+    memset(bits, 0, size * m->flag_1f);
+    SelectObject(gdi_dc_45494c, gdi_bmp_454944);
+    for (i = 0; i < m->flag_1f; i++) {
+        SurfaceWrap **s = (SurfaceWrap **)&surfaces_454910[i];
+        *s = mem_alloc_zero(sizeof(SurfaceWrap));
+        fnptr_44b860(*s, m, 0x1c);
+        (*s)->mem_type = 3;
+        (*s)->pixels = 0;
+        (*s)->pitch = 0;
+        (*s)->kind = 4;
+        (*s)->ddsurf = bits + i * size;
+        (*s)->sw_pitch = pitch;
+        surf_link_in(*s);
+    }
+    surface_454900 = mem_alloc_zero(sizeof(SurfaceWrap));
+    fnptr_44b860(surface_454900, m, 0x1c);
+    surface_454900->mem_type = 1;
+    surface_454900->pixels = 0;
+    surface_454900->pitch = 0;
+    surface_454900->kind = 4;
+    surface_454900->ddsurf = (void *)0xdeadbeaf;
+    surf_link_in(surface_454900);
+    val_4db240 = 0;
+    fn_ptr_4db244 = fn_429fc0;
+    fn_ptr_4db248 = 0;
+    val_4db254 = 0;
+    fn_ptr_4db24c = 0;
+    val_4db250 = 0;
+    fnptr_453cd4 = (int (*)(void))fn_429b50;
+}
+
+#define SEG16(x, y) (((unsigned short *)(p + (y) * dword_4db260))[x] = 0xffff)
+#define SEG8(x, y) (p[(y) * dword_4db260 + (x)] = 15)
+
+/* 0x40db00: write digits and a few letters as seven-segment figures of 5 by 7 pixels */
+void text_draw_40db00(int x, int y, const char *s)
+{
+    int seg;
+    char *p;
+    int px;
+    const unsigned char *c;
+
+    if (!*s)
+        return;
+    c = (const unsigned char *)s;
+    px = x;
+    do {
+        p = (char *)dword_4db264 + y * dword_4db260 + (px << val_4db220);
+        seg = 0;
+        switch (*c) {
+        case '0': seg = 0x7d; break;
+        case '1': seg = 0x50; break;
+        case '2': seg = 0x37; break;
+        case '3': seg = 0x57; break;
+        case '4': seg = 0x5a; break;
+        case '6': seg = 0x6f; break;
+        case '7': seg = 0x51; break;
+        case '8': seg = 0x7f; break;
+        case '9': seg = 0x5f; break;
+        case 'F': seg = 0x2b; break;
+        case 'P': seg = 0x3b; break;
+        case '5':
+        case 'S': seg = 0x4f; break;
+        case 'U': seg = 0x7c; break;
+        case 'D': seg = 0x76; break;
+        case 'L': seg = 0x2c; break;
+        case 'R': seg = 0x7b; break;
+        case '-': seg = 2; break;
+        case '.':
+            if (dword_4db224 == 16)
+                SEG16(2, 6);
+            else
+                SEG8(2, 6);
+        default:
+            seg = 0;
+            break;
+        }
+        if (dword_4db224 == 16) {
+            if (seg & 1) {
+                SEG16(3, 0);
+                SEG16(2, 0);
+                SEG16(1, 0);
+            }
+            if (seg & 2) {
+                SEG16(3, 3);
+                SEG16(2, 3);
+                SEG16(1, 3);
+            }
+            if (seg & 4) {
+                SEG16(3, 6);
+                SEG16(2, 6);
+                SEG16(1, 6);
+            }
+            if (seg & 8) {
+                SEG16(0, 2);
+                SEG16(0, 1);
+            }
+            if (seg & 0x10) {
+                SEG16(4, 2);
+                SEG16(4, 1);
+            }
+            if (seg & 0x20) {
+                SEG16(0, 5);
+                SEG16(0, 4);
+            }
+            if (seg & 0x40) {
+                SEG16(4, 5);
+                SEG16(4, 4);
+            }
+        } else {
+            if (seg & 1) {
+                SEG8(3, 0);
+                SEG8(2, 0);
+                SEG8(1, 0);
+            }
+            if (seg & 2) {
+                SEG8(3, 3);
+                SEG8(2, 3);
+                SEG8(1, 3);
+            }
+            if (seg & 4) {
+                SEG8(3, 6);
+                SEG8(2, 6);
+                SEG8(1, 6);
+            }
+            if (seg & 8) {
+                SEG8(0, 2);
+                SEG8(0, 1);
+            }
+            if (seg & 0x10) {
+                SEG8(4, 2);
+                SEG8(4, 1);
+            }
+            if (seg & 0x20) {
+                SEG8(0, 5);
+                SEG8(0, 4);
+            }
+            if (seg & 0x40) {
+                SEG8(4, 5);
+                SEG8(4, 4);
+            }
+        }
+        px += 6;
+        c++;
+    } while (*c);
+}
+
+extern int fps_on_4c542c;               /* 0x4c542c */
+extern int dword_4c1408;                /* 0x4c1408 */
+
+/* 0x40beb0: draw what lies over player n's view: items, lives, scores, the clock figures and the energy bar
+ *
+ * differs: 12 rows: register choice and load order in one frame draw (screen_width - 50) */
+void fn_40beb0(int n)
+{
+    char text[80];
+    Player *p = &players[n];
+    int font, f, t;
+
+    p->field_12c = fade_tick_4c57c0;
+    font = anim_sets[9] + 1;
+    fn_40e800(20, screen_height - 30, 1, 0, anims[anim_sets[16] + 1].frames[((unsigned int)game_ticks >> 3) % anims[anim_sets[16] + 1].count]);
+    if (p->field_118 <= 0)
+        strcpy(text, "X 0");
+    else
+        sprintf(text, "X %i", p->field_118);
+    fn_41aa50(40, screen_height - 30, text, font);
+    t = (unsigned int)game_ticks >> 2;
+    f = anims[anim_sets[16] + 2].frames[t % anims[anim_sets[16] + 2].count];
+    fn_40e800(frames_481f80[f].pad_08 + screen_width - 100, screen_height - 50, 1, 0, f);
+    if (p->field_144 <= 0)
+        strcpy(text, "X 0");
+    else
+        sprintf(text, "X %i", p->field_144);
+    fn_41aa50(screen_width - 60, screen_height - 30, text, font);
+    if (!dword_4c1408) {
+        fn_40e800(50, 30, 1, 0, anims[anim_sets[5] + 5].frames[0]);
+        fn_40e800(50, 30, 1, 0, anims[anim_sets[5] + 6].frames[p->field_140 / 10]);
+        fn_40e800(50, 30, 1, 0, anims[anim_sets[5] + 7].frames[p->field_140 % 10]);
+        fn_40e800(screen_width - 50, 30, 1, 0, anims[anim_sets[5]].frames[0]);
+        fn_40e800(screen_width - 50, 30, 1, 0, anims[anim_sets[5] + 1].frames[p->batteries / 10]);
+        fn_40e800(screen_width - 50, 30, 1, 0, anims[anim_sets[5] + 2].frames[p->batteries % 10]);
+    }
+    fn_40e800(screen_width / 2, 30, 1, 0, anims[anim_sets[5] + 3].frames[0]);
+    if (p->field_060 > 0) {
+        int save;
+        int x;
+
+        f = anims[anim_sets[5] + 4].frames[0];
+        save = screen_width;
+        x = frames_481f80[f].pad_08 + screen_width / 2;
+        screen_width = frames_481f80[f].width * p->field_060 / 7000 + x;
+        ((void (*)(void *, int, int))fnptr_46ed90)(frames_481f80[f].data, x, frames_481f80[f].field_0a + 30);
+        screen_width = save;
+    }
+    if (fps_on_4c542c)
+        fps_draw();
+}
+
+extern int slots_drawn_452840;          /* 0x452840 */
+extern void __fastcall fn_415cb0(int, int, int, int); /* 0x415cb0 */
+
+/* 0x4178a0: draw the particles, seen from player n
+ *
+ * differs: 16 rows: registers for kind and one frame number; the loop ends on the pointer (cmp esi) in the game, on i here */
+void fn_4178a0(int n)
+{
+    int i, x, y;
+    Player *p = &players[n];
+    unsigned char *q;
+
+    Slot *s;
+
+    slots_drawn_452840 = 1;
+    for (i = 0, s = slots; i < 512; i++, s++) {
+        int kind;
+
+        if (!s->used)
+            continue;
+        kind = s->used;
+        x = (s->x - p->view_x) / 65536;
+        y = (s->y - p->view_y) / 65536;
+        if (kind >= 0x40) {
+            if (x >= -64 && y >= -128 && x < screen_width + 48 && y < screen_height + 48) {
+                fn_415cb0(x, y, s->pad_10, s->field_17);
+                s->field_16++;
+            }
+        } else if (kind == 6) {
+            if (y >= 0 && x >= -64 && x <= screen_width) {
+                fn_41aa50(x, y, &s->field_17, anim_sets[9] + 1);
+                s->field_16++;
+            }
+        } else if (kind == 5) {
+            if (x >= -16 && y >= -16 && x < screen_width + 16 && y < screen_height + 16) {
+                fn_40e800(x, y, 1, 0, anims[anim_sets[13] + 61].frames[((unsigned int)(game_ticks + i) >> 2) % kind]);
+                s->field_16++;
+            }
+        } else if (kind == 9) {
+            if (x >= -16 && y >= -16 && x < screen_width + 16 && y < screen_height + 16) {
+                fn_40e800(x, y, 1, 0, anims[anim_sets[23]].frames[s->field_17]);
+                s->field_16++;
+            }
+        } else if (kind == 7) {
+            int a = anim_sets[8];
+            if (s->field_19)
+                a++;
+            fn_40e800(x, y, 1, 0, anims[a].frames[s->field_17]);
+            s->field_16++;
+        } else if (kind == 8) {
+            fn_40e800(x, y, 1, 0, anims[anim_sets[24]].frames[s->field_18]);
+            s->field_16++;
+        } else if ((unsigned int)x < (unsigned int)(screen_width - 4) && (unsigned int)y < (unsigned int)(screen_height - 3)) {
+            s->field_16++;
+            if (dword_4db224 == 8)
+                q = (unsigned char *)(y * dword_4db260 + x + dword_4db264);
+            else
+                q = (unsigned char *)(y * dword_4db260 + dword_4db264 + x * 2);
+            if (kind == 1) {
+                if (s->field_15 == 0) {
+                    q[0] = ((unsigned char *)&s->field_17)[0];
+                } else if (s->field_15 == 1) {
+                    q[0] = ((unsigned char *)&s->field_17)[0];
+                    if (((unsigned char *)&s->field_17)[1])
+                        q[1] = ((unsigned char *)&s->field_17)[1];
+                    q += dword_4db260;
+                    if (((unsigned char *)&s->field_17)[2])
+                        q[0] = ((unsigned char *)&s->field_17)[2];
+                    if (((unsigned char *)&s->field_17)[3])
+                        q[1] = ((unsigned char *)&s->field_17)[3];
+                } else {
+                    q[0] = ((unsigned char *)&s->field_17)[0];
+                    if (((unsigned char *)&s->field_17)[1])
+                        q[1] = ((unsigned char *)&s->field_17)[1];
+                    if (((unsigned char *)&s->field_17)[2])
+                        q[2] = ((unsigned char *)&s->field_17)[2];
+                    q += dword_4db260;
+                    if (((unsigned char *)&s->field_17)[3])
+                        q[0] = ((unsigned char *)&s->field_17)[3];
+                    if (((unsigned char *)&s->field_17)[4])
+                        q[1] = ((unsigned char *)&s->field_17)[4];
+                    if (((unsigned char *)&s->field_17)[5])
+                        q[2] = ((unsigned char *)&s->field_17)[5];
+                    q += dword_4db260;
+                    if (((unsigned char *)&s->field_17)[6])
+                        q[0] = ((unsigned char *)&s->field_17)[6];
+                    if (((unsigned char *)&s->field_17)[7])
+                        q[1] = ((unsigned char *)&s->field_17)[7];
+                    if (((unsigned char *)&s->field_17)[8])
+                        q[2] = ((unsigned char *)&s->field_17)[8];
+                }
+            } else if (kind == 2) {
+                fn_417810(x, y, s->field_15, s->field_17);
+            } else if (kind == 3) {
+                fn_417700(x, y, s->field_15, 0xee);
+            } else if (kind == 4) {
+                int dx;
+                q[0] = s->field_17;
+                dx = rnd() & 1;
+                q += rnd() & 1 ? 0 : dword_4db260;
+                q[dx] = s->field_17;
+            }
+        }
+    }
+}
+
+extern void fn_41ad70(int, int, int, int); /* 0x41ad70 */
+
+#define BLIT(fn, e, y) ((void (*)(void *, int, int))fn)(frames_481f80[(e)->frame].data, (e)->x, y)
+#define BLIT4(fn, e) ((void (*)(void *, int, int, int))fn)(frames_481f80[(e)->frame].data, (e)->x, (e)->y, (e)->field_0a)
+#define MIRRORED(e) ((char)(e)->field_0b < 0)
+
+/* 0x40e3f0: draw the queued sprites that lie on this layer; on layer 3 the water, shadows and particles too */
+void fn_40e3f0(int layer, int player)
+{
+    int i;
+    DrawEnt *e;
+
+    if (!table_452218[layer] || !table_452218_count)
+        return;
+    if (table_452218_count >= 256)
+        table_452218_count = 256;
+    if (layer == 3) {
+        for (i = 0; i < table_452218_count; i++) {
+            e = &draw_ents_4b0120[i];
+            if (e->field_0c == 4) {
+                fn_41ad70(e->x, e->y, e->frame, 0);
+            } else if (e->field_0c == 10) {
+                if (MIRRORED(e))
+                    BLIT(fnptr_46ed84, e, e->y);
+                else
+                    BLIT(fnptr_46ed90, e, e->y);
+            }
+        }
+    }
+    for (i = 0; i < table_452218_count; i++) {
+        e = &draw_ents_4b0120[i];
+        if (e->layer != layer)
+            continue;
+        switch (e->field_0c) {
+        case 0:
+            if (MIRRORED(e))
+                BLIT(fnptr_46ed84, e, e->y);
+            else
+                BLIT(fnptr_46ed90, e, e->y);
+            break;
+        case 1:
+            if (MIRRORED(e))
+                BLIT(fnptr_46ed8c, e, e->y);
+            else
+                BLIT(fnptr_46ed9c, e, e->y);
+            break;
+        case 2:
+            if (MIRRORED(e))
+                BLIT4(fnptr_46ed94, e);
+            else
+                BLIT4(fnptr_46ed88, e);
+            break;
+        case 5:
+            if (MIRRORED(e))
+                BLIT4(fnptr_46eda4, e);
+            else
+                BLIT4(fnptr_46ed98, e);
+            break;
+        case 3:
+            fn_4187f0(i);
+            break;
+        case 8: {
+            int h = screen_height;
+            int base = dword_4db264;
+            int t = e->y + e->field_0a;
+
+            if (t < screen_height) {
+                if (t >= 0) {
+                    dword_4db264 = t * dword_4db260 + base;
+                    screen_height -= t;
+                } else {
+                    t = 0;
+                }
+                if (MIRRORED(e))
+                    BLIT(fnptr_46ed84, e, e->y - t);
+                else
+                    BLIT(fnptr_46ed90, e, e->y - t);
+                dword_4db264 = base;
+                screen_height = h;
+            }
+            break;
+        }
+        }
+    }
+    if (layer == 3) {
+        for (i = 0; i < table_452218_count; i++) {
+            e = &draw_ents_4b0120[i];
+            if (e->field_0c == 9) {
+                if (MIRRORED(e))
+                    BLIT(fnptr_46ed84, e, e->y);
+                else
+                    BLIT(fnptr_46ed90, e, e->y);
+            }
+        }
+        fn_4178a0(player);
+        for (i = 0; i < table_452218_count; i++) {
+            e = &draw_ents_4b0120[i];
+            if (e->field_0c == 4)
+                fn_41ad70(e->x, e->y, e->frame, 1);
+        }
+    }
+}
+
+extern char flag_454920;                /* 0x454920 */
+extern void *ddclip_45493c;             /* 0x45493c */
+
+static __inline unsigned char unlock_in(SurfaceWrap *s)
+{
+    if (!s) {
+        if (!dword_4db264)
+            return 0;
+        fn_427a80(surfaces_454910[0]);
+        dword_4db264 = 0;
+        dword_4db260 = 0;
+        return 1;
+    }
+    if (!s->pixels)
+        return 0;
+    if (s->kind == 5)
+        ddraw_check(((int (__stdcall **)(void *, void *))(*(void ***)s->ddsurf))[32](s->ddsurf, s->pixels));
+    s->pixels = 0;
+    s->pitch = 0;
+    return 1;
+}
+
+static __inline void surf_free_in(SurfaceWrap *s)
+{
+    if (!s || !s->kind)
+        return;
+    if (s->pixels) {
+        if (s->kind == 5)
+            fn_4296e0(s);
+        s->pixels = 0;
+        s->pitch = 0;
+    }
+    switch (s->kind) {
+    case 4:
+        break;
+    case 5:
+        fn_429310(s);
+        break;
+    }
+    if (s->extra_buf)
+        mem_release(s->extra_buf);
+    list_remove_4548f8((ListNode *)s);
+    memset(s, 0, sizeof(SurfaceWrap));
+    mem_release(s);
+}
+
+static __inline void surf_free2_in(SurfaceWrap *s)
+{
+    int *kind = &s->kind;
+
+    if (!s || !*kind)
+        return;
+    if (s->pixels)
+        fn_427a80(s);
+    switch (*kind) {
+    case 4:
+        break;
+    case 5:
+        ddraw_check(((int (__stdcall **)(void *))(*(void ***)s->ddsurf))[2](s->ddsurf));
+        break;
+    }
+    if (s->extra_buf)
+        mem_release(s->extra_buf);
+    list_remove_4548f8((ListNode *)s);
+    memset(s, 0, sizeof(SurfaceWrap));
+    mem_release(s);
+}
+
+/* 0x427f60: close the display: free all surfaces and give the screen back (not when it is only resized)
+ *
+ * differs: 15 rows: load order for the row width, and kind is read through a kept pointer in the last release */
+void __fastcall fn_427f60(unsigned char resize)
+{
+    char text[128] = "VID: ";
+    int kind;
+    unsigned int i;
+    SurfaceWrap *s;
+
+    strcat(text, resize ? "Resizing display " : "Closing display ");
+    if ((flags_4548e0 & 8) || !surface_454900)
+        return;
+    kind = surface_454900->kind;
+    for (i = 0; i < 3; i++) {
+        surf_free_in((SurfaceWrap *)surfaces_454910[i]);
+        if ((&surface_454900)[i] && kind == 5) {
+            unsigned int w, y;
+            int pitch, off;
+
+            s = (&surface_454900)[i];
+            if (!s) {
+                if (dword_4db264)
+                    continue;
+                fn_427940(surfaces_454910[0]);
+                dword_4db264 = (int)((SurfaceWrap *)surfaces_454910[0])->pixels;
+                dword_4db260 = ((SurfaceWrap *)surfaces_454910[0])->pitch;
+            } else {
+                if (s->pixels)
+                    continue;
+                if (s->kind == 5) {
+                    if (!fn_429610(s))
+                        continue;
+                } else {
+                    s->pixels = s->ddsurf;
+                    s->pitch = s->sw_pitch;
+                }
+            }
+            pitch = (&surface_454900)[i]->pitch;
+            w = (unsigned int)(surface_454900->bpp * surface_454900->width) >> 3;
+            for (y = 0; y < (unsigned int)surface_454900->height; y++)
+                memset((char *)(&surface_454900)[i]->pixels + y * pitch, 0, w);
+            unlock_in((&surface_454900)[i]);
+        }
+    }
+    surf_free2_in(surface_454900);
+    for (i = 0; i < 3; i++) {
+        surfaces_454910[i] = 0;
+        (&surface_454900)[i] = 0;
+    }
+    flags_4548e0 |= 8;
+    switch (kind) {
+    case 5:
+        strcat(text, "(DirectDraw)");
+        log_printf(text);
+        if (!resize && !flag_454920) {
+            ((int (__stdcall **)(void *, HWND, int))(*(void ***)ddraw_454934))[20](ddraw_454934, main_window, 8);
+            ((int (__stdcall **)(void *))(*(void ***)ddraw_454934))[10](ddraw_454934);
+        }
+        if (ddclip_45493c) {
+            ((int (__stdcall **)(void *))(*(void ***)ddclip_45493c))[2](ddclip_45493c);
+            ddclip_45493c = 0;
+        }
+        if (ddpal_454938) {
+            ((int (__stdcall **)(void *))(*(void ***)ddpal_454938))[2](ddpal_454938);
+            ddpal_454938 = 0;
+        }
+        break;
+    case 4:
+        strcat(text, "(DIBSection)");
+        log_printf(text);
+        if (gdi_bmp_454944) {
+            DeleteObject(gdi_bmp_454944);
+            if (gdi_pal_454948)
+                DeleteObject(gdi_pal_454948);
+            if (gdi_dc_45494c)
+                DeleteDC(gdi_dc_45494c);
+            gdi_bmp_454944 = 0;
+            gdi_pal_454948 = 0;
+            gdi_dc_45494c = 0;
+        }
+        break;
+    }
+    flags_4548e0 &= ~8;
+}
+
+extern int pause_held_45227c;           /* 0x45227c */
+extern int cheat_len_4af540;            /* 0x4af540 */
+extern char cheat_buf_4af520[32];       /* 0x4af520 */
+extern const char *cheat_words_44a9b8[12]; /* 0x44a9b8 */
+extern int cheats_used_4c57b4;          /* 0x4c57b4 */
+extern int flag_4c57bc;                 /* 0x4c57bc */
+extern int flag_4d7ec0;                 /* 0x4d7ec0 */
+extern char next_level_49f4b3[];        /* 0x49f4b3 */
+
+/* 0x40f570: the keys of a running level (pause, escape, F1, tab, F12) and the typed cheat words
+ *
+ * differs: 41 rows: the typed letter is in eax and spilled in the game, in edx here */
+void fn_40f570(int n)
+{
+    int key, c, i, k;
+
+    key = (unsigned short)key2_queue_pop();
+    fn_40f2a0(n);
+    if (keys_4db2c0[VK_PAUSE]) {
+        if (!pause_held_45227c) {
+            dword_4d58e4 = !dword_4d58e4;
+            pause_held_45227c = 1;
+        }
+    } else if (pause_held_45227c) {
+        pause_held_45227c = 0;
+        dword_4d58e4 = !dword_4d58e4;
+    }
+    if (key == VK_ESCAPE)
+        dword_4daba0 = 1;
+    else if (key == VK_F1)
+        flag_4d7ec0 = 1;
+    else if (key == VK_TAB)
+        fps_on_4c542c = !fps_on_4c542c;
+    else if (key == VK_F12)
+        dword_4c1404 = 1;
+    c = key_queue_pop();
+    if (cheat_len_4af540 <= 1) {
+        if (c == 'h') {
+            cheat_buf_4af520[cheat_len_4af540] = key;
+            cheat_len_4af540++;
+            cheat_buf_4af520[cheat_len_4af540] = 0;
+        } else if (c >= 'a' && c <= 'z') {
+            memset(cheat_buf_4af520, 0, 32);
+            cheat_len_4af540 = 0;
+        } else if (key == VK_BACK && cheat_len_4af540 > 0) {
+            cheat_len_4af540--;
+            cheat_buf_4af520[cheat_len_4af540] = 0;
+        }
+        return;
+    }
+    if (key == VK_SPACE || key == VK_RETURN) {
+        memset(cheat_buf_4af520, 0, 32);
+        cheat_len_4af540 = 0;
+    } else if (key == VK_BACK) {
+        cheat_len_4af540--;
+        cheat_buf_4af520[cheat_len_4af540] = 0;
+    }
+    if (c < 'a' || c > 'z')
+        return;
+    if (c == 'h' && cheat_buf_4af520[cheat_len_4af540 - 1] == 'h') {
+        memset(cheat_buf_4af520, 0, 32);
+        cheat_buf_4af520[0] = 'h';
+        cheat_buf_4af520[1] = 'h';
+        cheat_len_4af540 = 2;
+        return;
+    }
+    cheat_buf_4af520[cheat_len_4af540] = c;
+    cheat_len_4af540++;
+    cheat_buf_4af520[cheat_len_4af540] = 0;
+    for (i = 0; i < 12; i++) {
+        if (_stricmp(cheat_buf_4af520, cheat_words_44a9b8[i]) != 0)
+            continue;
+        cheats_used_4c57b4++;
+        if (i == 0) {
+            players[0].field_070 = !players[0].field_070;
+        } else if (i == 1) {
+            players[0].field_060 = -1;
+        } else if (i == 2) {
+            players[0].field_120 = players[0].field_120 > 0 ? 0 : 21000;
+        } else if (i == 3) {
+            dword_4daba8 = 6;
+            strcpy(level_name_4d8340, next_level_49f4b3);
+        } else if (i == 4) {
+            players[0].field_144 = 4;
+        } else if (i == 5) {
+            players[0].field_060 = 7000;
+            if (players[0].field_118 < 0)
+                players[0].field_118 = 0;
+        } else if (i == 6) {
+            players[0].field_140 = 15;
+        } else if (i == 7) {
+            for (k = 1; k < object_count; k++) {
+                if (objects[k].behavior == obj_4056e0) {
+                    if (near_player(objects[k].x, objects[k].y)) {
+                        sound_play(objects[k].x, objects[k].y, 0x26, 100, 0);
+                        fn_416850(k, 2);
+                    }
+                    object_free(k);
+                }
+            }
+        } else if (i == 8) {
+            for (k = 1; k < object_count; k++) {
+                if (objects[k].behavior == obj_401f50 || objects[k].behavior == obj_404250) {
+                    if (near_player(objects[k].x, objects[k].y)) {
+                        sound_play(objects[k].x, objects[k].y, 0x26, 100, 0);
+                        fn_416850(k, 2);
+                    }
+                    object_free(k);
+                }
+            }
+        } else if (i == 9) {
+            memset(flags_4b11e0, 0xff, 256);
+            for (k = 0; k < 256; k++)
+                triggers_4d7dc0[k]++;
+        } else if (i == 10) {
+            flag_4c57bc = !flag_4c57bc;
+        } else if (i == 11) {
+            players[0].field_118++;
+        }
+        memset(cheat_buf_4af520, 0, 32);
+        cheat_len_4af540 = 0;
+    }
+}
+
+#pragma pack(push, 1)
+typedef struct LevelFileHdr {           /* 0x52 bytes at the start of a .j2l file */
+    char magic[8];                      /* 0x00 */
+    char name[32];                      /* 0x08 */
+    unsigned short version;             /* 0x28: 0x202 */
+    int file_len;                       /* 0x2a */
+    unsigned int crc;                   /* 0x2e: of the rest */
+    int info_comp;                      /* 0x32 */
+    int info_len;                       /* 0x36 */
+    int events_comp;                    /* 0x3a */
+    int events_len;                     /* 0x3e */
+    int words_comp;                     /* 0x42 */
+    int words_len;                      /* 0x46 */
+    int map_comp;                       /* 0x4a */
+    int map_len;                        /* 0x4e */
+} LevelFileHdr;
+
+typedef struct AnimDef {                /* 0x89 bytes: an animated tile as it is in the file, at 0x4a32ad */
+    unsigned short wait;                /* 0x00: extra frames on the last tile */
+    unsigned short wait_random;         /* 0x02: plus or minus so much */
+    unsigned short turn_wait;           /* 0x04: extra frames before going back */
+    unsigned char ping_pong;            /* 0x06 */
+    unsigned char fps;                  /* 0x07 */
+    unsigned char count;                /* 0x08 */
+    unsigned short frames[64];          /* 0x09: replaced by a pointer to the unrolled list */
+} AnimDef;
+
+typedef struct LevelInfo {              /* 0x49f440: the first unpacked block of a level */
+    char pad_00[9];
+    unsigned char field_09;             /* 0x09 */
+    unsigned char field_0a;             /* 0x0a */
+    unsigned short anim_count;          /* 0x0b */
+    unsigned char split_vert;           /* 0x0d */
+    char pad_0e[0x33 - 0x0e];
+    char tileset[0x3e6d - 0x33];        /* 0x33 */
+    AnimDef anim[128];                  /* 0x3e6d */
+} LevelInfo;
+#pragma pack(pop)
+
+extern LevelInfo level_info_49f440;     /* 0x49f440 */
+extern char level_magic_44ac7c[8];      /* 0x44ac7c */
+extern int snd_far_4d82e8;              /* 0x4d82e8 */
+extern int val_4d8314;                  /* 0x4d8314 */
+extern int val_4d832c;                  /* 0x4d832c */
+extern int val_4d8330;                  /* 0x4d8330 */
+extern int val_4d8334;                  /* 0x4d8334 */
+extern int val_4d8338;                  /* 0x4d8338 */
+extern void fn_410cf0(void);            /* 0x410cf0 */
+extern int memcmp(const void *, const void *, size_t);
+
+/* 0x4106a0: load a level of len bytes: header, events, tile words, layer maps, animated tiles and its tileset; 0 or an error
+ *
+ * differs: 6 rows: the ping-pong copy starts from edi + 9 in the game, from the spilled offset here */
+int fn_4106a0(File *f, char *path, int len)
+{
+    LevelFileHdr hdr;
+    char title[128];
+    unsigned short *map, *buf;
+    int i, j, wait, total, count, err;
+    unsigned int k, n;
+    AnimDef *a;
+
+    snd_far_4d82e8 = snd_far_y_4d82e4 = 0x7fffffff;
+    memset(flags_4b11e0, 0, 256);
+    memset(triggers_4d7dc0, 0, 256);
+    dword_4d8304 = 0;
+    dword_4d8308 = 0;
+    val_4d8314 = 0;
+    sound_num_4a87c0 = 0;
+    sound_bytes_4a87c4 = 0;
+    file_read(f, &hdr, 8);
+    fn_420420();
+    if (memcmp(hdr.magic, level_magic_44ac7c, 8) != 0)
+        return -3;
+    file_read(f, hdr.name, sizeof(hdr) - 8);
+    if (hdr.version != 0x202) {
+        log_printf("LEVEL: Level \"%s\" has version %u.%02x, not compatible with newest version %u.%02x\n", path, (unsigned char)(hdr.version >> 8), hdr.version & 0xff, 2, 2);
+        return -4;
+    }
+    sprintf(title, "%s - %s", title_449ac4, hdr.name);
+    window_set_title(title);
+    if (hdr.file_len != len)
+        return -5;
+    if (hdr.crc != fn_410170(f, len - sizeof(hdr)))
+        return -6;
+    err = fn_410200(f, &level_info_49f440, hdr.info_len, hdr.info_comp);
+    if (err)
+        return err;
+    val_4d832c = level_info_49f440.field_09;
+    val_4d8330 = val_4d8334 = level_info_49f440.field_0a;
+    split_vert_4d8328 = level_info_49f440.split_vert;
+    val_4d8338 = 1;
+    fn_414f80();
+    event_map_size_470f60 = hdr.events_len;
+    event_map_rows = fn_42a830(0, layer3_h_470f4c * 4);
+    event_map_rows[0] = fn_42a830(0, event_map_size_470f60);
+    err = fn_410200(f, event_map_rows[0], hdr.events_len, hdr.events_comp);
+    if (err)
+        return err;
+    for (i = 1; i < layer3_h_470f4c; i++)
+        event_map_rows[i] = event_map_rows[i - 1] + layer3_w_46ef0c;
+    layer_words = fn_42a830(0, hdr.words_len);
+    dword_4a87c8 = hdr.words_len;
+    err = fn_410200(f, layer_words, hdr.words_len, hdr.words_comp);
+    if (err)
+        return err;
+    map = fn_42a830(0, hdr.map_len);
+    err = fn_410200(f, map, hdr.map_len, hdr.map_comp);
+    if (err)
+        return err;
+    for (i = 0; i < 8; i++) {
+        int w = (int)(layer_tw_46ef00[i] + 3) >> 2;
+        int h = layer_h_470f40[i];
+
+        layer_46eec0[i] = (int)map;
+        if (layer_vis_46eda8[i])
+            map += h * w;
+        layer_map_46ee60[i] = fn_42a830(0, h * 4);
+        for (j = 0; j < h; j++)
+            layer_map_46ee60[i][j] = j * w + (unsigned short *)layer_46eec0[i];
+        fn_420420();
+    }
+    for (i = 0; i < level_info_49f440.anim_count; i++) {
+        n = level_info_49f440.anim[i].wait_random ? 4 : 1;
+        count = level_info_49f440.anim[i].count;
+        buf = fn_42a9e0(0, 0x1000);
+        total = 0;
+        if (!(i & 0xf))
+            fn_420420();
+        for (k = 0; k < n; k++) {
+            AnimDef *q = &level_info_49f440.anim[i];
+
+            j = ((rnd() & 0x7fff) - 0x3fff) * level_info_49f440.anim[i].wait_random / 0x4000;
+            if (j + q->wait < 0)
+                wait = 0;
+            else
+                wait = j + level_info_49f440.anim[i].wait;
+            for (j = 0; j < count; j++, total++)
+                buf[total] = level_info_49f440.anim[i].frames[j];
+            if (level_info_49f440.anim[i].ping_pong) {
+                for (j = 0; j < level_info_49f440.anim[i].turn_wait; j++, total++)
+                    buf[total] = buf[total - 1];
+                for (j = count - 1; j >= 0; j--, total++)
+                    buf[total] = level_info_49f440.anim[i].frames[j];
+            }
+            for (j = 0; j < wait; j++) {
+                buf[total] = buf[total - 1];
+                total++;
+            }
+        }
+        *(unsigned short **)level_info_49f440.anim[i].frames = buf;
+        level_info_49f440.anim[i].count = total;
+        fn_42aa40(0, total * 2);
+    }
+    err = fn_410410(level_info_49f440.tileset);
+    if (err)
+        return err;
+    fn_4150c0();
+    fn_411180();
+    fn_410cf0();
+    fn_410be0();
+    return 0;
+}
+
+extern VideoMode38 video_mode_cur_44c8b8; /* 0x44c8b8 */
+extern char byte_454950;                /* 0x454950 */
+extern char byte_4548dc;                /* 0x4548dc */
+extern int pixfmt_453c98[8];            /* 0x453c98: DDPIXELFORMAT */
+
+typedef struct SurfDesc {               /* the first 0x1c bytes of a SurfaceWrap or VideoMode38 */
+    unsigned char mem_type;
+    char pad_01[0x1b];
+} SurfDesc;
+
+static __inline unsigned char dd_open_in(VideoMode38 *m, unsigned char same)
+{
+    int i, level;
+    SurfaceWrap **s;
+
+    if (!same) {
+        level = 0x11;
+        if (!flag_4548d8)
+            level = 0x13;
+        if (!ddraw_check_in(((int (__stdcall **)(void *, HWND, int))(*(void ***)ddraw_454934))[20](ddraw_454934, main_window, level)))
+            return 0;
+    }
+    if (!ddraw_check(((int (__stdcall **)(void *, int, int, int, int, int))(*(void ***)ddraw_454934))[21](ddraw_454934, m->width, m->height, m->bpp, 0, 0)))
+        return 0;
+    for (i = 0, s = &surface_454900; (int)s < (int)(&surface_454900 + 3); s++, i++) {
+        if (i < m->flag_1e) {
+            (*s) = mem_alloc_zero(sizeof(SurfaceWrap));
+            fnptr_44b860((*s), m, 0x1c);
+            (*s)->kind = 5;
+            (*s)->mem_type = 1;
+            (*s)->pixels = 0;
+            (*s)->pitch = 0;
+            (*s)->kind = 5;
+        } else {
+            (*s) = 0;
+        }
+    }
+    fn_429190(surface_454900, m->flag_1e);
+    list_push_4548f8((ListNode *)surface_454900);
+    fn_429380(m);
+    fn_4294d0();
+    if (m->bpp > 8) {
+        memset(pixfmt_453c98, 0, 32);
+        pixfmt_453c98[0] = 32;
+        ((int (__stdcall **)(void *, void *))(*(void ***)surface_454900->ddsurf))[21](surface_454900->ddsurf, pixfmt_453c98);
+        video_mode_cur_44c8b8.has_masks = 1;
+        video_mode_cur_44c8b8.r_mask = pixfmt_453c98[4];
+        video_mode_cur_44c8b8.g_mask = pixfmt_453c98[5];
+        video_mode_cur_44c8b8.b_mask = pixfmt_453c98[6];
+    }
+    fn_4298e0();
+    fnptr_453cd4 = 0;
+    return 1;
+}
+
+/* 0x427240: open the display in mode m; false when that fails */
+unsigned char fn_427240(VideoMode *m)
+{
+    VideoMode38 v;
+    SurfDesc desc;
+    unsigned char same;
+    int i;
+
+    flags_4548e0 |= 4;
+    if (!fn_426960((VideoMode38 *)m, &v, 1)) {
+        flags_4548e0 &= ~4;
+        return 0;
+    }
+    if (dword_4db264) {
+        fn_427a80(surfaces_454910[0]);
+        dword_4db264 = 0;
+        dword_4db260 = 0;
+    }
+    same = (unsigned char)video_system == v.kind;
+    if (((VideoMode38 *)m)->flag_1d == 0) {
+        v.flag_1f = 1;
+        if (v.kind == 5)
+            v.flag_1e = 2;
+        else if (v.kind == 4)
+            v.flag_1e = 0;
+    } else if (((VideoMode38 *)m)->flag_1d == 1) {
+        v.flag_1e = ((VideoMode38 *)m)->flag_1e;
+        v.flag_1f = ((VideoMode38 *)m)->flag_1f;
+    }
+    if (!byte_454950) {
+        fn_42ded0();
+        byte_454950 = 1;
+    }
+    screen_width = m->width;
+    screen_height = m->height;
+    dword_4db224 = m->bpp;
+    val_4db220 = dword_4db224 >> 4;
+    video_mode_default = *m;
+    video_mode_cur_44c8b8 = v;
+    fn_427f60(same);
+    switch (v.kind) {
+    case 4:
+        fn_429c40(&v);
+        fn_41fb80();
+        fn_41dab0(0, 1);
+        break;
+    case 5:
+        fn_41dab0(1, 1);
+        if (!dd_open_in(&v, same)) {
+            if (same) {
+                if (ddclip_45493c) {
+                    ((int (__stdcall **)(void *))(*(void ***)ddclip_45493c))[2](ddclip_45493c);
+                    ddclip_45493c = 0;
+                }
+                if (ddpal_454938) {
+                    ((int (__stdcall **)(void *))(*(void ***)ddpal_454938))[2](ddpal_454938);
+                    ddpal_454938 = 0;
+                }
+            }
+            flags_4548e0 &= ~4;
+            return 0;
+        }
+        break;
+    }
+    fn_427640();
+    if (v.kind != 4) {
+        desc = *(SurfDesc *)&video_mode_cur_44c8b8;
+        desc.mem_type = 3;
+        for (i = 0; i < v.flag_1f; i++) {
+            surfaces_454910[i] = (void *)fn_427b80(&desc, v.kind == 5);
+            if (!surfaces_454910[i]) {
+                flags_4548e0 &= ~4;
+                return 0;
+            }
+        }
+    }
+    SetForegroundWindow(main_window);
+    flags_4548e0 &= ~4;
+    byte_4548dc = 1;
+    return 1;
+}
+
+#define COLLIDE_ROWS(SA, NA, SB, NB)                                          \
+    for (y = top; y < bottom; y++) {                                          \
+        pa = (unsigned int *)fa->pad_14 + (ia >> 5);                          \
+        pb = (unsigned int *)fb->pad_14 + (ib >> 5);                          \
+        ma = 1 << (ia & 31);                                                  \
+        mb = 1 << (ib & 31);                                                  \
+        va = *pa SA;                                                          \
+        vb = *pb SB;                                                          \
+        x = w;                                                                \
+        do {                                                                  \
+            unsigned int hit = vb & mb;                                       \
+            if ((va & ma) && hit) {                                           \
+                if (++hits > 7)                                               \
+                    return hits;                                              \
+            }                                                                 \
+            NA(ma, va, pa)                                                    \
+            NA##_B##NB(mb, vb, pb)                                            \
+            x--;                                                              \
+        } while (x > 0);                                                      \
+        ia += aw;                                                             \
+        ib += bw;                                                             \
+    }
+#define BIT_UP(m, v, p) m <<= 1; if (!m) { v = *p++; m = 1; }
+#define BIT_DOWN(m, v, p) m >>= 1; if (!m) { v = *p--; m = 0x80000000; }
+#define BIT_UP_BUP BIT_UP
+#define BIT_UP_BDOWN BIT_DOWN
+#define BIT_DOWN_BUP BIT_UP
+#define BIT_DOWN_BDOWN BIT_DOWN
+
+/* 0x407cc0: do the player's and the object's pictures overlap? The number of common pixels, up to 8
+ *
+ * differs: 344 rows: same steps, other registers and stack slots */
+int fn_407cc0(Player *p, Object *o)
+{
+    Frame *fa, *fb;
+    int hits = 0;
+    int adir, bdir, ax, ay, bx, by, abottom, bbottom, top, bottom, y, x, w;
+    unsigned int aw, ah, bw, bh, aleft, aright, bleft, bright, left, right;
+    unsigned int ia, ib, ma, mb, va, vb;
+    unsigned int *pa, *pb;
+
+    if ((unsigned int)p->frame <= 0 || (unsigned int)p->frame >= 5000)
+        return 0;
+    if ((unsigned int)o->frame <= 0 || (unsigned int)o->frame >= 5000)
+        return 0;
+    fb = &frames_481f80[o->frame];
+    fa = &frames_481f80[p->frame];
+    ax = p->x / 65536;
+    aw = fa->width;
+    adir = p->field_045;
+    ay = p->y / 65536 + fa->field_0a;
+    ah = fa->height;
+    bx = o->x / 65536;
+    bw = fb->width;
+    bdir = o->direction;
+    by = o->y / 65536 + fb->field_0a;
+    bh = fb->height;
+    if (adir < 0) {
+        ax -= fa->pad_08;
+        aleft = ax - aw;
+    } else {
+        adir = 1;
+        ax += fa->pad_08;
+        aleft = ax;
+    }
+    if (bdir < 0) {
+        bx -= fb->pad_08;
+        bleft = bx - bw;
+    } else {
+        bdir = 1;
+        bx += fb->pad_08;
+        bleft = bx;
+    }
+    aright = aleft + aw;
+    if (aright <= bleft)
+        return 0;
+    bright = bleft + bw;
+    if (aleft >= bright)
+        return 0;
+    abottom = ay + ah;
+    if (abottom <= by)
+        return 0;
+    bbottom = by + bh;
+    if (ay >= bbottom)
+        return 0;
+    left = aleft > bleft ? aleft : bleft;
+    right = aright < bright ? aright : bright;
+    top = ay > by ? ay : by;
+    bottom = abottom < bbottom ? abottom : bbottom;
+    if (adir < 0)
+        ia = (top - ay) * aw - left + ax;
+    else
+        ia = (top - ay) * aw - ax + left;
+    if (bdir < 0)
+        ib = (top - by) * bw - left + bx;
+    else
+        ib = (top - by) * bw - bx + left;
+    if (adir > 0 && bdir > 0) {
+        w = right - left;
+        COLLIDE_ROWS(++, BIT_UP, ++, UP)
+    } else if (adir > 0 && bdir < 0) {
+        w = right - left;
+        COLLIDE_ROWS(++, BIT_UP, --, DOWN)
+    } else if (adir < 0 && bdir > 0) {
+        w = right - left;
+        COLLIDE_ROWS(--, BIT_DOWN, ++, UP)
+    } else if (adir < 0 && bdir < 0) {
+        w = right - left;
+        COLLIDE_ROWS(--, BIT_DOWN, --, DOWN)
+    }
+    return hits;
 }

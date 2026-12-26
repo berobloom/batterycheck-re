@@ -262,7 +262,7 @@
 0x4a7750 anim_base_4a7750             # CONFIRMED: anim_sets[4] (0x4a7740 + 4*4), the set event 52 (0x404250) adds 0..7 to; the port keeps it a scalar
 0x4055d0 obj_4055d0                   # code by byte match (src/check.sh): flies at its target 64 ticks; which object is open
 0x4271d0 fps_get                      # CONFIRMED: how many of the last 256 flips fell in the last 1000 ms (byte-matched in src/battery.c)
-0x40db00 text_draw_40db00             # LIKELY: (x, y, string)
+0x40db00 text_draw_40db00             # CONFIRMED: (x, y, string); matched in src/battery.c
 0x426fb0 video_driver_name            # CONFIRMED: (mode-choice byte) -> string for the "with %s" of "Could not set video mode %ux%ux%u with %s" (caller 0x40edb0, format 0x44a768); 0/1/2/4/5 -> mode names, else 0
 0x425490 music_start                  # CONFIRMED: starts the loaded music and sets both volumes (byte-matched in src/battery.c)
 0x4af400 sounds_loaded                # LIKELY: 67 sample handles freed by 0x4194b0
@@ -323,7 +323,7 @@
 0x4b11e0 flags_4b11e0                 # SPECULATIVE: 4 bytes; obj_403090 waits for one
 0x4c1408 object_4c1408                # SPECULATIVE: an object index that obj_403090 triggers
 0x41fcd0 fn_41fcd0                    # CONFIRMED: milliseconds since timer_base_4539d0 (byte-matched in src/battery.c)
-0x409880 fn_409880                    # SPECULATIVE: (player, 7, 0) from obj_403fd0
+0x409880 fn_409880                    # CONFIRMED: (player, 7, 0) from obj_403fd0; matched in src/battery.c
 0x4b11c0 game_ticks                   # LIKELY: drives the water's sine wave and every-8-ticks events
 0x448030 sine                         # LIKELY: 1024 ints, amplitude 0x10000-ish (water surface /8192)
 0x4d8388 flag_4d8388                  # SPECULATIVE
@@ -419,7 +419,7 @@
 0x4db268 str_4db268                   # LIKELY: command-line or option string searched/stripped by fn_409440
 0x409440 fn_409440                    # CONFIRMED: finds and strips substring from str_4db268, returns nonzero if found (byte-matched in src/battery.c)
 0x429310 fn_429310                    # CONFIRMED: IDirectDrawSurface::Release (vtable +0x08) with inlined ddraw_check (byte-matched in src/battery.c)
-0x427f60 fn_427f60                    # LIKELY: __fastcall(unsigned char) called by DirectDraw shutdown fn_4264f0
+0x427f60 fn_427f60                    # STRONGLY SUPPORTED: closes the display and frees its surfaces; near miss in src/battery.c
 0x454930 ddobj_454930                 # LIKELY: COM object (DirectDraw clipper/palette) released by fn_4264f0
 0x454360 hmod_ddraw_454360            # CONFIRMED: HMODULE for ddraw.dll freed via FreeLibrary in fn_4264f0
 0x4264f0 fn_4264f0                    # CONFIRMED: DirectDraw shutdown (releases ddobj_454930, ddraw_454934, FreeLibrary) (byte-matched in src/battery.c)
@@ -497,7 +497,7 @@
 0x4d58e4 dword_4d58e4                 # SPECULATIVE: flag checked by fn_4015b0
 0x4dac48 dword_4dac48                 # SPECULATIVE: flag checked by fn_4015b0
 0x4daba0 dword_4daba0                 # SPECULATIVE: flag checked by fn_4015b0
-0x40f570 fn_40f570                    # SPECULATIVE: called by fn_4015b0
+0x40f570 fn_40f570                    # STRONGLY SUPPORTED: level keys and typed cheat words; near miss in src/battery.c
 0x4097f0 fn_4097f0                    # SPECULATIVE: called by fn_4015b0
 0x414e50 fn_414e50                    # SPECULATIVE: called by fn_4015b0
 0x416fa0 fn_416fa0                    # SPECULATIVE: called by fn_4015b0
@@ -684,7 +684,7 @@
 0x401860 fn_401860                    # LIKELY: main in-level gameplay loop called by fn_401ad0
 0x415220 fn_415220                    # LIKELY: level teardown called at end of fn_401ad0
 0x401ad0 fn_401ad0                    # CONFIRMED: loads and runs levels until exit or quit (byte-matched in src/battery.c)
-0x4106a0 fn_4106a0                    # LIKELY: parses .j2l level stream (called by fn_410290)
+0x4106a0 fn_4106a0                    # STRONGLY SUPPORTED: loads a .j2l level (magic LEVL, version 0x202); near miss in src/battery.c
 0x410290 fn_410290                    # CONFIRMED: opens .j2l level file, parses via fn_4106a0, logs errors (byte-matched in src/battery.c)
 0x40bbe0 fn_40bbe0                    # CONFIRMED: checks solid floor ahead of player 0 and no nearby platforms (byte-matched in src/battery.c)
 0x4af440 dword_4af440                 # CONFIRMED: sound handle played on Picture.credits screen (fn_40c840)
@@ -751,7 +751,7 @@
 0x418a00 fn_418a00                    # CONFIRMED: write 8-bit RLE-compressed PCX image with optional palette (byte-matched in src/battery.c)
 0x4283d0 fn_4283d0                    # CONFIRMED: alt-tab / minimize suspend and restore of DirectDraw and audio (byte-matched in src/battery.c)
 0x4548e0 flags_4548e0                 # LIKELY: bitmask of suspend/restore state in fn_4283d0
-0x427240 fn_427240                    # LIKELY: set video mode fallback called by fn_4283d0
+0x427240 fn_427240                    # CONFIRMED: opens the display in a given video mode; matched in src/battery.c
 0x428e60 fn_428e60                    # CONFIRMED: (set) restores lost DirectDraw surfaces; matched in src/battery.c
 0x4242b0 fn_4242b0                    # CONFIRMED: DialogProc for message/asterisk dialog with custom title bar (byte-matched in src/battery.c)
 0x4533f8 dlg_state_4533f8             # LIKELY: 40-byte TitleState for fn_4242b0
@@ -848,7 +848,7 @@
 0x4150c0 fn_4150c0                    # LIKELY: builds a 32-bit strip of the tiles of type 4 and up for 0x41c040 (near miss)
 0x4239a0 fn_4239a0                    # CONFIRMED: is a word a whole option in a string, optionally cutting it out (byte-matched in src/battery.c)
 0x424770 fn_424770                    # CONFIRMED: mouse message: scales the position, queues an event (byte-matched in src/battery.c)
-0x407cc0 fn_407cc0                    # SPECULATIVE: (player, object) overlap test, called by 0x407870 and 0x40be70
+0x407cc0 fn_407cc0                    # STRONGLY SUPPORTED: counts common pixels of two sprite masks, up to 8; near miss in src/battery.c
 0x401000 fn_401000                    # SPECULATIVE: role unknown, called from src/battery.c
 0x409f00 fn_409f00                    # SPECULATIVE: role unknown, called from src/battery.c
 0x40af90 fn_40af90                    # SPECULATIVE: role unknown, called from src/battery.c
@@ -910,7 +910,7 @@
 0x46ee40 layer_46ee40                 # SPECULATIVE: per-layer renderer table set by 0x414f80
 0x46eec0 layer_46eec0                 # SPECULATIVE: per-layer renderer table set by 0x414f80
 0x470f68 layer_470f68                 # SPECULATIVE: per-layer renderer table set by 0x414f80
-0x40beb0 fn_40beb0                    # SPECULATIVE: called by src/ functions, not read yet
+0x40beb0 fn_40beb0                    # STRONGLY SUPPORTED: draws the HUD of one player; near miss in src/battery.c
 0x410e60 fn_410e60                    # CONFIRMED: MakePaletteTables (its log line); matched in src/battery.c
 0x411960 fn_411960                    # CONFIRMED: draws the four tiles of a layer word with clipping; matched in src/battery.c
 0x411b60 fn_411b60                    # STRONGLY SUPPORTED: (tile, dst, mask) unclipped masked tile, asm (called by fn_411960)
@@ -968,3 +968,38 @@
 0x4a87c4 sound_bytes_4a87c4           # CONFIRMED: bytes of samples loaded (fn_40fc80)
 0x4d5900 shade_4d5900                 # CONFIRMED: 32 shade tables of 256 (fn_411180)
 0x452834 cache_work_452834            # LIKELY: tiles redrawn in the cache (fn_415840)
+0x426960 fn_426960                    # CONFIRMED: lists the video modes that fit a wanted one; matched in src/battery.c
+0x40e3f0 fn_40e3f0                    # CONFIRMED: draws the queued sprites of one layer; matched in src/battery.c
+0x429c40 fn_429c40                    # STRONGLY SUPPORTED: sets up a video mode on GDI with one DIB section; near miss in src/battery.c
+0x4178a0 fn_4178a0                    # STRONGLY SUPPORTED: draws the particle slots; near miss in src/battery.c
+0x410cf0 fn_410cf0                    # LIKELY: called last but one by the level loader 0x4106a0; hand-written asm
+0x415cb0 fn_415cb0                    # LIKELY: __fastcall(x, y, dword, byte), draws particle kinds from 0x40 up (0x4178a0)
+0x41ad70 fn_41ad70                    # LIKELY: (x, y, frame, pass) draws queue kind 4 on layer 3, below and above the particles (0x40e3f0)
+0x44a9b8 cheat_words_44a9b8           # CONFIRMED: 12 pointers to the hh... cheat words (read from the binary)
+0x44ac7c level_magic_44ac7c           # CONFIRMED: "LEVL" and 4 bytes, compared with the start of a .j2l file (0x4106a0)
+0x44c8b8 video_mode_cur_44c8b8        # STRONGLY SUPPORTED: copy of the chosen 0x38-byte video mode (0x427240)
+0x45227c pause_held_45227c            # STRONGLY SUPPORTED: set while the pause key is held, so it toggles once (0x40f570)
+0x452840 slots_drawn_452840           # SPECULATIVE: set to 1 when the particles are drawn (0x4178a0)
+0x453c98 pixfmt_453c98                # CONFIRMED: 32-byte DDPIXELFORMAT for GetPixelFormat (0x427240)
+0x453cd8 dib_453cd8                   # STRONGLY SUPPORTED: DIB header given to CreateDIBSection (0x429c40)
+0x4548dc byte_4548dc                  # LIKELY: 1 once a display is open (0x427240)
+0x454920 flag_454920                  # SPECULATIVE: when set the DirectDraw display mode is not restored (0x427f60)
+0x45493c ddclip_45493c                # LIKELY: a DirectDraw object released with the palette, probably the clipper (0x427f60)
+0x454944 gdi_bmp_454944               # CONFIRMED: DIB section bitmap, freed with DeleteObject (0x427f60)
+0x454950 byte_454950                  # STRONGLY SUPPORTED: 1 after 0x42ded0 ran once (0x427240)
+0x4710a0 layer_masks_4710a0           # LIKELY: 4 row masks per layer word (0x4115a0)
+0x49f440 level_info_49f440            # CONFIRMED: the first unpacked block of a level file (0x4106a0)
+0x49f4b3 next_level_49f4b3            # LIKELY: level name copied to the current one by the cheat hhvolgende (0x40f570)
+0x4af520 cheat_buf_4af520             # CONFIRMED: typed letters compared with the cheat words (0x40f570)
+0x4af540 cheat_len_4af540             # CONFIRMED: number of letters in cheat_buf (0x40f570)
+0x4c542c fps_on_4c542c                # CONFIRMED: toggled by tab (0x40f570), makes the HUD call fps_draw (0x40beb0)
+0x4c57b4 cheats_used_4c57b4           # STRONGLY SUPPORTED: one up for each cheat word typed (0x40f570)
+0x4c57bc flag_4c57bc                  # SPECULATIVE: toggled by the cheat hhsmokin (0x40f570)
+0x4d7ec0 flag_4d7ec0                  # SPECULATIVE: set by F1 (0x40f570)
+0x4d82e8 snd_far_4d82e8               # SPECULATIVE: set to 0x7fffffff with snd_far_y (0x4106a0)
+0x4d8314 val_4d8314                   # SPECULATIVE: 0 at level load (0x4106a0)
+0x4d832c val_4d832c                   # SPECULATIVE: level info byte 9 (0x4106a0)
+0x4d8330 val_4d8330                   # SPECULATIVE: level info byte 10 (0x4106a0)
+0x4d8334 val_4d8334                   # SPECULATIVE: level info byte 10 (0x4106a0)
+0x4d8338 val_4d8338                   # SPECULATIVE: 1 at level load (0x4106a0)
+0x4db250 val_4db250                   # SPECULATIVE: used by 0x429c40
