@@ -13081,14 +13081,19 @@ unsigned char fn_427240(VideoMode *m)
     return 1;
 }
 
-#define COLLIDE_ROWS(SA, NA, SB, NB)                                          \
+/* one row at a time: walk both bit masks, A and B each UP or DOWN */
+#define NEXT_UP(p) *p++
+#define NEXT_DOWN(p) *p--
+#define BIT_UP(m, v, p) m <<= 1; if (!m) { m = 1; v = *p++; }
+#define BIT_DOWN(m, v, p) m >>= 1; if (!m) { m = 0x80000000; v = *p--; }
+#define COLLIDE_ROWS(A, B)                                                    \
     for (y = top; y < bottom; y++) {                                          \
         pa = (unsigned int *)fa->pad_14 + (ia >> 5);                          \
         pb = (unsigned int *)fb->pad_14 + (ib >> 5);                          \
         ma = 1 << (ia & 31);                                                  \
         mb = 1 << (ib & 31);                                                  \
-        va = *pa SA;                                                          \
-        vb = *pb SB;                                                          \
+        va = NEXT_##A(pa);                                                    \
+        vb = NEXT_##B(pb);                                                    \
         x = w;                                                                \
         do {                                                                  \
             unsigned int hit = vb & mb;                                       \
@@ -13096,19 +13101,13 @@ unsigned char fn_427240(VideoMode *m)
                 if (++hits > 7)                                               \
                     return hits;                                              \
             }                                                                 \
-            NA(ma, va, pa)                                                    \
-            NA##_B##NB(mb, vb, pb)                                            \
+            BIT_##A(ma, va, pa)                                               \
+            BIT_##B(mb, vb, pb)                                               \
             x--;                                                              \
         } while (x > 0);                                                      \
         ia += aw;                                                             \
         ib += bw;                                                             \
     }
-#define BIT_UP(m, v, p) m <<= 1; if (!m) { m = 1; v = *p++; }
-#define BIT_DOWN(m, v, p) m >>= 1; if (!m) { m = 0x80000000; v = *p--; }
-#define BIT_UP_BUP BIT_UP
-#define BIT_UP_BDOWN BIT_DOWN
-#define BIT_DOWN_BUP BIT_UP
-#define BIT_DOWN_BDOWN BIT_DOWN
 
 /* 0x407cc0: do the player's and the object's pictures overlap? The number of common pixels, up to 8
  *
@@ -13180,16 +13179,16 @@ int fn_407cc0(Player *p, Object *o)
         ib = (top - by) * bw - bx + left;
     if (adir > 0 && bdir > 0) {
         w = right - left;
-        COLLIDE_ROWS(++, BIT_UP, ++, UP)
+        COLLIDE_ROWS(UP, UP);
     } else if (adir > 0 && bdir < 0) {
         w = right - left;
-        COLLIDE_ROWS(++, BIT_UP, --, DOWN)
+        COLLIDE_ROWS(UP, DOWN);
     } else if (adir < 0 && bdir > 0) {
         w = right - left;
-        COLLIDE_ROWS(--, BIT_DOWN, ++, UP)
+        COLLIDE_ROWS(DOWN, UP);
     } else if (adir < 0 && bdir < 0) {
         w = right - left;
-        COLLIDE_ROWS(--, BIT_DOWN, --, DOWN)
+        COLLIDE_ROWS(DOWN, DOWN);
     }
     return hits;
 }
