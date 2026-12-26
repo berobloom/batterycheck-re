@@ -215,6 +215,14 @@ Levers found later on 2026-12-26 (the evidence is the match or the drop in rows 
 - **Try the plainest source before copying the compiler's pointers.** Row and column pointers in the
   listing can be strength reduction: `buf[k * 32 + x + y * stride]` with no pointer locals took
   fn_4150c0 from 29 rows to 5. Not always: fn_4110b0 and fn_414f80 got worse by it.
+- The same for values: no local copy of what is read. `buf[i]` three times in one expression matched
+  fn_4150c0 where a local `c` and a byte pointer left 5 rows; `surfaces_454910[i]` written out in
+  every line matched fn_429c40; `m >>= 1` and `1 << bits` again matched event_param after a month.
+  `tools/vc5/aliasclimb.py` flips single references between `o->` and `objects[n].`.
+- **Test every spelling in several symbol bands** (0, 64, 128, 192 dummy declarations), not only at 0.
+  A form thrown out at 0 can be the right one: fn_407cc0 stood at 25 rows with the right source, and
+  its 16 other spellings of two sums all gave the same code; 128 more symbols gave the match. In a
+  test file of its own VC5 always subtracts first; only the place in battery.c turned it round.
 - Or the pointers are real, but set elsewhere: fn_415230 (236 rows to a match) takes its row pointers
   at the top of the layer loop, before the visibility test, and steps them in the `for`.
 - A stack slot that two values share is one variable: in fn_407cc0 the width lies in the slot of the
