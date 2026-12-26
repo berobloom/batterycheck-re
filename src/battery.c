@@ -16366,18 +16366,14 @@ void __fastcall tile_draw_quarter(int x, int y, int tile, int part)
                     }
                 }
             } else {
-                int i, y;
-
-                for (y = h; y > 0; y--) {
-                    unsigned char *sn = s + 32;
+                while (h-- > 0) {
                     unsigned char *dn = d + dword_4db260;
+                    unsigned char *sn = s + 32;
+                    int i;
 
-                    for (i = 0; i < w; i++) {
+                    for (i = 0; i < w; i++, s++, d++)
                         if (*s)
                             *d = *s;
-                        s++;
-                        d++;
-                    }
                     d = dn;
                     s = sn;
                 }

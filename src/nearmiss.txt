@@ -33,6 +33,7 @@
 0    0x415230 fn_415230              MATCH
 0    0x415710 fn_415710              MATCH
 0    0x415840 fn_415840              MATCH
+0    0x415cb0 tile_draw_quarter      MATCH
 0    0x416850 fn_416850              MATCH
 0    0x418f90 sound_loop             MATCH
 0    0x419100 fn_419100              MATCH
@@ -49,7 +50,6 @@
 4    0x405890 obj_405890             SKIP: registers only (imul's dst and the view_x/view_y load homes swapped); placesweep cannot move it (externs); operand order of the multiply, product-first and the rnd result in a local tried (2026-12-08), none moves imul's dst
 5    0x41c1d0 dlg_memory_proc
 6    0x4106a0 fn_4106a0
-6    0x415cb0 tile_draw_quarter
 7    0x402db0 obj_402db0             SKIP: x/y0 home registers swapped (edi/ebp); declaration order, reusing tx/ty, a ternary, split assignment, the declaration count (declsweep) tried
 7    0x42a230 mem_init
 8    0x4095a0 object_pre_update
