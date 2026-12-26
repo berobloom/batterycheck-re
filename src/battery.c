@@ -6639,10 +6639,17 @@ typedef struct TileFree8 {              /* 8 bytes */
 } TileFree8;
 
 extern unsigned int cache_tick_4527e0;  /* 0x4527e0 */
-extern TileFree8 *cache_free_4527e8;    /* 0x4527e8 */
-extern int cache_free_cnt_4527f4;       /* 0x4527f4 */
-extern int cache_cnt_4527fc;            /* 0x4527fc */
-extern TileCache1c *cache_tbl_452800;   /* 0x452800 */
+typedef struct CacheState1c {           /* 0x1c bytes, at 0x4527e8 */
+    TileFree8 *free_slots;              /* 0x00: 0x4527e8 */
+    void **surfaces;                    /* 0x04: 0x4527ec */
+    int surf_count;                     /* 0x08: 0x4527f0 */
+    int free_count;                     /* 0x0c: 0x4527f4 */
+    int total;                          /* 0x10: 0x4527f8 */
+    int count;                          /* 0x14: 0x4527fc */
+    TileCache1c *tbl;                   /* 0x18: 0x452800 */
+} CacheState1c;
+
+extern CacheState1c tile_cache_4527e8;  /* 0x4527e8 */
 extern void __fastcall fn_415840(int, int); /* 0x415840 */
 
 extern unsigned int dword_4a87c8;       /* 0x4a87c8 */
@@ -6660,23 +6667,11 @@ typedef struct SurfDescInit {           /* 0x1c bytes */
     unsigned int b_mask;                /* 0x18 */
 } SurfDescInit;
 
-extern int cache_total_4527f8;          /* 0x4527f8 */
-
-typedef struct CacheState1c {           /* 0x1c bytes, at 0x4527e8 */
-    TileFree8 *free_slots;              /* 0x00: 0x4527e8 */
-    void **surfaces;                    /* 0x04: 0x4527ec */
-    int surf_count;                     /* 0x08: 0x4527f0 */
-    int free_count;                     /* 0x0c: 0x4527f4 */
-    int total;                          /* 0x10: 0x4527f8 */
-    int count;                          /* 0x14: 0x4527fc */
-    TileCache1c *tbl;                   /* 0x18: 0x452800 */
-} CacheState1c;
-
 /* 0x415a30: allocate hardware tile-cache and section-cache surfaces in VRAM */
 void fn_415a30(void)
 {
     extern int screen_height;           /* 0x4db258 */
-    CacheState1c *st = (CacheState1c *)&cache_free_4527e8;
+    CacheState1c *st = &tile_cache_4527e8;
     SurfDescInit tile_desc;
     SurfDescInit sect_desc;
     int rows_per_surf;
@@ -9507,6 +9502,12 @@ void mem_free_tagged(int tag, void *p, int flag)
     }
 }
 
+extern HANDLE log_mutex_453bc0;         /* 0x453bc0 */
+extern char log_flush_453bb4;           /* 0x453bb4 */
+extern void galaxy_42d170(char *);      /* 0x42d170 */
+extern int snd_far_y_4d82e4;            /* 0x4d82e4 */
+extern int snd_steal_4d831c;            /* 0x4d831c */
+
 /* 0x42a3c0: allocate size bytes, zeroed, from the smallest free block that fits; split off the rest */
 void *mem_alloc(int tag, unsigned int size)
 {
@@ -9771,10 +9772,7 @@ void fn_4083b0(int n)
         o->y += 0x10000;
 }
 
-extern HANDLE log_mutex_453bc0;         /* 0x453bc0 */
 extern File *log_file_453bb0;           /* 0x453bb0 */
-extern char log_flush_453bb4;           /* 0x453bb4 */
-extern void galaxy_42d170(char *);      /* 0x42d170 */
 
 /* 0x420d00: write a line to the log */
 void log_printf(const char *fmt, ...)
@@ -9861,9 +9859,6 @@ void particle_spawn(int x, int y)
     s->field_18 = 0;
     s->field_19 = 0;
 }
-
-extern int snd_far_y_4d82e4;            /* 0x4d82e4 */
-extern int snd_steal_4d831c;            /* 0x4d831c */
 
 /* 0x418f90: keep a looping sound going on its channel, or start it on a free one; returns the channel, -1 without sound */
 int sound_loop(int x, int y, int sample, int volume, int freq, int channel)
@@ -10220,34 +10215,32 @@ void fn_414e50(void)
     }
 }
 
-/* 0x415710: give cache entry n a free slot, taking back those of the oldest entries when none is left
- *
- * differs: 1 row: base and index swapped in one load */
+/* 0x415710: give cache entry n a free slot, taking back those of the oldest entries when none is left */
 void __fastcall fn_415710(int n)
 {
-    TileCache1c *e = &cache_tbl_452800[n];
+    TileCache1c *e = &tile_cache_4527e8.tbl[n];
 
-    if (cache_free_cnt_4527f4 == 0) {
+    if (tile_cache_4527e8.free_count == 0) {
         unsigned int old = cache_tick_4527e0 - 4000;
         unsigned char found = 0;
         do {
             int i;
-            for (i = 0; i < cache_cnt_4527fc; i++) {
-                if (cache_tbl_452800[i].slot_b != -1 && cache_tbl_452800[i].timestamp <= old) {
+            for (i = 0; i < tile_cache_4527e8.count; i++) {
+                if (tile_cache_4527e8.tbl[i].slot_b != -1 && tile_cache_4527e8.tbl[i].timestamp <= old) {
                     found = 1;
-                    cache_free_4527e8[cache_free_cnt_4527f4].slot_b = cache_tbl_452800[i].slot_b;
-                    cache_free_4527e8[cache_free_cnt_4527f4].slot_a = cache_tbl_452800[i].slot_a;
-                    cache_tbl_452800[i].slot_a = 0;
-                    cache_tbl_452800[i].slot_b = -1;
-                    cache_free_cnt_4527f4++;
+                    tile_cache_4527e8.free_slots[tile_cache_4527e8.free_count].slot_b = tile_cache_4527e8.tbl[i].slot_b;
+                    tile_cache_4527e8.free_slots[tile_cache_4527e8.free_count].slot_a = tile_cache_4527e8.tbl[i].slot_a;
+                    tile_cache_4527e8.tbl[i].slot_a = 0;
+                    tile_cache_4527e8.tbl[i].slot_b = -1;
+                    tile_cache_4527e8.free_count++;
                 }
             }
             old += 750;
         } while (!found);
     }
-    cache_free_cnt_4527f4--;
-    e->slot_b = cache_free_4527e8[cache_free_cnt_4527f4].slot_b;
-    e->slot_a = cache_free_4527e8[cache_free_cnt_4527f4].slot_a;
+    tile_cache_4527e8.free_count--;
+    e->slot_b = tile_cache_4527e8.free_slots[tile_cache_4527e8.free_count].slot_b;
+    e->slot_a = tile_cache_4527e8.free_slots[tile_cache_4527e8.free_count].slot_a;
     e->timestamp = cache_tick_4527e0;
     e->flag_18 = 0;
     e->field_0c = -1;
@@ -11587,7 +11580,7 @@ void fn_411180(void)
 /* 0x415840: bring the four tiles of cache entry n up to date in its surface */
 void __fastcall fn_415840(int n, int mask)
 {
-    TileCache1c *e = &cache_tbl_452800[n];
+    TileCache1c *e = &tile_cache_4527e8.tbl[n];
     unsigned char *dst;
     int i, bit;
 
@@ -11756,12 +11749,10 @@ void fn_409880(Player *p, int a, int b)
     }
 }
 
-/* 0x419100: once per tick: volume and panning of each sound channel from the players' places, start, stop and echo them
- *
- * differs: 2 rows: the operands of vol * dx are loaded the other way round */
+/* 0x419100: once per tick: volume and panning of each sound channel from the players' places, start, stop and echo them */
 void fn_419100(void)
 {
-    int i, p, vol, pan, freq, dur, t;
+    int i, p, dx, dy, v, vol, pan, freq, dur, t;
 
     if (!byte_44c618)
         return;
@@ -11777,9 +11768,9 @@ void fn_419100(void)
             pan = 0;
             vol = 0;
             for (p = 0; p < dword_4daba4; p++) {
-                int dx = (c->field_00 - players[p].x) / 0x80000;
-                int dy = (c->field_04 - players[p].y) / 0x80000;
-                int v = dx * dx + dy * dy;
+                dx = (c->field_00 - players[p].x) / 0x80000;
+                dy = (c->field_04 - players[p].y) / 0x80000;
+                v = dx * dx + dy * dy;
                 if (v > 16)
                     v = c->volume - v / 16;
                 else
