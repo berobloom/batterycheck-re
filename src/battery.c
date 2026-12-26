@@ -205,7 +205,7 @@ void galaxy_438d52(int a, int b);                       /* 0x438d52 */
 void galaxy_438da1(int a, int b);                       /* 0x438da1 */
 void fn_41c040(int a, int b);                           /* 0x41c040 */
 int fn_40fa00(int a, int b);                            /* 0x40fa00 */
-int fn_40fc80(int a, int b, int c);                     /* 0x40fc80 */
+int fn_40fc80(int a, int b, unsigned char c);                     /* 0x40fc80 */
 int fn_40d2b0(int a, int b);                            /* 0x40d2b0 */
 int fn_40c9d0(int a, int b);                            /* 0x40c9d0 */
 char music_open(const char *name);                      /* 0x4250f0 */
@@ -10201,12 +10201,12 @@ extern TsetInfo tset_info_4a87e0;       /* 0x4a87e0 */
 
 /* 0x414e50: point each animated tile at the frame of this moment
  *
- * differs: 27 rows, registers and the order of the AnimTile field loads */
+ * differs: 17 rows, registers and the order of the AnimTile field loads (the volatile read of anim_first took 10 off) */
 void fn_414e50(void)
 {
     unsigned int now = fn_41fcd0();
     unsigned int i;
-    int t = lvl_hdr_49f44b.anim_first;
+    int t = (*(volatile unsigned short *)&lvl_hdr_49f44b.anim_first);
 
     for (i = 0; i < lvl_hdr_49f44b.anim_count; t++, i++) {
         unsigned int s = lvl_hdr_49f44b.anim[i].frames[now * lvl_hdr_49f44b.anim[i].fps / 1000 % lvl_hdr_49f44b.anim[i].count];
@@ -11359,4 +11359,321 @@ void __fastcall fn_428650(unsigned char back)
         flag_453bd4 = 0;
     }
     timer_pause_453b80 += fn_41fcd0() - t0;
+}
+
+/* 0x42af10: is there a file (not a directory) of this name */
+unsigned char file_exists(const char *name)
+{
+    unsigned int attr = GetFileAttributesA(name);
+    unsigned char a;
+
+    if (attr == 0xffffffff)
+        return 0;
+    a = ~attr;
+    a = a >> 4;
+    a &= 1;
+    return a;
+}
+
+extern char *pic_452200;                /* 0x452200 */
+
+/* 0x40c2f0: draw line row of a menu picture: its left part, dimmed or lit (alt), and the blinking mark when it is chosen (sel) */
+void fn_40c2f0(int alt, int row, int sel)
+{
+    int y, src, mark, i;
+
+    if (row == 0)
+        y = 0xa9;
+    else if (row == 1)
+        y = 0xe1;
+    else
+        y = row == 2 ? 0x119 : 0x150;
+    if (alt)
+        src = (row + 4) * 47;
+    else
+        src = row * 47;
+    if (sel == row)
+        mark = ((fn_41fcd0() >> 7) & 1) * 93;
+    else
+        mark = 46;
+    if (alt && row == 3) {
+        for (i = 0; i < 46; i++, src++, y++)
+            memcpy((char *)dword_4db264 + y * dword_4db260 + 0x18f, pic_452200 + src * 640 + 0x40c, 202);
+    } else {
+        for (i = 0; i < 46; i++, src++, mark++, y++) {
+            char *dst = (char *)dword_4db264 + y * dword_4db260 + 0x18f;
+            memcpy(dst, pic_452200 + src * 640 + 0x40c, 151);
+            memcpy(dst + 151, pic_452200 + mark * 640 + 0x4a3, 48);
+        }
+    }
+}
+
+extern int record_4dac44;               /* 0x4dac44 */
+extern int val_4b00f4;                  /* 0x4b00f4 */
+extern int val_4d8320;                  /* 0x4d8320 */
+extern int val_4b12e4;                  /* 0x4b12e4 */
+extern int val_4d7da0;                  /* 0x4d7da0 */
+extern char macro_name_4b1140[];        /* 0x4b1140 */
+
+/* 0x4091c0: read the command line: options, then the level to start with (binnen.j2l when there is none)
+ *
+ * differs: 17 rows: the game keeps the constant 1 in ebp */
+void fn_4091c0(void)
+{
+    int i;
+    unsigned char ok;
+
+    dword_4c5424 = 0;
+    if (str_4db268 && strlen(str_4db268)) {
+        _strupr(str_4db268);
+        record_4dac44 = 0;
+        if (fn_409440("-RECORD"))
+            record_4dac44 = 1;
+        val_4b00f4 = 0;
+        val_4d8320 = 2;
+        game_mode_4c5430 = 0;
+        dword_4daba4 = 1;
+        if (fn_409440("-NOTRIPLE"))
+            triple_ok_44a764 = 0;
+        if (fn_409440("-MAXCACHE128"))
+            max_cache_44ae98 = 128;
+        if (fn_409440("-MAXCACHE32"))
+            max_cache_44ae98 = 32;
+        if (fn_409440("-MAXCACHE8"))
+            max_cache_44ae98 = 8;
+        if (fn_409440("-MAXCACHE2"))
+            max_cache_44ae98 = 2;
+        strcpy(level_name_4d8340, str_4db268);
+        _strupr(level_name_4d8340);
+        i = strlen(level_name_4d8340);
+        while (i > 0 && level_name_4d8340[i - 1] == ' ') {
+            level_name_4d8340[i - 1] = 0;
+            i--;
+        }
+        if (!strstr(level_name_4d8340, ".J2L"))
+            strcat(level_name_4d8340, ".J2L");
+        ok = file_exists(level_name_4d8340);
+        dword_4c5424 = 1;
+        val_4b12e4 = 0;
+        if (ok)
+            dword_4c55c0 = dword_4daba4;
+        if (val_4b00f4) {
+            val_4d7da0 = 0;
+            strcpy(macro_name_4b1140, str_4db268);
+            if (!strstr(_strupr(macro_name_4b1140), ".J2M"))
+                strcat(macro_name_4b1140, ".J2M");
+        }
+    } else {
+        strcpy(level_name_4d8340, "binnen.j2l");
+        val_4b12e4 = 0;
+    }
+}
+
+typedef struct AnimSetHdr {             /* 0x2c bytes, in the animation library */
+    char magic[4];                      /* 0x0: "ANIM" */
+    unsigned char anims;                /* 0x4 */
+    unsigned char samples;              /* 0x5 */
+    unsigned short frames;              /* 0x6 */
+    int first_sample;                   /* 0x8 */
+    int anims_comp, anims_len;          /* 0xc */
+    int frames_comp, frames_len;        /* 0x14 */
+    int data_comp, data_len;            /* 0x1c */
+    int samples_comp, samples_len;      /* 0x24 */
+} AnimSetHdr;
+
+extern int no_mask_44ab68;              /* 0x44ab68 */
+extern int sound_num_4a87c0;            /* 0x4a87c0 */
+extern int sound_bytes_4a87c4;          /* 0x4a87c4 */
+
+/* 0x40fc80: load animation set n of the library into memory pool idx (with skip: only its samples)
+ *
+ * differs: 2 rows: which of the first two sizes in the file_skip sum is loaded first */
+int fn_40fc80(int n, int idx, unsigned char skip)
+{
+    AnimSetHdr h;
+    unsigned short *list;
+    char *data;
+    int i, end;
+
+    if (!anims_file_4522b8)
+        fn_40ff60();
+    file_seek(anims_file_4522b8, ((unsigned int *)(anims_hdr_4522b4 + 1))[n]);
+    file_read(anims_file_4522b8, &h, sizeof(h));
+    if (memcmp(h.magic, "ANIM", 4))
+        error_reinstall("The Animation library file '%s' is incomplete, corrupt or of an unknown version.", &anims_info_446408);
+    if (!skip) {
+        anim_sets[n] = dword_4a77ac;
+        if ((unsigned int)(h.anims + dword_4a77ac) >= 0x200)
+            error_internal("Out of Tanimations");
+        if ((unsigned int)(h.frames + dword_4af3e4) >= 5000)
+            error_internal("Out of Tframes");
+        fn_410200(anims_file_4522b8, &anims[dword_4a77ac], h.anims_len, h.anims_comp);
+        fn_410200(anims_file_4522b8, &frames_481f80[dword_4af3e4], h.frames_len, h.frames_comp);
+        list = fn_42a830(idx, h.frames * 2);
+        for (i = 0; i < h.frames; i++)
+            list[i] = dword_4af3e4 + i;
+        for (i = dword_4a77ac; i < dword_4a77ac + h.anims; i++) {
+            anims[i].frames = list;
+            list += anims[i].count;
+        }
+        data = fn_42a830(idx, h.data_len);
+        fn_410200(anims_file_4522b8, data, h.data_len, h.data_comp);
+        end = h.frames + dword_4af3e4;
+        for (i = dword_4af3e4; i < end; i++) {
+            frames_481f80[i].data = (char *)frames_481f80[i].data + (int)data;
+            frames_481f80[i].pad_14 = frames_481f80[i].pad_14 == no_mask_44ab68 ? 0 : frames_481f80[i].pad_14 + (int)data;
+        }
+        dword_4af3e4 += h.frames;
+        dword_4a77ac += h.anims;
+    } else {
+        file_skip(anims_file_4522b8, h.frames_comp + h.anims_comp + h.data_comp);
+    }
+    if (byte_44c618) {
+        char *buf = mem_alloc1(h.samples_len);
+        char *s = buf;
+        fn_410200(anims_file_4522b8, buf, h.samples_len, h.samples_comp);
+        for (i = 0; i < h.samples; i++) {
+            int size = *(int *)s;
+            sounds_loaded[h.first_sample + i] = fn_425d30(s + 4, 1);
+            s += size;
+            sound_num_4a87c0++;
+            sound_bytes_4a87c4 += size;
+        }
+        mem_free1(buf);
+    }
+    return 0;
+}
+
+extern unsigned char shade_4d5900[32][256]; /* 0x4d5900 */
+
+#define PAL_FIND(r, g, b) rgb555_lut_4790a0[((((r) & 0xf8) << 5 | ((g) & 0xf8)) << 2) | (((b) >> 3) & 0x1f)]
+
+/* 0x411180: make the colour tables: shadow, 32 shades, mixes with each colour, and eight steps to white
+ *
+ * differs: 66 rows, registers in the two colour lookups */
+void fn_411180(void)
+{
+    int i, j, k, c, r, g, b, v;
+    unsigned char *q;
+
+    fn_41fcd0();
+    fn_410e60();
+    fn_420420();
+    ((void (*)(void))nothing_401560)();
+    for (i = 0; i < 256; i++) {
+        trans_lut_4c58e0[i][0] = i;
+        trans_lut_4c58e0[0][i] = i;
+        trans_lut_4c58e0[1][i] = i;
+    }
+    memset(&trans_lut_4c58e0[15][1], 15, 255);
+    for (k = 0; k < 32; k++) {
+        for (i = 0; i < 256; i++) {
+            c = i & 0x7f;
+            if (c >= 48 && c < 80) {
+                v = ((80 - c) * (32 - k) >> 5) + c;
+                if (v < 49)
+                    v = 49;
+                else if (v > 78)
+                    v = 78;
+            } else {
+                v = i;
+            }
+            shade_4d5900[k][i] = v;
+        }
+    }
+    fn_420420();
+    for (i = 16; i < 240; i++) {
+        int r0 = pal_4d7900[i][0] * 2;
+        int g0 = pal_4d7900[i][1] * 2;
+        int b0 = pal_4d7900[i][2] * 2;
+        for (j = 0; j < 256; j++) {
+            r = (pal_4d7900[j][0] + r0) / 3;
+            g = (pal_4d7900[j][1] + g0) / 3;
+            b = (pal_4d7900[j][2] + b0) / 3;
+            c = PAL_FIND(r, g, b);
+            if (c == 1)
+                c = ((int (*)(int, int, int))fn_4110b0)(r, g, b);
+            trans_lut_4c58e0[i][j] = c;
+        }
+    }
+    fn_420420();
+    q = trans_lut_4c58e0[240];
+    for (k = 0x1e00; q < trans_lut_4c58e0[248]; k += 32) {
+        int w = k - 0x1d00;
+        for (j = 0; j < 256; j++) {
+            r = (pal_4d7900[j][0] * 7 + w) / 8;
+            g = (pal_4d7900[j][1] * 7 + w) / 8;
+            b = (pal_4d7900[j][2] * 7 + w) / 8;
+            b = b < 255 ? b : 255;
+            g = g < 255 ? g : 255;
+            r = r < 255 ? r : 255;
+            c = PAL_FIND(r, g, b);
+            *q++ = c != 1 ? c : ((int (*)(int, int, int))fn_4110b0)(r, g, b);
+        }
+    }
+    fn_420420();
+}
+
+extern int cache_work_452834;           /* 0x452834 */
+
+/* 0x415840: bring the four tiles of cache entry n up to date in its surface
+ *
+ * differs: 7 rows: the game reads anim_first as 16 bits (xor, mov si), ours as 32 and masks it */
+void __fastcall fn_415840(int n, int mask)
+{
+    TileCache1c *e = &cache_tbl_452800[n];
+    unsigned char *dst;
+    int i, bit;
+
+    if (e->slot_b == -1)
+        return;
+    fn_427940((void *)e->slot_a);
+    dst = (unsigned char *)((SurfaceWrap *)e->slot_a)->pixels + ((SurfaceWrap *)e->slot_a)->pitch * e->slot_b;
+    for (i = 0, bit = 1; i < 4; i++, bit += bit) {
+        unsigned short tile = layer_words[n * 4 + i];
+        unsigned char *d = dst + (i << (val_4db220 + 5));
+        if (!(mask & !bit)) {
+            unsigned short t = tile & 0xfbff;
+            int flip = tile & 0x400;
+            if (t >= lvl_hdr_49f44b.anim_first) {
+                tile = anim_tile_now_470f80[t - lvl_hdr_49f44b.anim_first] | flip;
+                e->field_0c = cache_tick_4527e0;
+                e->flag_18 |= bit;
+            }
+            if (((unsigned short *)e)[i] != tile) {
+                unsigned char *p;
+                int x, y;
+                ((unsigned short *)e)[i] = tile;
+                cache_work_452834++;
+                if (tile_flag_4a8be4[t])
+                    e->pad[0] |= bit;
+                else
+                    e->pad[0] &= ~bit;
+                p = (unsigned char *)tile_gfx_4a93e4[t];
+                if (p && t) {
+                    if (flip) {
+                        d += 31;
+                        for (y = 0; y < 32; y++) {
+                            for (x = 0; x < 32; x++)
+                                *d-- = *p++;
+                            d += ((SurfaceWrap *)e->slot_a)->pitch + 32;
+                        }
+                    } else {
+                        for (y = 0; y < 32; y++) {
+                            memcpy(d, p, 32);
+                            p += 32;
+                            d += ((SurfaceWrap *)e->slot_a)->pitch;
+                        }
+                    }
+                } else {
+                    for (y = 0; y < 32; y++) {
+                        memset(d, 0, 32);
+                        d += ((SurfaceWrap *)e->slot_a)->pitch;
+                    }
+                }
+            }
+        }
+    }
+    e->pad[1] = e->pad[0] == 15 ? 1 : 2;
+    fn_427a80((void *)e->slot_a);
 }

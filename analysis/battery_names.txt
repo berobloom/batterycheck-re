@@ -537,7 +537,7 @@
 0x4daba8 dword_4daba8                 # LIKELY: game/level exit state (set to 5 when player 0 runs out of lives in fn_409e30)
 0x409e30 fn_409e30                    # CONFIRMED: handles player 0 death / respawn (byte-matched in src/battery.c)
 0x452204 img_452204                   # LIKELY: 640-wide screen image buffer (+0x40c pixel offset) blitted by fn_40c430
-0x40c2f0 fn_40c2f0                    # LIKELY: draws menu/HUD layer 0..3 in fn_40c430
+0x40c2f0 fn_40c2f0                    # CONFIRMED: draws one line of a menu picture from pic_452200; matched in src/battery.c
 0x40c430 fn_40c430                    # CONFIRMED: blits 640-wide background image + 4 layers to backbuffer and presents (byte-matched in src/battery.c)
 0x4164f0 fn_4164f0                    # CONFIRMED: spawns type-6 score popup particle slot (byte-matched in src/battery.c)
 0x453a24 ss_timeout_453a24            # CONFIRMED: screensaver timeout in ms (fn_424cd0)
@@ -954,3 +954,17 @@
 0x4dabb0 save_h_4dabb0                # LIKELY: screen height kept while fn_401650 draws
 0x4dac40 save_w_4dac40                # LIKELY: screen width kept while fn_401650 draws
 0x4db220 val_4db220                   # LIKELY: shift applied to the viewport x (fn_401650)
+0x42af10 file_exists                  # CONFIRMED: GetFileAttributesA says there is a file, not a directory
+0x411180 fn_411180                    # CONFIRMED: makes the colour tables from the palette
+0x452200 pic_452200                   # LIKELY: 640-wide menu picture (fn_40c2f0)
+0x4dac44 record_4dac44                # CONFIRMED: set by the -RECORD option (fn_4091c0)
+0x4b00f4 val_4b00f4                   # SPECULATIVE: with it fn_4091c0 makes a .J2M name from the command line
+0x4d8320 val_4d8320                   # SPECULATIVE: set to 2 when a level is given (fn_4091c0)
+0x4b12e4 val_4b12e4                   # SPECULATIVE: cleared by fn_4091c0
+0x4d7da0 val_4d7da0                   # SPECULATIVE: cleared by fn_4091c0
+0x4b1140 macro_name_4b1140            # STRONGLY SUPPORTED: file name ending in .J2M (fn_4091c0)
+0x44ab68 no_mask_44ab68               # STRONGLY SUPPORTED: mask offset that means no mask (fn_40fc80)
+0x4a87c0 sound_num_4a87c0             # CONFIRMED: samples loaded (fn_40fc80)
+0x4a87c4 sound_bytes_4a87c4           # CONFIRMED: bytes of samples loaded (fn_40fc80)
+0x4d5900 shade_4d5900                 # CONFIRMED: 32 shade tables of 256 (fn_411180)
+0x452834 cache_work_452834            # LIKELY: tiles redrawn in the cache (fn_415840)
