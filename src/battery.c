@@ -45,7 +45,8 @@ typedef struct Player {                 /* 0x1e0 bytes */
     int field_058;                      /* 0x058: animation asked for (fn_409880) */
     int field_05c;                      /* 0x05c */
     int field_060;                      /* 0x060: 7000 at reset; obj_403fd0 refills it */
-    char pad_064[0x70 - 0x64];
+    int field_064;                      /* 0x064: field_060 at the last tick (fn_409f00) */
+    char pad_068[0x70 - 0x68];
     int field_070;                      /* 0x070 */
     char pad_074[0x7c - 0x74];
     int field_07c;                      /* 0x07c: the camera looks so many pixels up or down (0x401000) */
@@ -63,10 +64,12 @@ typedef struct Player {                 /* 0x1e0 bytes */
     int field_0d0;                      /* 0x0d0 */
     int field_0d4;                      /* 0x0d4 */
     int field_0d8;                      /* 0x0d8 */
-    char pad_0dc[0xe8 - 0xdc];
+    char pad_0dc[0xe4 - 0xdc];
+    int field_0e4;                      /* 0x0e4: sound channel of an animation's looped noise */
     int field_0e8;                      /* 0x0e8: sound channel of the falling noise */
     int field_0ec;                      /* 0x0ec: ticks spent falling fast */
-    char pad_0f0[0xfc - 0xf0];
+    char pad_0f0[0xf8 - 0xf0];
+    int field_0f8;                      /* 0x0f8: ticks per animation frame */
     int field_0fc;                      /* 0x0fc */
     int field_100;                      /* 0x100 */
     int field_104;                      /* 0x104 */
@@ -119,8 +122,13 @@ typedef struct Player {                 /* 0x1e0 bytes */
     int field_1c4;                      /* 0x1c4 */
     int field_1c8;                      /* 0x1c8 */
     int field_1cc;                      /* 0x1cc */
-    unsigned char field_1d0;            /* 0x1d0: low nibble picks sound 0x2b or 0x49 (obj_4029f0) */
-    unsigned char field_1d1;            /* 0x1d1: bit 1 tested by obj_403090 */
+    signed char xdir : 4;               /* 0x1d0: the input of fn_40f2a0: -1 left, 1 right */
+    signed char ydir : 4;               /* -1 up, 1 down */
+    unsigned char in_bit0 : 1;          /* 0x1d1 */
+    unsigned char fire : 1;
+    unsigned char in_bit2 : 1;
+    unsigned char jump : 1;
+    unsigned char in_bits4 : 4;
     char pad_1d2[0x1d4 - 0x1d2];
     int cheats_used;                    /* 0x1d4 */
     int field_1d8;                      /* 0x1d8: levels finished (fn_40af90) */
@@ -1695,7 +1703,7 @@ void obj_4059f0(int n)
 }
 
 /* 0x403090 (event 66): waits for a flag of flags_4b11e0, plays anim 8 of set
- * 0, then idles; player 0 close by with bit 1 of field_1d1 triggers
+ * 0, then idles; player 0 close by pressing fire triggers
  * object_4c1408 */
 void obj_403090(int n)
 {
@@ -1735,7 +1743,7 @@ void obj_403090(int n)
         o->anim = anim_sets[0] + 9;
         o->frame = anims[o->anim].frames[o->anim_frame];
         sprite_draw(o->x, o->y, 3, 0, 10, 0, o->frame);
-        if (object_nearest_player(n, 0x1900) == 0 && (players[0].field_1d1 & 2)) {
+        if (object_nearest_player(n, 0x1900) == 0 && players[0].fire) {
             o->state = 0x1d;
             if (objects[object_4c1408].field_3e >= 0) {
                 objects[object_4c1408].state = 0x10;
@@ -2142,7 +2150,7 @@ void obj_405db0(int n)
             players[0].yspeed = -8*65536;
             players[0].y -= 4*65536;
             if (players[0].field_10c == 0 && players[0].field_150 == 0)
-                if (players[0].field_1d0 & 0xf)
+                if (players[0].xdir)
                     fn_409880(&players[0], 0x2b, 0);
                 else
                     fn_409880(&players[0], 0x49, 0);
@@ -2750,7 +2758,7 @@ void obj_4029f0(int n)
             players[0].yspeed = -8*65536;
             players[0].y -= 4*65536;
             if (players[0].field_10c == 0 && players[0].field_150 == 0)
-                if (players[0].field_1d0 & 0xf)
+                if (players[0].xdir)
                     fn_409880(&players[0], 0x2b, 0);
                 else
                     fn_409880(&players[0], 0x49, 0);
@@ -5040,7 +5048,7 @@ void fn_409e30(int flag)
     players[0].yspeed = 0;
     players[0].field_01c = 0;
     players[0].field_020 = 0;
-    if (players[0].field_060 < 0 && (players[0].field_104 || !flag) && (players[0].field_1d1 & 8)) {
+    if (players[0].field_060 < 0 && (players[0].field_104 || !flag) && players[0].jump) {
         if (players[0].field_118 < 0) {
             dword_4daba8 = 5;
             return;
@@ -8569,7 +8577,7 @@ void fn_408eb0(int n, int attacker, int bullet)
 /* 0x409c00: select and trigger player animation based on movement, water, and input */
 void fn_409c00(Player *p)
 {
-    PlayerInput2 *in = (PlayerInput2 *)&p->field_1d0;
+    PlayerInput2 *in = (PlayerInput2 *)((char *)p + 0x1d0);
 
     if (p->field_11c != 0)
         return;
@@ -14897,4 +14905,531 @@ void fn_40af90(int n)
         level_4d82e0.won_ticks = 1;
         players[0].field_1d8++;
     }
+}
+
+/* 0x409f00: player n's input and animation: what the keys start, then a state per animation, its energy use and frame */
+void fn_409f00(int n)
+{
+    Player *p = &players[n];
+    int drain, i, k;
+    char ud;
+    Object *o;
+
+    if (p->field_041 != 1 && p->field_041 != 5) {
+        if (p->field_10c > 0) {
+            o = &objects[p->field_10c];
+            p->xdir = 0;
+            p->ydir = 0;
+            p->xspeed = 0;
+            p->field_01c = 0;
+            p->field_020 = 0;
+            p->standing_on = 0;
+            p->field_164 = 0;
+            p->field_178 = 0;
+            p->field_174 = 0;
+            p->field_045 = 1;
+            p->field_041 = p->field_058;
+            if (p->field_041 == 0x3b) {
+                p->x = o->x + 16*65536;
+                p->y = o->y + 44*65536;
+                if (p->field_104) {
+                    p->yspeed = -o->field_5c << 16;
+                    fn_409880(p, 0x39, 1);
+                }
+            } else if (p->field_041 == 0x39) {
+                p->x = o->x + 23*65536;
+                k = o->y - (o->xspeed << 16);
+                p->yspeed = -o->field_5c << 16;
+                if (p->y < k) {
+                    fn_409880(p, 0x3a, 0);
+                    p->yspeed = 0;
+                }
+            } else if (p->field_041 == 0x3a) {
+                p->x = o->x + 23*65536;
+                p->y = o->y - (o->xspeed + 39) * 65536;
+                if (p->field_03c == 10 && p->field_0fc == 0)
+                    sound_play(0, 0, 0x1c, 0, 0);
+                p->yspeed = 0;
+                if (p->field_104) {
+                    p->field_108 = 0;
+                    p->yspeed = o->field_5c * -40000;
+                    fn_409880(p, 0x47, 1);
+                }
+            } else {
+                p->field_10c = 0;
+                fn_409880(p, 0x23, 0x10);
+            }
+        } else if (p->field_150) {
+            p->field_060 -= 350;
+            if (p->standing_on)
+                fn_409880(p, 10, 0);
+            else if (objects[p->field_150].behavior == obj_4029f0)
+                fn_409880(p, 9, 0);
+            else
+                fn_409880(p, 11, 0);
+            fn_409e30(1);
+        } else if (!p->field_154 && !p->station) {
+            if (p->field_060 <= 0 && !p->field_0b0) {
+                if (p->in_water > 0) {
+                    if (p->field_041 != 0xe && p->field_041 != 0xf)
+                        fn_409880(p, 0xe, 0);
+                    else
+                        fn_409e30(0);
+                } else {
+                    p->xspeed = 0;
+                    p->field_01c = 0;
+                    if (p->field_041 != 0xc && p->field_041 != 0xd) {
+                        sound_play(0, 0, 0x27, 0, 0);
+                        fn_409880(p, 0xc, 0);
+                    } else {
+                        fn_409e30(1);
+                    }
+                }
+            } else if (p->field_108 > 0) {
+                p->field_108--;
+            } else if (p->field_070) {
+                p->field_045 = p->xdir;
+                p->xspeed = p->xdir * (8*65536);
+                p->yspeed = p->ydir * (8*65536);
+            } else {
+                if (p->xdir < 0) {
+                    p->field_01c = -0x4000;
+                    if (p->xspeed < 0)
+                        p->field_045 = -1;
+                } else if (p->xdir > 0) {
+                    p->field_01c = 0x4000;
+                    if (p->xspeed > 0)
+                        p->field_045 = 1;
+                } else {
+                    p->field_01c = 0;
+                }
+                if (p->jump && !p->field_0b0 && p->field_0ac && p->field_060 > 0) {
+                    p->yspeed = -8*65536;
+                    if (p->standing_on && objects[p->standing_on].behavior == obj_405aa0 && p->field_174)
+                        p->yspeed = -10*65536;
+                    sound_play(0, 0, 0x13, 0x20, 0);
+                    if (p->xdir) {
+                        fn_409880(p, 0x28, 2);
+                    } else {
+                        fn_409880(p, 0x46, 2);
+                        p->yspeed += 65536;
+                    }
+                    if (p->in_water) {
+                        p->xspeed = 0;
+                        p->yspeed += 2*65536;
+                    }
+                    p->field_060 -= 17;
+                }
+                if (p->fire && !p->field_0b0 && p->field_060 > 0
+                    && ((dword_4c1408 && p->field_144 > 0) || (!dword_4c1408 && p->field_140 > 0))) {
+                    k = fn_408c60(p->x, p->y, 8100, 0x21, 0x1c);
+                    if (k > 0 && p->field_045 == objects[k].direction
+                        && ((objects[k].direction > 0 && p->x < objects[k].x - 8*65536)
+                            || (objects[k].direction < 0 && p->x > objects[k].x + 8*65536))) {
+                        objects[k].state = 0x10;
+                        objects[k].counter = -40;
+                        if (dword_4c1408) {
+                            fn_409880(p, 5, 0);
+                            p->field_144--;
+                        } else {
+                            fn_409880(p, 1, 0);
+                            p->field_140--;
+                        }
+                        p->field_060 -= 140;
+                        p->batteries++;
+                    }
+                }
+            }
+        } else if (p->field_154 && p->station) {
+            p->station = 0;
+        }
+    }
+    ud = p->ydir * 16;
+    if (!ud) {
+        if (p->field_07c > 8)
+            p->field_07c -= 8;
+        else if (p->field_07c < -8)
+            p->field_07c += 8;
+        else
+            p->field_07c = 0;
+    }
+    if (p->field_10c < 0)
+        p->field_10c = 0;
+    if (p->field_124 > 0)
+        p->field_124--;
+    else if (p->field_124 < 0)
+        p->field_124++;
+    if (p->field_11c > 0)
+        p->field_11c--;
+    p->field_0f8 = 7;
+    p->field_041 = p->field_058;
+    p->anim = anim_sets[13] + p->field_041;
+    drain = 0;
+    switch (p->field_041) {
+    case 0xd:
+    case 0xf:
+        if (p->field_104) {
+            p->x = p->start_x;
+            p->y = p->start_y;
+            p->field_150 = 0;
+            p->field_060 = 7000;
+            p->in_water = 0;
+            fn_409880(p, 0x3e, 0);
+        }
+        break;
+    case 0x3e:
+        if (!p->field_104)
+            break;
+        fn_409880(p, 0x22, 0);
+        break;
+    case 0x39:
+    case 0x3a:
+    case 0x3b:
+        break;
+    case 7:
+        if (p->field_060 < 7000)
+            p->field_060 += 70;
+        k = ((unsigned)game_ticks >> 2) & 1;
+        p->field_03c = p->field_060 / 700 + k;
+        if (p->field_03c < 0)
+            p->field_03c = 0;
+        else if (p->field_03c > 9)
+            p->field_03c = 9;
+        p->frame = anims[p->anim].frames[p->field_03c];
+        if (p->field_060 < 7000)
+            return;
+        p->field_060 = 7000;
+        p->station = 0;
+        fn_409880(p, 0x23, 0x10);
+        break;
+    case 0x18:
+        p->field_0e4 = sound_loop(0, 0, 0x1d, 0, 0, p->field_0e4);
+        p->field_0f8 = 7;
+        if (p->field_104) {
+            p->field_154 = 0;
+            fn_409880(p, 0x23, 0x10);
+        }
+        break;
+    case 0x17:
+        p->field_0e4 = sound_loop(0, 0, 0x1d, 0, 0, p->field_0e4);
+        p->field_0f8 = 7;
+        if (p->field_104) {
+            p->field_154 = 0;
+            fn_409880(p, 0x23, 0x10);
+        }
+        break;
+    case 0xa:
+        p->y = objects[p->field_150].y0 - 130*65536;
+        p->field_0f8 = 14;
+        break;
+    case 9:
+    case 0xb:
+        p->field_0f8 = 7;
+        break;
+    case 0x1b:
+        p->field_0f8 = 4;
+        if (p->field_104) {
+            p->field_0d4 = 1;
+            fn_409880(p, 0x1c, 1);
+        }
+        break;
+    case 0x1c:
+        p->field_0f8 = 4;
+        p->field_0d4++;
+        if (p->xdir || p->ydir || p->fire || p->jump || p->field_0d4 >= anims[p->anim].count * 12)
+            fn_409880(p, 0x1d, 0);
+        break;
+    case 0x1e:
+        p->field_0f8 = 4;
+        if (p->field_104) {
+            p->field_0d4 = 1;
+            fn_409880(p, 0x1f, 1);
+        }
+        break;
+    case 0x1f:
+        p->field_0f8 = 4;
+        p->field_0d4++;
+        if (p->xdir || p->ydir || p->fire || p->jump || p->field_0d4 >= anims[p->anim].count * 12)
+            fn_409880(p, 0x1d, 0);
+        break;
+    case 0x32:
+        if (p->field_0fc == 0) {
+            if (p->field_03c == 11)
+                sound_play(0, 0, 0x34, 0, 0);
+            else if (p->field_03c == 15 || p->field_03c == 35)
+                sound_play(0, 0, 0x35, 0, 0);
+        }
+        p->field_0f8 = 3;
+        if (p->field_104) {
+            fn_409c00(p);
+        } else if (!p->xdir && !p->ydir && !p->fire && !p->jump) {
+            if (p->field_03c > 8 && p->field_03c < 40)
+                p->xspeed = -p->field_045 << 16;
+        } else {
+            p->xspeed = 0;
+            fn_409c00(p);
+        }
+        break;
+    case 1:
+    case 5:
+        p->xspeed = 0;
+        p->yspeed = 0;
+        p->field_0f8 = 2;
+        if (p->field_104)
+            fn_409c00(p);
+        break;
+    case 0x41:
+        p->field_0e4 = sound_loop(0, 0, 0x17, 0, 0, p->field_0e4);
+        drain = 25;
+        fn_409c00(p);
+        break;
+    case 0x42:
+        p->field_0e4 = sound_loop(0, 0, 0x17, 0, 0, p->field_0e4);
+        drain = 25;
+        fn_409c00(p);
+        break;
+    case 0x19:
+        p->field_0f8 = 7;
+        if (p->in_water > 0)
+            fn_409880(p, 0x1a, 0);
+        else if (p->standing_on || !p->near_water || !p->field_0b0)
+            fn_409c00(p);
+        break;
+    case 0x1a:
+        p->field_0f8 = 3;
+        if (p->field_104) {
+            if (p->xspeed == 0)
+                fn_409880(p, 0x42, 1);
+            else
+                fn_409880(p, 0x41, 1);
+        }
+        break;
+    case 0xe:
+        p->field_0e4 = sound_loop(0, 0, 0x18, 0, 0, p->field_0e4);
+        fn_409e30(1);
+        break;
+    case 0x20:
+    case 0x21:
+        if (p->field_03c == 8 && p->field_0fc == 0)
+            sound_play(0, 0, 0x31, 0, 0);
+        fn_409c00(p);
+        break;
+    case 0:
+        fn_409c00(p);
+        if (!p->field_0bc)
+            fn_409880(p, 0x23, 0x10);
+        break;
+    case 0x25:
+    case 0x26:
+    case 0x27:
+        p->field_0f8 = 3;
+        if (p->field_104) {
+            p->field_05c = 0;
+            fn_409880(p, 0, 4);
+        }
+        break;
+    case 0x28:
+        drain = 3;
+        p->field_0f8 = 3;
+        if (p->field_104)
+            fn_409880(p, 0x29, 1);
+        break;
+    case 0x29:
+        drain = 4;
+        if (p->yspeed >= -0x10000)
+            fn_409880(p, 0x2a, 0);
+        break;
+    case 0x2a:
+        drain = 1;
+        p->field_0f8 = 3;
+        if (p->field_104) {
+            if (p->near_water > 0)
+                fn_409880(p, 0x19, 0);
+            else
+                fn_409880(p, 0x2b, 0);
+        }
+        break;
+    case 0x2b:
+        drain = -1;
+        if (p->near_water > 0) {
+            fn_409880(p, 0x19, 0);
+        } else if (p->in_water > 0) {
+            fn_409880(p, 0x1a, 0);
+        } else if (!p->field_0b0) {
+            if (p->xspeed == 0)
+                fn_409880(p, 0x2c, 0);
+            else
+                fn_409880(p, 0, 4);
+        }
+        break;
+    case 0x46:
+        drain = 3;
+        p->field_0f8 = 3;
+        if (p->field_104)
+            fn_409880(p, 0x47, 1);
+        break;
+    case 0x47:
+        drain = 4;
+        if (p->yspeed >= -0x10000)
+            fn_409880(p, 0x48, 0);
+        break;
+    case 0x48:
+        drain = 1;
+        p->field_0f8 = 3;
+        if (p->field_104) {
+            if (p->near_water > 0)
+                fn_409880(p, 0x19, 0);
+            else
+                fn_409880(p, 0x49, 0);
+        }
+        break;
+    case 0x49:
+        drain = -1;
+        if (p->near_water > 0) {
+            fn_409880(p, 0x19, 0);
+        } else if (p->in_water > 0) {
+            fn_409880(p, 0x19, 0);
+        } else if (!p->field_0b0) {
+            if (p->xspeed == 0)
+                fn_409880(p, 0x4a, 0);
+            else
+                fn_409880(p, 0, 4);
+        }
+        break;
+    case 0x4a:
+        p->field_0f8 = 3;
+    case 0x2c:
+        drain = -1;
+        if (p->xspeed)
+            fn_409880(p, 0, 4);
+        else if (p->field_104)
+            fn_409880(p, 0, 0x10);
+        break;
+    case 0x3c:
+        p->field_0f8 = 6;
+        drain = 1;
+        fn_409c00(p);
+        break;
+    case 0x38:
+        p->field_0f8 = 9 - (p->xspeed > 0 ? p->xspeed : -p->xspeed) / 65536;
+        drain = 1;
+        fn_409c00(p);
+        break;
+    case 0x40:
+        p->field_0f8 = 9 - (p->xspeed > 0 ? p->xspeed : -p->xspeed) / 65536;
+        drain = 1;
+        fn_409c00(p);
+        break;
+    case 0x1d:
+    case 0x35:
+    case 0x36:
+    case 0x37:
+        p->field_0f8 = 3;
+        if (p->field_104)
+            fn_409c00(p);
+        break;
+    case 0xc:
+        p->field_0f8 = 10;
+        if (p->field_03c == 19 && p->field_0fc == 0)
+            sound_play(0, 0, 0x28, 0, 0);
+        fn_409e30(1);
+        break;
+    case 0x43:
+        if (p->field_104)
+            fn_409880(p, 0x44, 1);
+        break;
+    case 0x44:
+        if (p->field_07c > 0)
+            p->field_07c -= 4;
+        else if (p->field_07c > -150)
+            p->field_07c -= 4;
+        if (ud > -16)
+            fn_409880(p, 0x22, 0);
+        fn_409c00(p);
+        break;
+    case 0x45:
+        p->field_07c /= 2;
+        if (p->field_104) {
+            p->field_07c = 0;
+            fn_409880(p, 0x23, 0);
+        }
+        if (p->ydir > -1)
+            fn_409880(p, 0x22, 0);
+        break;
+    case 0x10:
+        if (p->field_104)
+            fn_409880(p, 0x11, 1);
+        break;
+    case 0x11:
+        if (p->field_07c < 0)
+            p->field_07c += 8;
+        else if (p->field_07c < 150)
+            p->field_07c += 4;
+        if (ud < 16)
+            fn_409880(p, 0x22, 0);
+        fn_409c00(p);
+        break;
+    case 0x12:
+        p->field_07c /= 2;
+        if (p->field_104) {
+            p->field_07c = 0;
+            fn_409880(p, 0x23, 0);
+        }
+        if (p->ydir < 1)
+            fn_409880(p, 0x22, 0);
+        break;
+    case 0x16:
+        if (p->field_11c)
+            break;
+    case 0x22:
+    case 0x23:
+    case 0x24:
+        fn_409c00(p);
+        break;
+    default:
+        fn_409880(p, 0x22, 0);
+        break;
+    }
+    if (players[0].field_1dc) {
+        i = (rnd() & 7) + 4;
+        do {
+            fn_4161b0((((rnd() & 0x1f) - 15) * 65536) + players[0].x, players[0].y - (rnd() & 7) * 65536);
+        } while (--i > 0);
+    }
+    if (drain >= 0) {
+        if (drain == 0) {
+            if (game_ticks & 1)
+                p->field_060--;
+        } else {
+            p->field_060 -= drain;
+        }
+    }
+    if (p->field_064 > 0 && p->field_060 <= 0) {
+        p->field_060 = -1;
+        p->field_118--;
+    }
+    p->field_064 = p->field_060;
+    p->field_0fc++;
+    if (p->field_0fc > p->field_0f8) {
+        p->field_0fc = 0;
+        p->field_03c++;
+        if (p->anim == anim_sets[13] + 0x40 || p->anim == anim_sets[13] + 0x38 || p->anim == anim_sets[13] + 0x3c) {
+            if (p->field_03c == 4)
+                sound_play(0, 0, 0x24, 0x10, 0);
+            else if (p->field_03c == 8)
+                sound_play(0, 0, 0x25, 0x10, 0);
+        }
+        if (p->field_03c >= anims[p->anim].count) {
+            if (p->field_100 == 0) {
+                p->field_03c = anims[p->anim].count - 1;
+                p->field_104++;
+            } else {
+                p->field_03c = 0;
+                p->field_104++;
+            }
+        }
+    } else if (p->field_03c >= anims[p->anim].count) {
+        p->field_03c = 0;
+    }
+    p->frame = anims[p->anim].frames[p->field_03c];
 }
