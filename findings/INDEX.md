@@ -13,6 +13,7 @@ check, do not re-derive; **OPEN** = work remains (say what).
 | Video: DirectDraw modes, palette, blitter, present | `video.md` | not started |
 | Sound: GALAXY, DirectSound, XM, samples | `sound.md` | not started |
 | Objects: the actor array, behaviours, fields | `objects.md` | OPEN (behaviour table, field meanings) |
+| Player: movement, platforms, states and animation | `player.md` | OPEN (code only, not measured) |
 | Random numbers: the inlined generator | `random.md` | OPEN (seeding) |
 | Game rules: batteries, energy, mechanisms, Freddy, the boss | `gameplay.md` | not started (the CD's `readme.txt` describes them) |
 
