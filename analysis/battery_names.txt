@@ -500,7 +500,7 @@
 0x40f570 fn_40f570                    # STRONGLY SUPPORTED: level keys and typed cheat words; near miss in src/battery.c
 0x4097f0 fn_4097f0                    # SPECULATIVE: called by fn_4015b0
 0x414e50 fn_414e50                    # SPECULATIVE: called by fn_4015b0
-0x416fa0 fn_416fa0                    # SPECULATIVE: called by fn_4015b0
+0x416fa0 fn_416fa0                    # STRONGLY SUPPORTED: moves the particle slots one tick; near miss in src/battery.c
 0x419100 fn_419100                    # SPECULATIVE: tail-called by fn_4015b0
 0x4015b0 fn_4015b0                    # CONFIRMED: per-tick game update (byte-matched in src/battery.c)
 0x427810 fn_427810                    # CONFIRMED: notes the flip time and flips the primary surface; matched in src/battery.c
@@ -666,8 +666,8 @@
 0x452288 plib_hdr_452288              # CONFIRMED: 0x1c-byte PLIB archive header (fn_40faf0)
 0x40faf0 fn_40faf0                    # CONFIRMED: opens and validates PLIB archive and loads entry directory (byte-matched in src/battery.c)
 0x4091c0 fn_4091c0                    # LIKELY: game subsystem init called by fn_401c80
-0x40c4f0 fn_40c4f0                    # LIKELY: main menu loop called by fn_401c80
-0x41fde0 fn_41fde0                    # LIKELY: engine shutdown called at end of fn_401c80
+0x40c4f0 fn_40c4f0                    # CONFIRMED: main menu loop called by fn_401c80; matched in src/battery.c
+0x41fde0 fn_41fde0                    # CONFIRMED: program shutdown, writes the settings to the registry; matched in src/battery.c
 0x45488c byte_45488c                  # CONFIRMED: preferred video driver byte passed in VideoMode.driver (fn_401c80)
 0x4c5424 dword_4c5424                 # CONFIRMED: skip-menu flag checked in fn_401c80 and cleared in fn_401ad0
 0x453bd0 quit_flag_453bd0             # CONFIRMED: application quit flag checked in fn_401c80 and fn_401ad0
@@ -849,7 +849,7 @@
 0x4239a0 fn_4239a0                    # CONFIRMED: is a word a whole option in a string, optionally cutting it out (byte-matched in src/battery.c)
 0x424770 fn_424770                    # CONFIRMED: mouse message: scales the position, queues an event (byte-matched in src/battery.c)
 0x407cc0 fn_407cc0                    # STRONGLY SUPPORTED: counts common pixels of two sprite masks, up to 8; near miss in src/battery.c
-0x401000 fn_401000                    # SPECULATIVE: role unknown, called from src/battery.c
+0x401000 fn_401000                    # STRONGLY SUPPORTED: moves the camera of a player; near miss in src/battery.c
 0x409f00 fn_409f00                    # SPECULATIVE: role unknown, called from src/battery.c
 0x40af90 fn_40af90                    # SPECULATIVE: role unknown, called from src/battery.c
 0x40c9d0 fn_40c9d0                    # SPECULATIVE: role unknown, called from src/battery.c
@@ -921,8 +921,8 @@
 0x414b80 fn_414b80                    # LIKELY: tile drawing routine, asm
 0x414cb0 fn_414cb0                    # LIKELY: draws a tile of type 1, asm (called by fn_411960)
 0x415710 fn_415710                    # LIKELY: __fastcall(n) gives a tile cache entry a slot
-0x417cc0 fn_417cc0                    # LIKELY: draws a Quad, one of two routines (called by fn_4187f0)
-0x418230 fn_418230                    # LIKELY: draws a Quad, one of two routines (called by fn_4187f0)
+0x417cc0 fn_417cc0                    # STRONGLY SUPPORTED: draws a textured Quad, colour 0 see-through; near miss in src/battery.c
+0x418230 fn_418230                    # STRONGLY SUPPORTED: draws a textured Quad through trans_lut; near miss in src/battery.c
 0x4187f0 fn_4187f0                    # LIKELY: draws a queued sprite turned and scaled
 0x41aa50 fn_41aa50                    # STRONGLY SUPPORTED: (x, y, text, set) draws text in a sprite font
 0x42a230 mem_init                     # STRONGLY SUPPORTED: allocates the memory pool, one free block and an end block
@@ -1006,3 +1006,27 @@
 0x416ce0 fn_416ce0                    # CONFIRMED: what a projectile slot hits: object index, -1 player, 0 nothing; matched in src/battery.c
 0x41b680 fn_41b680                    # STRONGLY SUPPORTED: (picture, buffer) unpacks a picture (0x416850)
 0x46ec80 spans_46ec80                 # STRONGLY SUPPORTED: 32 (x, width) pairs for the slanted top of the water box (0x41ad70)
+0x425fa0 fn_425fa0                    # STRONGLY SUPPORTED: detects DirectDraw and Direct3D (its log texts) and lists the video modes; near miss in src/battery.c
+0x42c920 fn_42c920                    # SPECULATIVE: called at shutdown after the sound (0x41fde0)
+0x42d130 fn_42d130                    # SPECULATIVE: called at shutdown after the window is gone (0x41fde0)
+0x42d290 fn_42d290                    # SPECULATIVE: called at shutdown before the registry is written (0x41fde0)
+0x435b10 fn_435b10                    # LIKELY: part of closing the GALAXY sound system (0x41fde0)
+0x446450 iid_d3d2_446450              # STRONGLY SUPPORTED: interface id asked for before the log says Direct3D found (0x425fa0)
+0x446460 iid_dd2_446460               # CONFIRMED: IDirectDraw2 interface id (0x425fa0)
+0x44b868 spy_on_44b868                # CONFIRMED: written to the registry as Spy (0x41fde0)
+0x44c908 d3d_ok_44c908                # STRONGLY SUPPORTED: 1 when Direct3D was found (0x425fa0)
+0x453b74 flag_453b74                  # SPECULATIVE: set at shutdown (0x41fde0)
+0x453bac handle_453bac                # STRONGLY SUPPORTED: a handle closed at shutdown (0x41fde0)
+0x453bbc flag_453bbc                  # STRONGLY SUPPORTED: the registry is written at shutdown when set (0x41fde0)
+0x453bf0 exiting_453bf0               # CONFIRMED: keeps the shutdown from running twice (0x41fde0)
+0x45435c dd_create_45435c             # CONFIRMED: DirectDrawCreate from GetProcAddress (0x425fa0)
+0x454940 d3d_454940                   # STRONGLY SUPPORTED: Direct3D interface (0x425fa0)
+0x45ae98 spy_window_45ae98            # STRONGLY SUPPORTED: gets WM_CLOSE under the text SPY: Closing spy (0x41fde0)
+0x4af43c val_4af43c                   # LIKELY: sound played when the menu opens in a level (0x40c4f0)
+0x4af444 val_4af444                   # LIKELY: menu move sound in a level (0x40c4f0)
+0x4af448 val_4af448                   # LIKELY: menu choice sound in a level (0x40c4f0)
+0x4af494 val_4af494                   # LIKELY: menu move sound of the main menu (0x40c4f0)
+0x4af4a4 val_4af4a4                   # LIKELY: menu choice sound of the main menu (0x40c4f0)
+0x4db26c main_thread_id_4db26c        # STRONGLY SUPPORTED: compared with GetCurrentThreadId (0x41fde0)
+0x4db274 main_thread_4db274           # STRONGLY SUPPORTED: suspended when another thread shuts down (0x41fde0)
+0x4db290 saved_zoomed_4db290          # CONFIRMED: IsZoomed of the window at shutdown (0x41fde0)

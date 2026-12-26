@@ -168,7 +168,8 @@ def refcheck(exe, va, f, obj, known):
             # a string literal: the game's pointer must lead to the same text
             val = struct.unpack_from("<I", game, off)[0]
             ours = obj.literal(sym)
-            theirs = exe.cstring(val)
+            add = struct.unpack_from("<I", code, off)[0] if off + 4 <= len(code) else 0
+            theirs = exe.cstring(val - add)  # an inlined strcpy reads the literal at +4, +8, ...
             if ours is not None and ours != theirs:
                 bad.append(f"{sym} {ours[:30]!r} -> {val:#x} {theirs[:30]!r}")
             continue
