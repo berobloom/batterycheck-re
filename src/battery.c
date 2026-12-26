@@ -13111,7 +13111,7 @@ unsigned char fn_427240(VideoMode *m)
 
 /* 0x407cc0: do the player's and the object's pictures overlap? The number of common pixels, up to 8
  *
- * differs: 344 rows: same steps, other registers and stack slots */
+ * differs: 215 rows: same steps, other registers and stack slots */
 int fn_407cc0(Player *p, Object *o)
 {
     Frame *fa, *fb;
@@ -13125,12 +13125,12 @@ int fn_407cc0(Player *p, Object *o)
         return 0;
     if ((unsigned int)o->frame <= 0 || (unsigned int)o->frame >= 5000)
         return 0;
-    fb = &frames_481f80[o->frame];
     fa = &frames_481f80[p->frame];
+    fb = &frames_481f80[o->frame];
     ax = p->x / 65536;
-    aw = fa->width;
     adir = p->field_045;
     ay = p->y / 65536 + fa->field_0a;
+    aw = fa->width;
     ah = fa->height;
     bx = o->x / 65536;
     bw = fb->width;
@@ -13165,9 +13165,9 @@ int fn_407cc0(Player *p, Object *o)
     bbottom = by + bh;
     if (ay >= bbottom)
         return 0;
-    left = aleft > bleft ? aleft : bleft;
     right = aright < bright ? aright : bright;
     top = ay > by ? ay : by;
+    left = aleft > bleft ? aleft : bleft;
     bottom = abottom < bbottom ? abottom : bbottom;
     if (adir < 0)
         ia = (top - ay) * aw - left + ax;
