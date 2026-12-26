@@ -13101,7 +13101,7 @@ unsigned char fn_427240(VideoMode *m)
             unsigned int hit = vb & mb;                                       \
             if ((va & ma) && hit) {                                           \
                 if (++hits > 7)                                               \
-                    return hits;                                              \
+                    goto done;                                                \
             }                                                                 \
             BIT_##A(ma, va, pa)                                               \
             BIT_##B(mb, vb, pb)                                               \
@@ -13127,12 +13127,12 @@ int fn_407cc0(Player *p, Object *o)
         return 0;
     if ((unsigned int)o->frame <= 0 || (unsigned int)o->frame >= 5000)
         return 0;
-    fa = &frames_481f80[p->frame];
     fb = &frames_481f80[o->frame];
+    fa = &frames_481f80[p->frame];
     ax = p->x / 65536;
+    aw = fa->width;
     adir = p->field_045;
     ay = p->y / 65536 + fa->field_0a;
-    aw = fa->width;
     ah = fa->height;
     bx = o->x / 65536;
     bw = fb->width;
@@ -13167,9 +13167,9 @@ int fn_407cc0(Player *p, Object *o)
     bbottom = by + bh;
     if (ay >= bbottom)
         return 0;
+    left = aleft > bleft ? aleft : bleft;
     right = aright < bright ? aright : bright;
     top = ay > by ? ay : by;
-    left = aleft > bleft ? aleft : bleft;
     bottom = abottom < bbottom ? abottom : bbottom;
     if (adir < 0)
         ia = (top - ay) * aw - left + ax;
@@ -13192,6 +13192,7 @@ int fn_407cc0(Player *p, Object *o)
         w = right - left;
         COLLIDE_ROWS(DOWN, DOWN);
     }
+done:
     return hits;
 }
 
