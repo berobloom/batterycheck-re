@@ -80,6 +80,27 @@ Loader: 0x4104c0 (byte match). Reader and check: `tools/j2t.py FILE`.
   15 have it although 32 of their pixels are colour 0.
 - Open: in `Boss.j2t` the bits of 17 tiles differ from the picture.
 
+## Animation library (Anims.j2a)
+
+Loaders: 0x40ff60 (header) and 0x40fc80 (one set), both byte matches. Reader and check:
+`tools/j2a.py FILE [-v]`.
+
+- CONFIRMED (experiment: `tools/j2a.py`; lengths and checksum agree, no byte is left over,
+  all frames decode): the header is 0x1c bytes: magic (8), header size 0x88, version word
+  0x200, the bytes 8 and 24, file length, CRC-32 of everything from 0x1c, number of sets (27).
+  Then follows one file offset per set. The loader refuses any other values.
+- CONFIRMED (same experiment): a set is 0x2c bytes and four zlib streams. The 0x2c bytes:
+  `ANIM`, animations (byte), samples (byte), frames (word), number of the first sample,
+  and the packed and unpacked length of each stream. In all: 158 animations, 1520 frames, 67 samples.
+- CONFIRMED (same experiment): stream 1 has 8 bytes per animation, stream 2 has 24 per frame: width and
+  height (words) at 0, offset of the picture at 0x10 and of the mask at 0x14, both in
+  stream 3. Stream 4 holds the samples, each starting with its own length.
+- CONFIRMED (same experiment, all 1520 frames): a picture is width and height again, then
+  codes: below 0x80 skip that many pixels, 0x80 ends the row, above 0x80 copy (code & 0x7f) bytes.
+- CONFIRMED (same experiment, all 1520 frames; used so by 0x407cc0): a mask has one bit per
+  pixel, set where the picture is drawn, lowest bit first. Rows follow each other without
+  padding, so pixel (x, y) is bit y * width + x.
+
 ## Next
 
 - What `Data.j2d` holds (menu pictures, sounds, texts?).

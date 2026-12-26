@@ -11516,9 +11516,7 @@ extern int spy_on_44b868;               /* 0x44b868 */
 extern HWND spy_window_45ae98;          /* 0x45ae98 */
 extern HANDLE handle_453bac;            /* 0x453bac */
 
-/* 0x40fc80: load animation set n of the library into memory pool idx (with skip: only its samples)
- *
- * differs: 2 rows: which of the first two sizes in the file_skip sum is loaded first */
+/* 0x40fc80: load animation set n of the library into memory pool idx (with skip: only its samples) */
 int fn_40fc80(int n, int idx, unsigned char skip)
 {
     AnimSetHdr h;
