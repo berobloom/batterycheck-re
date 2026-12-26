@@ -12591,13 +12591,14 @@ static __inline void surf_free2_in(SurfaceWrap *s)
 
 /* 0x427f60: close the display: free all surfaces and give the screen back (not when it is only resized)
  *
- * differs: 15 rows: load order for the row width, and kind is read through a kept pointer in the last release */
+ * differs: 6 rows: kind is read through a kept pointer in the last release */
 void __fastcall fn_427f60(unsigned char resize)
 {
+    unsigned int w;
     char text[128] = "VID: ";
-    int kind;
-    unsigned int i;
     SurfaceWrap *s;
+    unsigned int i;
+    int kind;
 
     strcat(text, resize ? "Resizing display " : "Closing display ");
     if ((flags_4548e0 & 8) || !surface_454900)
@@ -12606,8 +12607,9 @@ void __fastcall fn_427f60(unsigned char resize)
     for (i = 0; i < 3; i++) {
         surf_free_in((SurfaceWrap *)surfaces_454910[i]);
         if ((&surface_454900)[i] && kind == 5) {
-            unsigned int w, y;
-            int pitch, off;
+            unsigned int y;
+            int off;
+            int pitch;
 
             s = (&surface_454900)[i];
             if (!s) {
@@ -12627,8 +12629,9 @@ void __fastcall fn_427f60(unsigned char resize)
                     s->pitch = s->sw_pitch;
                 }
             }
+            s = surface_454900;
+            w = ((unsigned int)s->width * s->bpp) >> 3;
             pitch = (&surface_454900)[i]->pitch;
-            w = (unsigned int)(surface_454900->bpp * surface_454900->width) >> 3;
             for (y = 0; y < (unsigned int)surface_454900->height; y++)
                 memset((char *)(&surface_454900)[i]->pixels + y * pitch, 0, w);
             unlock_in((&surface_454900)[i]);
@@ -12645,15 +12648,15 @@ void __fastcall fn_427f60(unsigned char resize)
         strcat(text, "(DirectDraw)");
         log_printf(text);
         if (!resize && !flag_454920) {
-            ((int (__stdcall **)(void *, HWND, int))(*(void ***)ddraw_454934))[20](ddraw_454934, main_window, 8);
-            ((int (__stdcall **)(void *))(*(void ***)ddraw_454934))[10](ddraw_454934);
+            ((int (__stdcall **) (void *, HWND, int))*(void ***)ddraw_454934)[20](ddraw_454934, main_window, 8);
+            ((int (__stdcall **) (void *))*(void ***)ddraw_454934)[10](ddraw_454934);
         }
         if (ddclip_45493c) {
-            ((int (__stdcall **)(void *))(*(void ***)ddclip_45493c))[2](ddclip_45493c);
+            ((int (__stdcall **) (void *))*(void ***)ddclip_45493c)[2](ddclip_45493c);
             ddclip_45493c = 0;
         }
         if (ddpal_454938) {
-            ((int (__stdcall **)(void *))(*(void ***)ddpal_454938))[2](ddpal_454938);
+            ((int (__stdcall **) (void *))*(void ***)ddpal_454938)[2](ddpal_454938);
             ddpal_454938 = 0;
         }
         break;

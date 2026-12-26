@@ -508,6 +508,43 @@ def r_decls(root, inf, rng):
     return False
 
 
+def r_shuffle(root, inf, rng):
+    """every plain declaration of a block on its own line, in a random order (which operand of + and *
+    comes first follows the order the locals were declared in)"""
+    c = [l for l in lists(root) if sum(len(s[2]) for s in l if s[0] == 'decl' and all(d[2] is None for d in s[2])) > 1]
+    if not c:
+        return False
+    l = rng.choice(c)
+    d = [['decl', s[1], [x]] for s in l if s[0] == 'decl' and all(q[2] is None for q in s[2]) for x in s[2]]
+    at = next(i for i, s in enumerate(l) if s[0] == 'decl' and all(q[2] is None for q in s[2]))
+    rng.shuffle(d)
+    l[:] = [s for s in l if not (s[0] == 'decl' and all(q[2] is None for q in s[2]))]
+    l[at:at] = d
+    return True
+
+
+def r_hoist(root, inf, rng):
+    """move an inner block's plain declaration to the top of the function when the name is used once as a local"""
+    c = []
+    for l in lists(root):
+        if l is root[1]:
+            continue
+        for s in l:
+            if s[0] == 'decl' and 'static' not in s[1] and 'extern' not in s[1]:
+                for k, d in enumerate(s[2]):
+                    if '[' not in d[0] and '(' not in d[0] and d[2] is None and \
+                            sum(1 for q in allst(root) if q[0] == 'decl' for x in q[2] if x[1] == d[1]) == 1 and d[1] not in inf.params:
+                        c.append((l, s, k))
+    if not c:
+        return False
+    l, s, k = rng.choice(c)
+    d = s[2].pop(k)
+    if not s[2]:
+        l[:] = [x for x in l if x is not s]
+    root[1].insert(0, ['decl', s[1], [d]])
+    return True
+
+
 def r_declinit(root, inf, rng):
     """int x = e;  ->  int x; ... x = e;  after the declarations, and back"""
     c = []
@@ -737,13 +774,80 @@ def r_for(root, inf, rng):
     return True
 
 
-def r_ptr(root, inf, rng):
-    """p->f  ->  the pointer's own expression, for a pointer set once to an address made of what does not change"""
+def writes(sts, names):
+    """does any of the statements set one of the names?"""
+    for q in sts:
+        for h, j in ((h, j) for x in allst(q) for a, b in holders(x) for h, j in exprs(a[b], a, b)):
+            e = h[j]
+            t = e[2] if e[0] in ('asg', 'post') or e[0] == 'un' and e[1] in ('++', '--', '&') else None
+            if t is not None and t[0] == 'id' and t[1] in names:
+                return True
     return False
 
 
+def set_once(root, v):
+    """how often v is assigned (declarations with a value count)"""
+    n = sum(1 for x in allst(root) if x[0] == 'decl' for d in x[2] if d[1] == v and d[2] is not None)
+    return n + sum(1 for h, j in every(root) if h[j][0] in ('asg', 'post') and h[j][2] == ['id', v] or
+                   h[j][0] == 'un' and h[j][1] in ('++', '--', '&') and h[j][2] == ['id', v])
+
+
+def r_ptr(root, inf, rng):
+    """q = &a[i]; q->f  ->  a[i].f, for some or all of the uses; or the other way round"""
+    c = []
+    for l in lists(root):
+        for k, s in enumerate(l):
+            for v, e in ([(d[1], d[2]) for d in s[2] if d[2]] if s[0] == 'decl' else
+                         [(s[1][2][1], s[1][3])] if s[0] == 'expr' and s[1][0] == 'asg' and s[1][1] == '=' and s[1][2][0] == 'id' else []):
+                x = e[2] if e[0] == 'un' and e[1] == '&' and e[2][0] == 'idx' else ['idx', e[2], e[3]] if e[0] == 'bin' and e[1] == '+' else None
+                if x is None or effects(x) or v not in inf.loc or not str(inf.loc[v]).endswith('*') or set_once(root, v) != 1 or \
+                        writes(l[k + 1:], ids(x)):
+                    continue
+                uses = [(h, j) for t in l[k + 1:] for y in allst(t) for a, b in holders(y) for h, j in exprs(a[b], a, b)
+                        if h[j][0] == 'mem' and h[j][1] == '->' and h[j][2] == ['id', v]]
+                if uses:
+                    c.append((x, uses))
+    if c and rng.random() < .6:
+        x, uses = rng.choice(c)
+        pr = rng.choice((1, 1, .5, .15))
+        n = 0
+        for h, j in uses:
+            if rng.random() < pr:
+                h[j] = ['mem', '.', copy.deepcopy(x), h[j][3]]
+                n += 1
+        return n > 0
+    c = []
+    for l in lists(root):
+        for k, s in enumerate(l):
+            for a, b in holders(s):
+                for h, j in always(a[b], a, b):
+                    e = h[j]
+                    if e[0] == 'mem' and e[1] == '.' and e[2][0] == 'idx' and not effects(e[2]) and s[0] != 'for' and s[0] != 'while' and s[0] != 'do':
+                        t = inf.T.of(e[2], inf.loc)
+                        if t and '*' not in t and '[' not in t and not writes(l[k:], ids(e[2])) and not (s[0] == 'decl'):
+                            c.append((l, k, e[2], t))
+    if not c:
+        return False
+    l, k, x, t = rng.choice(c)
+    x = copy.deepcopy(x)
+    v = fresh(root, inf, 'q')
+    n = 0
+    for q in l[k:]:
+        for y in allst(q):
+            for a, b in holders(y):
+                for h, j in list(exprs(a[b], a, b)):
+                    if h[j][0] == 'mem' and h[j][1] == '.' and h[j][2] == x and rng.random() < .9:
+                        h[j] = ['mem', '->', ['id', v], h[j][3]]
+                        n += 1
+    if not n:
+        return False
+    l.insert(k, ['expr', ['asg', '=', ['id', v], ['un', '&', x]]])
+    top_decl(root, ['decl', t, [['*' + v, v, None]]])
+    return True
+
+
 RULES = [(r_commute, 10), (r_assoc, 7), (r_const, 4), (r_asgop, 5), (r_index, 4), (r_zero, 2), (r_if, 5), (r_ternif, 2),
-         (r_return, 1), (r_swapst, 12), (r_decls, 6), (r_declinit, 4), (r_long, 3), (r_temp, 9), (r_untemp, 5), (r_loopvar, 2), (r_for, 2)]
+         (r_return, 1), (r_swapst, 12), (r_decls, 6), (r_shuffle, 5), (r_hoist, 4), (r_declinit, 4), (r_long, 3), (r_temp, 9), (r_untemp, 5), (r_loopvar, 2), (r_for, 2), (r_ptr, 7)]
 
 
 class Info:
@@ -917,6 +1021,9 @@ class Search:
         if s0 is None:
             raise RuntimeError('the start does not compile')
         best = cur = (s0, self.root)
+        if s0[0] == 0:
+            (self.d / 'MATCH').write_text(self.text)
+            return s0, 0
         log = open(self.d / 'log.txt', 'a')
         print(time.strftime('%H:%M:%S'), 'start', s0, file=log, flush=True)
         n = stale = 0
@@ -942,6 +1049,16 @@ class Search:
             if not res:
                 continue
             s, m, d = min(res, key=lambda x: (x[0][1], len(self.show(x[1])) if x[0][1] == best[0][1] else 0))
+            if s[0] == 0:  # a copy further down the file: does it also match where the function stands?
+                hits = [x for x in res if x[0][0] == 0]
+                one = [(self.build([self.show(x[1])])[0], x[1], x[2]) for x in hits[:6]]
+                one = [x for x in one if x[0]]
+                if one and min(x[0][1] for x in one) > 0:
+                    x = hits[0]
+                    f = self.d / f'far{len(list(self.d.glob("far*.c")))}.c'
+                    if len(list(self.d.glob('far*.c'))) < 8:
+                        f.write_text(self.head + self.show(x[1]) + '}\n')
+                    s, m, d = min(one, key=lambda x: x[0][1])
             if s[1] < best[0][1]:
                 best = cur = (s, m)
                 stale = 0
