@@ -194,6 +194,11 @@ redirected (no room for `E9 rel32`); the self-check translates jump tables and f
 pointers to our copies back to the original addresses. A behaviour comparison against the original needs input replayed per
 game frame: two runs of the original with wall-clock key holds already differ.
 
+**The diff masks addresses, so a near miss can use a wrong global and show nothing.** Run
+`tools/vc5/nearrefs.py` after writing or changing one: it lists the addresses and strings the
+game's function does not use (fn_4106a0, 2026-12-26: every level "damaged" in the hybrid).
+What it lists for a strength-reduced loop (an end address) is not an error.
+
 ## 7. Names, after the match, with their evidence
 
 Names go in `analysis/battery_names.txt` with an evidence level (CONFIRMED,
