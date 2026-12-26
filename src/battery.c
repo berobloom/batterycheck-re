@@ -473,17 +473,14 @@ unsigned int event_difficulty(unsigned int x, unsigned int y)
     return 0;
 }
 
+extern int anim_base_4a7750;            /* 0x4a7750 */
+
 /* 0x408950: parameter field at bit 12 + pos, bits wide; bits < 0 reads it
- * signed.
- * differs: 9 rows, registers only - the game keeps m in esi and m >> 1 in
- * edx (ours the other way round) and negates bits in place. Declaration
- * order, types, h = m >> 1 / h >>= 1 / m / 2 and six other spellings tried
- * (.work/src/field2, field3); none closer. */
+ * signed. */
 int event_param(unsigned int x, unsigned int y, int pos, int bits)
 {
     unsigned int v;
     unsigned int m;
-    unsigned int h;
 
     pos += 12;
     if (x < level_4d82e0.map_w && y < level_4d82e0.map_h) {
@@ -491,10 +488,10 @@ int event_param(unsigned int x, unsigned int y, int pos, int bits)
         if (bits < 0) {
             bits = -bits;
             m = 1 << bits;
-            h = m >> 1;
             v = (v >> pos) & (m - 1);
-            if ((v & h) == h)
-                return v - m;
+            m >>= 1;
+            if ((v & m) == m)
+                return v - (1 << bits);
             return v;
         }
         return (v >> pos) & ((1 << bits) - 1);
@@ -3193,7 +3190,6 @@ void obj_403580(int n)
     }
 }
 
-extern int anim_base_4a7750;            /* 0x4a7750 */
 
 /* 0x404250 (event 52): event 51's creature (obj_401f50) with its own anim
  * base 0x4a7750 and a second walk: in state 5 it walks (vx 0x100000, a step
@@ -16252,9 +16248,7 @@ BOOL CALLBACK dlg_viewer_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     return 0;
 }
 
-/* 0x415cb0: draw one 16x16 quarter of a tile (part: 1 right, 2 lower), clipped to the view
- *
- * differs: 6 rows: which registers hold the count and the two row starts in the last loop */
+/* 0x415cb0: draw one 16x16 quarter of a tile (part: 1 right, 2 lower), clipped to the view */
 void __fastcall tile_draw_quarter(int x, int y, int tile, int part)
 {
     SurfaceWrap *screen = 0;

@@ -128,7 +128,7 @@
 0x4d82f0 event_map_height             # LIKELY: bound for y in the same accessors
 0x470f74 event_map_rows               # LIKELY: row pointer table indexed by y in the same accessors
 0x408910 event_difficulty             # CONFIRMED (byte match, src/battery.c) for the code; LIKELY for the meaning (bits 8-9 = JJ2 difficulty)
-0x408950 event_param                  # STRONGLY SUPPORTED: near miss (registers only); bit field at 12 + pos, signed when bits < 0
+0x408950 event_param                  # CONFIRMED (byte-matched in src/battery.c): bit field at 12 + pos, signed when bits < 0
 0x4089d0 event_get                    # CONFIRMED (byte match) for the code; LIKELY for the meaning (low byte = event id)
 0x408a00 event_set                    # CONFIRMED (byte match) for the code
 0x41fa50 error_dialog                 # CONFIRMED: printf-style message in dialog 0x7b, once only (flag 0x453b70), then quits; matched in src/battery.c
