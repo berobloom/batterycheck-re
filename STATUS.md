@@ -7,8 +7,8 @@ keep a session diary here.
 
 - Executables identified: `Battery.exe`, PE32, Visual C++ 5.0, static CRT,
   zlib 1.0.4, GALAXY XM player, JJ2 engine build of 9 April 1998
-  (`findings/executables.md`). Data in early JJ2 formats
-  (`findings/formats.md`).
+  (`findings/executables.md`). Data in early JJ2 formats, all
+  read and checked against the files (`findings/formats.md`, `tools/j2*.py`).
 - Harness: works. Wine 9.0 on Xvfb, `tools/winrun.py`; menu, new game,
   walking and jumping checked by screenshot. No debugger yet.
 - Ghidra: whole-program dump in about a minute, 581 functions on the first
