@@ -36,7 +36,10 @@ typedef struct Player {                 /* 0x1e0 bytes */
     char field_045;                     /* 0x045: 1 at reset */
     char pad_046;
     unsigned char field_047;            /* 0x047: field_041 before the last change */
-    char pad_048[0x58 - 0x48];
+    int field_048;                      /* 0x048: at least 60 after hitting the side of a platform */
+    char pad_04c[4];
+    int field_050;                      /* 0x050: the platform whose side the player touches */
+    char pad_054[4];
     int field_058;                      /* 0x058: animation asked for (fn_409880) */
     int field_05c;                      /* 0x05c */
     int field_060;                      /* 0x060: 7000 at reset; obj_403fd0 refills it */
@@ -76,11 +79,11 @@ typedef struct Player {                 /* 0x1e0 bytes */
     int field_140;                      /* 0x140: 15 at reset */
     int field_144;                      /* 0x144 */
     int batteries;                      /* 0x148: handed in at obj_4056e0 (name SPECULATIVE) */
-    char pad_14c[0x150 - 0x14c];
+    int field_14c;                      /* 0x14c: the platform the player hit from below */
     int field_150;                      /* 0x150: an object index (compared with n by obj_4029f0) */
     int field_154;                      /* 0x154 */
     int station;                        /* 0x158: the obj_403fd0 last used */
-    char pad_15c[0x160 - 0x15c];
+    int field_15c;                      /* 0x15c */
     int standing_on;                    /* 0x160: object the player stands on (obj_404fd0) */
     int field_164;                      /* 0x164 */
     int pad_168;
@@ -243,7 +246,9 @@ void fn_409880(Player *p, int a, int b);                /* 0x409880 */
 void fn_40e210(int x, int y, int a, int b, int n, int c); /* 0x40e210 */
 void water_bubble(int x, int y, int id);                /* 0x416780 */
 int fn_407990(int x, int y);                            /* 0x407990 */
-void fn_40b800(int n, int x, int y, int w, int h, int a); /* 0x40b800 */
+void fn_40b800(int n, int x, int y, int w, int h, int a); /* 0x40b800
+ *
+ * differs: 161 rows: registers from the first lines on (the game keeps where on the stack) */
 void object_draw(int n);                                /* 0x40dec0 */
 void particle_spawn(int x, int y);                      /* 0x4165d0 */
 void object_platform(int n, int w, int h, int a);       /* 0x40b6b0 */
@@ -8311,7 +8316,9 @@ extern int pitch_4526f8;                /* 0x4526f8 */
 extern int pitch32_4526f0;              /* 0x4526f0 */
 extern void fn_412df0(void);            /* 0x412df0 */
 extern void fn_412f70(void);            /* 0x412f70 */
-extern void __fastcall fn_415230(SurfaceWrap *, int); /* 0x415230 */
+extern void __fastcall fn_415230(SurfaceWrap *, int); /* 0x415230
+ *
+ * differs: 236 rows: stack slots and registers, and the mask test starts from the third word */
 extern void fn_412160(SurfaceWrap *);   /* 0x412160 */
 extern void fn_4115a0(SurfaceWrap *);   /* 0x4115a0 */
 
@@ -14459,4 +14466,224 @@ void fn_41fde0(void)
     if (log_mutex_453bc0)
         CloseHandle(log_mutex_453bc0);
     ExitProcess(0);
+}
+
+/* 0x40b800: make object n solid for player 0 in the box at x, y of w by h pixels: stop at its sides (kind 1), stand on top */
+void fn_40b800(int n, int x, int y, int w, int h, int kind)
+{
+    Object *o = &objects[n];
+    int where = 0;
+    int right, bottom;
+
+    if (players[0].field_10c || players[0].field_150)
+        return;
+    right = x + ((w + 20) << 16);
+    x -= 20*65536;
+    bottom = y + ((h + 16) << 16);
+    y -= 44*65536;
+    if (players[0].y > bottom && players[0].y < bottom + 32*65536 && players[0].x > x && players[0].x < right && players[0].yspeed < 0) {
+        players[0].yspeed = 0;
+        players[0].field_14c = n;
+    } else if (players[0].field_14c == n) {
+        players[0].field_14c = 0;
+    }
+    if (kind == 1 && players[0].y > y && players[0].y < bottom) {
+        if (players[0].xspeed >= 0 && players[0].x <= x && players[0].x + players[0].xspeed >= x - 0x8000) {
+            players[0].x = x - 0x8000;
+            if (players[0].field_01c > 0)
+                players[0].field_01c = 0;
+            players[0].xspeed = 0;
+            where = 1;
+        } else if (players[0].xspeed <= 0 && players[0].x >= right && players[0].x + players[0].xspeed <= right + 0x8000) {
+            players[0].x = right + 0x8000;
+            if (players[0].field_01c < 0)
+                players[0].field_01c = 0;
+            players[0].xspeed = 0;
+            where = 1;
+        }
+    }
+    if (!where) {
+        if (o->behavior != obj_405db0 && o->behavior != obj_4029f0) {
+            if (players[0].y >= y - 4*65536 && players[0].x > x + 0x8000 && players[0].x < right - 0x8000 && players[0].y < bottom && players[0].yspeed >= 0)
+                where = 2;
+        } else if (o->vy > 0 && players[0].x > x + 16*65536 && players[0].x < right - 16*65536 && players[0].y > y + 32*65536 && players[0].y < bottom + 64*65536) {
+            where = 1;
+            if (players[0].field_150 != n)
+                sound_play(0, 0, 0x1a, 0, 0);
+            players[0].field_150 = n;
+        } else if (players[0].y >= y - 4*65536 && players[0].x > x + 0x8000 && players[0].x < right - 0x8000 && players[0].y < y + 62*65536) {
+            where = 2;
+        }
+    }
+    if (where == 0) {
+        if (players[0].standing_on == n) {
+            if (o->behavior == obj_405aa0 && players[0].field_174) {
+                players[0].field_15c = 35;
+                players[0].xspeed += players[0].field_174 / 2;
+            }
+            players[0].standing_on = 0;
+            players[0].field_164 = 0;
+            players[0].field_174 = 0;
+            players[0].field_178 = 0;
+            players[0].field_050 = 0;
+        }
+        if (players[0].field_050 == n)
+            players[0].field_050 = 0;
+    } else if (where == 1) {
+        players[0].field_050 = n;
+        players[0].standing_on = 0;
+        players[0].field_164 = 0;
+        players[0].field_174 = 0;
+        players[0].field_178 = 0;
+        players[0].xspeed = 0;
+        if (players[0].field_048 < 60)
+            players[0].field_048 = 60;
+        if (players[0].field_150 == 0)
+            fn_409880(&players[0], 0, 0x12);
+    } else {
+        players[0].field_170 = y - o->y;
+        if (players[0].standing_on != n)
+            players[0].field_16c = players[0].x - o->x;
+        players[0].standing_on = n;
+        players[0].field_164 = kind;
+        players[0].field_174 = 0;
+        players[0].field_178 = 0;
+        players[0].field_050 = 0;
+    }
+}
+
+extern int lock_off_452838;             /* 0x452838 */
+extern int cache_miss_45282c;           /* 0x45282c */
+extern int cache_hit_452830;            /* 0x452830 */
+extern RECT tile_src_44aea0;            /* 0x44aea0 */
+
+static __inline void blt_in(SurfaceWrap *dst, RECT *dr, SurfaceWrap *src, RECT *sr, int mode, int flag)
+{
+    BltArgs b;
+
+    b.dst = dst;
+    b.dst_rect = dr;
+    b.src = src;
+    b.src_rect = sr;
+    b.field_10 = mode;
+    b.field_14 = flag;
+    if (video_system == 5)
+        ((unsigned char (__fastcall *)(BltArgs *))(&val_4db240)[b.field_10])(&b);
+    else
+        fn_428ca0(&b);
+}
+
+/* 0x415230: draw the 8 layers, back to front, from the tile cache surfaces, with the objects of each layer after it */
+void __fastcall fn_415230(SurfaceWrap *s, int player)
+{
+    int i, x, y;
+
+    lock_off_452838 = dword_4db264 - (int)s->pixels;
+    fn_427a80(s);
+    dword_4db264 = 0;
+    dword_4db260 = 0;
+    cache_tick_4527e0 = fn_41fcd0();
+    for (i = 7; i >= 0; i--) {
+        if (layer_vis_46eda8[i]) {
+            if (layer_tex_flag_46ef28[i] && flag_44ae94) {
+                fn_427940(s);
+                dword_4db264 = lock_off_452838 + (int)s->pixels;
+                dword_4db260 = s->pitch;
+                fn_40c9a0(7, player);
+                lock_off_452838 = dword_4db264 - (int)s->pixels;
+                fn_427a80(s);
+                dword_4db264 = 0;
+                dword_4db260 = 0;
+            } else {
+                int row = 0;
+
+                for (y = layer_offy_46edc0[i]; y < vp_h_470f70; y += 32, row++) {
+                    int *grid = layer_grid_46ef40[i][row];
+                    int col = 0;
+                    unsigned char part = (unsigned int)y >= (unsigned int)vp_h_m32_46ee00;
+
+                    for (x = layer_offx_46ede0[i]; x <= vp_w_471080; x += 128, col += 4) {
+                        int k = *grid++;
+
+                        if (k && (layer_masks_4710a0[i][row][col] || layer_masks_4710a0[i][row][col + 1] || layer_masks_4710a0[i][row][col + 2] || layer_masks_4710a0[i][row][col + 3])) {
+                            TileCache1c *e = &tile_cache_4527e8.tbl[k];
+
+                            if (e->slot_a == 0) {
+                                cache_miss_45282c++;
+                                fn_415710(k);
+                                e = &tile_cache_4527e8.tbl[k];
+                            } else {
+                                if (*(char *)&((SurfaceWrap *)e->slot_a)->pad_38) {
+                                    fn_415c50();
+                                    fn_415a30();
+                                }
+                                cache_hit_452830++;
+                            }
+                            e->timestamp = cache_tick_4527e0;
+                            if (cache_tick_4527e0 > (unsigned int)e->field_0c)
+                                fn_415840(k, e->flag_18);
+                            if (!part && (unsigned int)x < (unsigned int)vp_w_m128_46ee80) {
+                                RECT dr;
+
+                                dr.left = vp_rect_471090.left + x;
+                                dr.top = vp_rect_471090.top + y;
+                                dr.right = dr.left + 128;
+                                dr.bottom = dr.top + 32;
+                                tile_src_44aea0.top = e->slot_b;
+                                tile_src_44aea0.bottom = e->slot_b + 32;
+                                blt_in(s, &dr, (SurfaceWrap *)e->slot_a, &tile_src_44aea0, e->pad[1], 0);
+                            } else {
+                                RECT sr, dr;
+                                int l, t, r, bt;
+
+                                sr.left = 0;
+                                sr.top = e->slot_b;
+                                sr.right = 128;
+                                sr.bottom = e->slot_b + 32;
+                                l = x;
+                                t = y;
+                                r = l + 128;
+                                bt = t + 32;
+                                if (l < 0) {
+                                    l = 0;
+                                    sr.left = -x;
+                                }
+                                if (t < 0) {
+                                    sr.top -= t;
+                                    t = 0;
+                                }
+                                if (r > vp_w_471080) {
+                                    sr.right += vp_w_471080 - r;
+                                    r = vp_w_471080;
+                                }
+                                if (bt > vp_h_470f70) {
+                                    sr.bottom += screen_height - bt;
+                                    bt = screen_height;
+                                }
+                                if (l < r && t < bt) {
+
+                                    dr.left = l + vp_rect_471090.left;
+                                    dr.top = t + vp_rect_471090.top;
+                                    dr.right = r + vp_rect_471090.left;
+                                    dr.bottom = bt + vp_rect_471090.top;
+                                    blt_in(s, &dr, (SurfaceWrap *)e->slot_a, &sr, e->pad[1], 0);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        fn_427940(s);
+        dword_4db264 = lock_off_452838 + (int)s->pixels;
+        dword_4db260 = s->pitch;
+        fn_40e3f0(i, player);
+        lock_off_452838 = dword_4db264 - (int)s->pixels;
+        fn_427a80(s);
+        dword_4db264 = 0;
+        dword_4db260 = 0;
+    }
+    fn_427940(s);
+    dword_4db264 = lock_off_452838 + (int)s->pixels;
+    dword_4db260 = s->pitch;
 }

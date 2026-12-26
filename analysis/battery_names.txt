@@ -330,10 +330,10 @@
 0x4d7d20 water_ids                    # STRONGLY SUPPORTED: short per water id -> object index ("bestaat al" check)
 0x40e210 fn_40e210                    # CONFIRMED: queues a sprite in draw_ents_4b0120 for a layer (byte-matched in src/battery.c)
 0x416780 water_bubble                 # CONFIRMED: spawns a bubble (type 8) rising in water object id (byte-matched in src/battery.c)
-0x416850 fn_416850                    # STRONGLY SUPPORTED: (object index, kind) breaks the picture of an object up into flying pixels; near miss in src/battery.c
+0x416850 fn_416850                    # CONFIRMED: breaks an object's picture up into flying pixels; matched in src/battery.c
 0x4d7dc0 triggers_4d7dc0              # LIKELY: a byte per id; objects act when theirs changes (0x4061c0)
 0x407990 fn_407990                    # CONFIRMED: is a 16.16 point on a solid tile mask pixel; -2 outside the level (byte-matched in src/battery.c)
-0x40b800 fn_40b800                    # SPECULATIVE: (object, x, y, 0x2c, 0x10, 2) every tick by obj_4061c0
+0x40b800 fn_40b800                    # STRONGLY SUPPORTED: makes an object solid for player 0 (its sides stop, its top carries), called by the platform objects; near miss in src/battery.c
 0x40dec0 object_draw                  # CONFIRMED: queues an object's frame on layer 3; matched in src/battery.c
 0x40b6b0 object_platform              # CONFIRMED: (n, width, h, ...) platform player 0 can stand on; matched in src/battery.c
 0x481f80 frames_481f80                # LIKELY: 0x18-byte entry per sprite frame; u16 at +0 used as a width (0x404fd0)
@@ -499,12 +499,12 @@
 0x4daba0 dword_4daba0                 # SPECULATIVE: flag checked by fn_4015b0
 0x40f570 fn_40f570                    # STRONGLY SUPPORTED: level keys and typed cheat words; near miss in src/battery.c
 0x4097f0 fn_4097f0                    # SPECULATIVE: called by fn_4015b0
-0x414e50 fn_414e50                    # SPECULATIVE: called by fn_4015b0
+0x414e50 fn_414e50                    # CONFIRMED: points each animated tile at its current frame; matched in src/battery.c
 0x416fa0 fn_416fa0                    # STRONGLY SUPPORTED: moves the particle slots one tick; near miss in src/battery.c
-0x419100 fn_419100                    # SPECULATIVE: tail-called by fn_4015b0
+0x419100 fn_419100                    # CONFIRMED: volume and panning of the 32 sound channels, once per tick; matched in src/battery.c
 0x4015b0 fn_4015b0                    # CONFIRMED: per-tick game update (byte-matched in src/battery.c)
 0x427810 fn_427810                    # CONFIRMED: notes the flip time and flips the primary surface; matched in src/battery.c
-0x428ca0 fn_428ca0                    # LIKELY: fallback blitter called by fn_40f060
+0x428ca0 fn_428ca0                    # CONFIRMED: does a blit, or brings the back buffer to the screen; matched in src/battery.c
 0x40f060 fn_40f060                    # CONFIRMED: presents/flips backbuffer (byte-matched in src/battery.c)
 0x45274c byte_45274c                  # LIKELY: backbuffer lock mode flag checked by fn_40ef40
 0x452748 byte_452748                  # LIKELY: backbuffer lock mode flag checked by fn_40ef40
@@ -690,11 +690,11 @@
 0x4af440 dword_4af440                 # CONFIRMED: sound handle played on Picture.credits screen (fn_40c840)
 0x40c840 fn_40c840                    # CONFIRMED: displays Picture.credits screen for up to 8s or until keypress (byte-matched in src/battery.c)
 0x4527e0 cache_tick_4527e0            # CONFIRMED: tile cache timestamp clock (fn_415710)
-0x4527e8 cache_free_4527e8            # CONFIRMED: free slot stack for hardware tile cache (fn_415710)
+0x4527e8 tile_cache_4527e8            # CONFIRMED: struct CacheState1c: free slots, surfaces, counts and the entry table (fn_415710 matches only as one struct)
 0x4527f4 cache_free_cnt_4527f4        # CONFIRMED: free slot count for hardware tile cache (fn_415710)
 0x4527fc cache_cnt_4527fc             # CONFIRMED: total entries in cache_tbl_452800 (fn_415710)
 0x452800 cache_tbl_452800             # CONFIRMED: array of 0x1c-byte hardware tile cache entries (fn_415710)
-0x415840 fn_415840                    # LIKELY: uploads tile into hardware tile cache slot (called by fn_415710)
+0x415840 fn_415840                    # CONFIRMED: brings the four tiles of a cache entry up to date; matched in src/battery.c
 0x4a87c8 dword_4a87c8                 # CONFIRMED: byte size of layer_words / section count*8 (fn_415a30)
 0x44ae98 max_cache_44ae98             # CONFIRMED: max VRAM section cache entries (fn_415a30)
 0x4527f8 cache_total_4527f8           # CONFIRMED: total allocated VRAM section cache entries (fn_415a30)
@@ -787,7 +787,7 @@
 0x427ed0 fn_427ed0                    # CONFIRMED: __fastcall WM_PAINT handler for main window (byte-matched in src/battery.c)
 0x429b50 fn_429b50                    # CONFIRMED: GDI present: StretchBlt over the window, then a frame (byte-matched in src/battery.c)
 0x40f2a0 fn_40f2a0                    # CONFIRMED: poll joystick and keyboard input into player input bitfield (byte-matched in src/battery.c)
-0x40f100 fn_40f100                    # LIKELY: check joystick input bindings for player (0x40f2a0)
+0x40f100 fn_40f100                    # CONFIRMED: tests the two joystick bindings of an action; matched in src/battery.c
 0x452280 dword_452280                 # LIKELY: unpause fire-button debounce latch (0x40f2a0)
 0x411450 fn_411450                    # CONFIRMED: __fastcall configure viewport bounds/grid and dispatch layer renderer (byte-matched in src/battery.c)
 0x4526f4 vp_cur_4526f4                # LIKELY: current viewport index (0x411450)
@@ -802,7 +802,7 @@
 0x4526f0 pitch32_4526f0               # LIKELY: pitch_4526f8 * 32 (0x411450)
 0x412df0 fn_412df0                    # LIKELY: viewport tile/section setup called by fn_411450
 0x412f70 fn_412f70                    # LIKELY: viewport visibility/clip setup called by fn_411450
-0x415230 fn_415230                    # LIKELY: __fastcall hardware DirectDraw layer renderer called by fn_411450
+0x415230 fn_415230                    # STRONGLY SUPPORTED: draws the 8 layers from the hardware tile cache, objects after each; near miss in src/battery.c
 0x412160 fn_412160                    # LIKELY: MMX software layer renderer called by fn_411450
 0x4115a0 fn_4115a0                    # LIKELY: non-MMX software layer renderer called by fn_411450
 0x408eb0 fn_408eb0                    # CONFIRMED: damage to object n, with deflection, score and death (byte-matched in src/battery.c)
@@ -854,7 +854,7 @@
 0x40af90 fn_40af90                    # SPECULATIVE: role unknown, called from src/battery.c
 0x40c9d0 fn_40c9d0                    # SPECULATIVE: role unknown, called from src/battery.c
 0x40d2b0 fn_40d2b0                    # SPECULATIVE: role unknown, called from src/battery.c
-0x40fc80 fn_40fc80                    # SPECULATIVE: role unknown, called from src/battery.c
+0x40fc80 fn_40fc80                    # CONFIRMED: loads one set of the animation library ("ANIM" magic, its error texts); matched in src/battery.c
 0x42ded0 fn_42ded0                    # SPECULATIVE: role unknown, called from src/battery.c
 0x42d170 galaxy_42d170                # SPECULATIVE: given each log line by log_printf
 0x435050 galaxy_435050                # SPECULATIVE: GALAXY library, called from src/battery.c
@@ -920,7 +920,7 @@
 0x412040 fn_412040                    # STRONGLY SUPPORTED: masked tile clipped at the bottom, asm (called by fn_411960)
 0x414b80 fn_414b80                    # LIKELY: tile drawing routine, asm
 0x414cb0 fn_414cb0                    # LIKELY: draws a tile of type 1, asm (called by fn_411960)
-0x415710 fn_415710                    # LIKELY: __fastcall(n) gives a tile cache entry a slot
+0x415710 fn_415710                    # CONFIRMED: gives a tile cache entry a slot, taking the oldest; matched in src/battery.c
 0x417cc0 fn_417cc0                    # STRONGLY SUPPORTED: draws a textured Quad, colour 0 see-through; near miss in src/battery.c
 0x418230 fn_418230                    # STRONGLY SUPPORTED: draws a textured Quad through trans_lut; near miss in src/battery.c
 0x4187f0 fn_4187f0                    # LIKELY: draws a queued sprite turned and scaled
@@ -1030,3 +1030,7 @@
 0x4db26c main_thread_id_4db26c        # STRONGLY SUPPORTED: compared with GetCurrentThreadId (0x41fde0)
 0x4db274 main_thread_4db274           # STRONGLY SUPPORTED: suspended when another thread shuts down (0x41fde0)
 0x4db290 saved_zoomed_4db290          # CONFIRMED: IsZoomed of the window at shutdown (0x41fde0)
+0x44aea0 tile_src_44aea0              # STRONGLY SUPPORTED: source RECT of a whole cached tile section, 128 x 32 (0x415230)
+0x45282c cache_miss_45282c            # STRONGLY SUPPORTED: counts entries that had no slot (0x415230)
+0x452830 cache_hit_452830             # STRONGLY SUPPORTED: counts entries that had a slot (0x415230)
+0x452838 lock_off_452838              # STRONGLY SUPPORTED: offset of the view in the locked surface, kept while it is unlocked (0x415230)
