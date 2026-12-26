@@ -11911,37 +11911,37 @@ void fn_419100(void)
  * differs: 299 rows: same structure, other registers and spills */
 void fn_4115a0(SurfaceWrap *s)
 {
-    int i, x, y;
-    int *word, *mask, *w, *m;
-    char *dst, *d;
+    char *d, *dst;
+    int x, i, y;
+    int *word, *mask, *m, *w;
 
     for (i = 7; i >= 0;) {
-        x = layer_offx_46ede0[i];
         y = layer_offy_46edc0[i];
         word = layer_grid_46ef40[i][0];
+        x = layer_offx_46ede0[i];
         mask = layer_masks_4710a0[i][0];
-        dst = (vp_rect_471090.top + y) * pitch_4526f8 + vp_rect_471090.left + x + (char *)s->pixels;
+        dst = x + vp_rect_471090.left + (char *)s->pixels + pitch_4526f8 * (y + vp_rect_471090.top);
         if (layer_vis_46eda8[i]) {
             if (layer_tex_flag_46ef28[i] && flag_44ae94) {
                 fn_40c9a0(7, vp_cur_4526f4);
             } else {
                 if (y < 0) {
                     int yo = -y;
-                    word = layer_grid_46ef40[i][0];
                     mask = layer_masks_4710a0[i][0];
+                    word = layer_grid_46ef40[i][0];
                     if (y > -32) {
                         d = dst + yo * pitch_4526f8;
                         if (x < 0) {
                             fn_411960(word, mask, d, -1, yo, -1, -x, x);
-                            word++;
-                            mask += 4;
                             x += 128;
+                            mask += 4;
+                            word++;
                             d += 128;
                         }
                         while (x <= vp_w_m128_46ee80) {
                             fn_411960(word, mask, d, -1, yo, 0, 0, 0);
-                            word++;
                             mask += 4;
+                            word++;
                             x += 128;
                             d += 128;
                         }
@@ -11950,19 +11950,19 @@ void fn_4115a0(SurfaceWrap *s)
                     }
                     dst += pitch32_4526f0;
                     word = layer_grid_46ef40[i][1];
-                    mask = layer_masks_4710a0[i][1];
                     y += 32;
+                    mask = layer_masks_4710a0[i][1];
                 }
                 while (y <= vp_h_m32_46ee00) {
-                    x = layer_offx_46ede0[i];
                     w = word;
                     m = mask;
+                    x = layer_offx_46ede0[i];
                     d = dst;
                     if (x < 0) {
                         fn_411960(w, m, d, 0, 0, -1, -x, x);
+                        x += 128;
                         w++;
                         m += 4;
-                        x += 128;
                         d += 128;
                     }
                     while (x <= vp_w_m128_46ee80) {
@@ -11986,17 +11986,17 @@ void fn_4115a0(SurfaceWrap *s)
                     x = layer_offx_46ede0[i];
                     if (x < 0) {
                         fn_411960(w, m, dst, 1, h, -1, -x, x);
+                        x += 128;
                         w++;
                         m += 4;
-                        x += 128;
                         dst += 128;
                     }
                     while (x <= vp_w_m128_46ee80) {
                         fn_411960(w, m, dst, 1, h, 0, 0, 0);
-                        w++;
                         m += 4;
-                        x += 128;
                         dst += 128;
+                        w++;
+                        x += 128;
                     }
                     if (x < vp_w_471080)
                         fn_411960(w, m, dst, 1, h, 1, vp_w_471080 - x, x);
