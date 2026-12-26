@@ -9277,9 +9277,7 @@ extern char err_name_4539d8[];          /* 0x4539d8: the name of the exception *
 extern char lock_off_4521f4;            /* 0x4521f4: set when a second copy may run */
 extern char log_name_452d70[];          /* 0x452d70 */
 
-/* 0x4150c0: build one 32-bit strip of all tiles of type 4 and up and hand it to 0x41c040
- *
- * differs: 5 rows: the game reads the byte at c + 2 with xor, mov cl; ours reads four bytes, needing 4 more of stack */
+/* 0x4150c0: build one 32-bit strip of all tiles of type 4 and up and hand it to 0x41c040 */
 void fn_4150c0(void)
 {
     unsigned int i;
@@ -9310,8 +9308,7 @@ void fn_4150c0(void)
         }
     }
     for (i = 0; i < (unsigned int)k * 1024; i++) {
-        unsigned int c = buf[i];
-        buf[i] = ((unsigned char *)&c)[2] + (c & 0xff00) + ((c & 0xff) << 16);
+        buf[i] = ((buf[i] & 0xff) << 16) + (buf[i] & 0xff00) + ((buf[i] >> 16) & 0xff);
     }
     fn_41c040((int)buf, k * 32);
 }

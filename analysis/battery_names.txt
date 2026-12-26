@@ -845,10 +845,10 @@
 0x407ba0 fn_407ba0                    # CONFIRMED: pixels down to the first solid one, at most h (byte-matched in src/battery.c)
 0x4110b0 fn_4110b0                    # LIKELY: nearest palette colour of like luminance for an RGB555 cell (near miss)
 0x414f80 fn_414f80                    # LIKELY: copies the 8 layers' settings from the level header (near miss)
-0x4150c0 fn_4150c0                    # LIKELY: builds a 32-bit strip of the tiles of type 4 and up for 0x41c040 (near miss)
+0x4150c0 fn_4150c0                    # CONFIRMED: builds a 32-bit strip of the tiles of type 4 and up for 0x41c040 (byte-matched in src/battery.c)
 0x4239a0 fn_4239a0                    # CONFIRMED: is a word a whole option in a string, optionally cutting it out (byte-matched in src/battery.c)
 0x424770 fn_424770                    # CONFIRMED: mouse message: scales the position, queues an event (byte-matched in src/battery.c)
-0x407cc0 fn_407cc0                    # STRONGLY SUPPORTED: counts common pixels of two sprite masks, up to 8; near miss in src/battery.c
+0x407cc0 fn_407cc0                    # CONFIRMED: counts common pixels of two sprite masks, up to 8 (byte-matched in src/battery.c)
 0x401000 fn_401000                    # CONFIRMED: moves the camera of a player; matched in src/battery.c
 0x409f00 player_input_anim            # STRONGLY SUPPORTED: reads the input bits of a player, picks the animation state and frame
 0x40af90 fn_40af90                    # CONFIRMED: movement of the player, matched in src/battery.c
