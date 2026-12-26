@@ -7,8 +7,8 @@ keep a session diary here.
 
 - Executables identified: `Battery.exe`, PE32, Visual C++ 5.0, static CRT,
   zlib 1.0.4, GALAXY XM player, JJ2 engine build of 9 April 1998
-  (`findings/executables.md`). Data in early JJ2 formats
-  (`findings/formats.md`).
+  (`findings/executables.md`). Data in early JJ2 formats, all
+  read and checked against the files (`findings/formats.md`, `tools/j2*.py`).
 - Harness: works. Wine 9.0 on Xvfb, `tools/winrun.py`; menu, new game,
   walking and jumping checked by screenshot. No debugger yet.
 - Ghidra: whole-program dump in about a minute, 581 functions on the first
@@ -26,7 +26,7 @@ keep a session diary here.
   0x404f22..0x404f42 fixed, resolving QUESTIONS 7), `obj_406f10` 0x406f10,
   `obj_404250` 0x404250 (2573 bytes), `obj_401f50` 0x401f50 (2529 bytes),
   and `video_driver_name` 0x426fb0.
-  31 near misses remain (`src/nearmiss.txt`; the open ones have 2-236 rows). The older 7:
+  31 near misses remain (`src/nearmiss.txt`; the open ones have 2-219 rows). The older 7:
   `obj_405890` 0x405890 (6 rows, registers), `obj_402db0` 0x402db0 (7 rows,
   two registers swapped), `event_param` 0x408950 (9 rows, registers),
   `obj_403580` 0x403580 (21 rows, registers), `obj_406890` 0x406890 (22 rows,

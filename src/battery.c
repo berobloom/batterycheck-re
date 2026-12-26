@@ -3786,7 +3786,7 @@ void fn_40ed10(void)
 typedef struct Entry34 {                /* 0x34 bytes */
     char name[0x24];                    /* 0x00 */
     int offset;                         /* 0x24 */
-    int field_28;                       /* 0x28 */
+    int field_28;                       /* 0x28: CRC-32 of the unpacked data, not checked */
     int comp_size;                      /* 0x2c */
     int uncomp_size;                    /* 0x30 */
 } Entry34;
@@ -10154,8 +10154,8 @@ void mem_init(void)
     heap_left_4561c0 -= 16;
     mem_heap_size = heap_left_4561c0;
     mem_blocks = heap_first_4561b8 = (MemBlock *)(((unsigned int)mem_heap + 15) & ~15);
+    heap_last_454968 = (MemBlock *)((char *)mem_blocks + mem_heap_size - 16);
     heap_end_45495c = (char *)mem_blocks + mem_heap_size;
-    heap_last_454968 = (MemBlock *)((char *)heap_end_45495c - 16);
     mem_blocks->next = heap_last_454968;
     mem_blocks->prev = 0;
     mem_blocks->size = (char *)heap_last_454968 - (char *)mem_blocks - sizeof(MemBlock);
@@ -11516,9 +11516,7 @@ extern int spy_on_44b868;               /* 0x44b868 */
 extern HWND spy_window_45ae98;          /* 0x45ae98 */
 extern HANDLE handle_453bac;            /* 0x453bac */
 
-/* 0x40fc80: load animation set n of the library into memory pool idx (with skip: only its samples)
- *
- * differs: 2 rows: which of the first two sizes in the file_skip sum is loaded first */
+/* 0x40fc80: load animation set n of the library into memory pool idx (with skip: only its samples) */
 int fn_40fc80(int n, int idx, unsigned char skip)
 {
     AnimSetHdr h;
@@ -12100,12 +12098,11 @@ void fn_429c40(VideoMode38 *m)
     size = pitch * m->height;
     if (m->bpp == 8) {
         if (GetDeviceCaps(hdc_453b64, BITSPIXEL) == 8) {
+            unsigned short *q = dib_453cd8.u.index;
+
             usage = DIB_PAL_COLORS;
-            {
-                unsigned short *q = dib_453cd8.u.index;
-                for (i = 0; i < 256; i++)
-                    *q++ = i;
-            }
+            for (i = 0; i < 256; i++)
+                *q++ = i;
         } else {
             RGBQUAD *q = dib_453cd8.u.rgb;
             for (i = 0; i < 256; q++, i++) {
@@ -12288,12 +12285,13 @@ void text_draw_40db00(int x, int y, const char *s)
 
 /* 0x40beb0: draw what lies over player n's view: items, lives, scores, the clock figures and the energy bar
  *
- * differs: 12 rows: register choice and load order in one frame draw (screen_width - 50) */
+ * differs: 8 rows: registers in one frame draw (screen_width - 50) */
 void fn_40beb0(int n)
 {
     char text[80];
     Player *p = &players[n];
     int font, f, t;
+    int w;
 
     p->field_12c = fade_tick_4c57c0;
     font = anim_sets[9] + 1;
@@ -12315,7 +12313,8 @@ void fn_40beb0(int n)
         fn_40e800(50, 30, 1, 0, anims[anim_sets[5] + 5].frames[0]);
         fn_40e800(50, 30, 1, 0, anims[anim_sets[5] + 6].frames[p->field_140 / 10]);
         fn_40e800(50, 30, 1, 0, anims[anim_sets[5] + 7].frames[p->field_140 % 10]);
-        fn_40e800(screen_width - 50, 30, 1, 0, anims[anim_sets[5]].frames[0]);
+        w = screen_width;
+        fn_40e800(w - 50, 30, 1, 0, anims[anim_sets[5]].frames[0]);
         fn_40e800(screen_width - 50, 30, 1, 0, anims[anim_sets[5] + 1].frames[p->batteries / 10]);
         fn_40e800(screen_width - 50, 30, 1, 0, anims[anim_sets[5] + 2].frames[p->batteries % 10]);
     }
@@ -14582,10 +14581,17 @@ static __inline void blt_in(SurfaceWrap *dst, RECT *dr, SurfaceWrap *src, RECT *
         fn_428ca0(&b);
 }
 
-/* 0x415230: draw the 8 layers, back to front, from the tile cache surfaces, with the objects of each layer after it */
+/* 0x415230: draw the 8 layers, back to front, from the tile cache surfaces, with the objects of each layer after it
+ *
+ * differs: 64 rows. The locals neg, w, off and o6 are ours: they bring the registers closer (236 rows
+ * without them), what the original had there is not known */
 void __fastcall fn_415230(SurfaceWrap *s, int player)
 {
     int i, x, y;
+    int w;
+    int o6;
+    int off;
+    int neg;
 
     lock_off_452838 = dword_4db264 - (int)s->pixels;
     fn_427a80(s);
@@ -14651,11 +14657,13 @@ void __fastcall fn_415230(SurfaceWrap *s, int player)
                                 sr.bottom = e->slot_b + 32;
                                 l = x;
                                 t = y;
-                                r = l + 128;
+                                neg = l < 0;
+                                w = -128;
+                                r = l - w;
                                 bt = t + 32;
-                                if (l < 0) {
-                                    l = 0;
+                                if (neg) {
                                     sr.left = -x;
+                                    l = 0;
                                 }
                                 if (t < 0) {
                                     sr.top -= t;
@@ -14671,10 +14679,10 @@ void __fastcall fn_415230(SurfaceWrap *s, int player)
                                 }
                                 if (l < r && t < bt) {
 
-                                    dr.left = l + vp_rect_471090.left;
                                     dr.top = t + vp_rect_471090.top;
-                                    dr.right = r + vp_rect_471090.left;
                                     dr.bottom = bt + vp_rect_471090.top;
+                                    dr.left = l + vp_rect_471090.left;
+                                    dr.right = r + vp_rect_471090.left;
                                     blt_in(s, &dr, (SurfaceWrap *)e->slot_a, &sr, e->pad[1], 0);
                                 }
                             }
@@ -14684,10 +14692,12 @@ void __fastcall fn_415230(SurfaceWrap *s, int player)
             }
         }
         fn_427940(s);
-        dword_4db264 = lock_off_452838 + (int)s->pixels;
+        off = lock_off_452838;
+        dword_4db264 = (int)s->pixels + off;
         dword_4db260 = s->pitch;
         fn_40e3f0(i, player);
-        lock_off_452838 = dword_4db264 - (int)s->pixels;
+        o6 = dword_4db264;
+        lock_off_452838 = o6 - (int)s->pixels;
         fn_427a80(s);
         dword_4db264 = 0;
         dword_4db260 = 0;
