@@ -16602,3 +16602,281 @@ BOOL CALLBACK fn_41c1d0(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     }
     return 0;
 }
+
+extern char cpu_detect_44b864;          /* 0x44b864: 0 when the check is switched off */
+extern char has_fpu_453b5c;             /* 0x453b5c */
+extern unsigned char cpu_family_44f2da; /* 0x44f2da */
+extern unsigned char cpu_fpu_44f2db;    /* 0x44f2db: 0 none, 2 287, 3 387 */
+extern char cpu_has_id_44f2dc;          /* 0x44f2dc */
+extern unsigned char cpu_step_44f2dd;   /* 0x44f2dd */
+extern unsigned char cpu_model_44f2de;  /* 0x44f2de */
+extern char cpu_vendor_44f2e0[];        /* 0x44f2e0 */
+extern unsigned int cpu_features_44f2f0; /* 0x44f2f0 */
+void fn_438edc(void);                   /* 0x438edc */
+void fn_438f73(void);                   /* 0x438f73 */
+extern void fn_439068();                /* 0x439068 */
+
+static __inline int cpu_is_in(const char *vendor)
+{
+    return cpu_has_id_44f2dc && strncmp(cpu_vendor_44f2e0, vendor, 12) == 0;
+}
+
+/* 0x4233d0: find out which processor the machine has, log it and pick the block copy for a Pentium */
+void fn_4233d0(void)
+{
+    char name[64] = "";
+    unsigned char vendor = 0;
+    char dx[2][3] = { "SX", "DX" };
+    char no[2][4] = { "No ", "" };
+
+    if (!cpu_detect_44b864)
+        return;
+    fn_438edc();
+    fn_438f73();
+    if (cpu_features_44f2f0 & 1)
+        has_fpu_453b5c = 1;
+    if (cpu_features_44f2f0 & 0x800000)
+        flag_453b58 = 1;
+    if (cpu_is_in("GenuineIntel")) {
+        vendor = 0;
+        strcpy(name, "Intel ");
+    }
+    if (cpu_is_in("AuthenticAMD")) {
+        vendor = 1;
+        strcpy(name, "AMD ");
+    }
+    if (cpu_is_in("AMD ISBETTER")) {
+        vendor = 1;
+        strcpy(name, "AMD ");
+    }
+    if (cpu_is_in("CyrixInstead")) {
+        vendor = 3;
+        strcpy(name, "Cyrix ");
+    }
+    if (cpu_is_in("UMC UMC UMC ")) {
+        vendor = 4;
+        strcpy(name, "United Microelectronics Corporation ");
+    }
+    if (cpu_is_in("NexGenDriven")) {
+        vendor = 5;
+        strcpy(name, "NexGen ");
+    }
+    if (cpu_family_44f2da == 3) {
+        strcat(name, "386 processor ");
+        if (cpu_fpu_44f2db == 2)
+            strcat(name, "with 287 coprocessor unit");
+        else if (cpu_fpu_44f2db == 3)
+            strcat(name, "with 387 coprocessor unit");
+    } else if (cpu_family_44f2da == 4) {
+        if (vendor == 3)
+            strcat(name, "5x86 processor");
+        else
+            sprintf(name + strlen(name), "486%s processor ", dx[cpu_fpu_44f2db != 0]);
+    } else if (cpu_family_44f2da == 5) {
+        if (vendor == 1) {
+            if (cpu_model_44f2de < 6)
+                sprintf(name + strlen(name), "K5 (Model %u) ", cpu_model_44f2de);
+            else if (cpu_model_44f2de < 8)
+                sprintf(name + strlen(name), "K6 (Model %u) ", cpu_model_44f2de);
+            else if (cpu_model_44f2de < 9)
+                sprintf(name + strlen(name), "K6 3D (Model %u) ", cpu_model_44f2de);
+            else
+                sprintf(name + strlen(name), "K6+ 3D (Model %u) ", cpu_model_44f2de);
+        } else if (vendor == 3)
+            strcat(name, "6x86 ");
+        else if (vendor == 5)
+            strcat(name, "Nx586 ");
+        else
+            strcat(name, "Pentium ");
+        if (flag_453b58)
+            strcat(name, "MMX ");
+        strcat(name, "processor ");
+        if (!cpu_fpu_44f2db)
+            strcat(name, "(without coprocessor)");
+    } else if (cpu_family_44f2da == 6) {
+        if (vendor == 0 && flag_453b58)
+            strcat(name, "Pentium II ");
+        else if (vendor == 3 && flag_453b58)
+            strcat(name, "M2-MMX ");
+        else {
+            strcat(name, "Pentium Pro ");
+            if (flag_453b58)
+                strcat(name, "MMX ");
+        }
+        strcat(name, "processor ");
+        if (!cpu_fpu_44f2db)
+            strcat(name, "(without coprocessor)");
+    } else if (cpu_family_44f2da > 6)
+        sprintf(name + strlen(name), "Unknown processor, type %u ", cpu_family_44f2da);
+    log_printf("CPU: %sfound", name);
+    if (cpu_has_id_44f2dc) {
+        log_printf("CPU: Processor Vendor ID '%s', Family %u, Model %u, Stepping %u", cpu_vendor_44f2e0, cpu_family_44f2da,
+                   cpu_model_44f2de, cpu_step_44f2dd);
+        log_printf("CPU: Processor Features %08X (%sFPU, %sMMX)", cpu_features_44f2f0, no[cpu_features_44f2f0 & 1],
+                   no[(cpu_features_44f2f0 >> 23) & 1]);
+    } else
+        log_printf("CPU: CPUID Not supported, no more information available");
+    if (cpu_family_44f2da == 4 && cpu_fpu_44f2db)
+        has_fpu_453b5c = 1;
+    if (has_fpu_453b5c && cpu_family_44f2da >= 5)
+        fnptr_44b860 = (void *)fn_439068;
+}
+
+extern TitleState dlg_state_4533a8;     /* 0x4533a8 */
+extern char err_name_4539d8[];          /* 0x4539d8: the name of the exception */
+
+/* 0x4218b0: the crash dialog: the registers, what went wrong and where */
+int __stdcall fn_4218b0(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
+{
+    char rw[2][16] = { "\"read\" from", "\"write\" to" };
+    RECT rc;
+
+    switch (msg) {
+    case WM_ACTIVATE:
+        if (dlg_state_4533a8.active_flag) {
+            fn_42ba30(hwnd, &dlg_state_4533a8, (wParam == 1 || wParam == 2) ? 1 : 0, 0);
+            return 1;
+        }
+        break;
+    case WM_CLOSE:
+        EndDialog(hwnd, 1);
+        return 0;
+    case WM_INITDIALOG: {
+        CONTEXT *ctx = ((EXCEPTION_POINTERS *)lParam)->ContextRecord;
+        EXCEPTION_RECORD *rec = ((EXCEPTION_POINTERS *)lParam)->ExceptionRecord;
+        char text[0x200];
+
+        sprintf(text, "%Xh\n%Xh\n%Xh\n%Xh\n%Xh\n%Xh\n%Xh", ctx->Eax, ctx->Ebx, ctx->Ecx, ctx->Edx, ctx->Esi, ctx->Edi, ctx->Ebp);
+        SendDlgItemMessageA(hwnd, 0x422, WM_SETTEXT, 0, (LPARAM)text);
+        sprintf(text, "%04Xh\n%04Xh\n%04Xh\n%04Xh", ctx->SegDs, ctx->SegEs, ctx->SegFs, ctx->SegGs);
+        SendDlgItemMessageA(hwnd, 0x423, WM_SETTEXT, 0, (LPARAM)text);
+        sprintf(text, "%04Xh:%08Xh\n%04Xh:%08Xh\n%04Xh:%08Xh", ctx->SegCs, ctx->Eip, ctx->SegSs, ctx->Esp, ctx->SegSs, ctx->Ebp);
+        SendDlgItemMessageA(hwnd, 0x424, WM_SETTEXT, 0, (LPARAM)text);
+        sprintf(text, "%s has ", title_449ac4);
+        switch (rec->ExceptionCode) {
+        case EXCEPTION_BREAKPOINT:
+            strcpy(err_name_4539d8, "Breakpoint");
+            strcat(text, "caused a Breakpoint Exception");
+            break;
+        case EXCEPTION_ACCESS_VIOLATION:
+            strcpy(err_name_4539d8, "Access Violation");
+            strcat(text, "caused an access violation");
+            break;
+        case EXCEPTION_FLT_STACK_CHECK:
+            strcpy(err_name_4539d8, "Stack Overflow");
+            strcat(text, "caused a (floating point) Stack Overflow");
+            break;
+        case EXCEPTION_STACK_OVERFLOW:
+            strcpy(err_name_4539d8, "Stack Overflow");
+            strcat(text, "caused a Stack Overflow");
+            break;
+        case EXCEPTION_IN_PAGE_ERROR:
+            strcpy(err_name_4539d8, "Page Fault");
+            strcat(text, "caused a Page Fault");
+            break;
+        case EXCEPTION_ILLEGAL_INSTRUCTION:
+            strcpy(err_name_4539d8, "Illegal Opcode");
+            strcat(text, "attempted to execute an Illegal Instruction");
+            break;
+        case EXCEPTION_PRIV_INSTRUCTION:
+            strcpy(err_name_4539d8, "Private Instruction");
+            strcat(text, "attempted to execute a Priviledged Instruction");
+            break;
+        case EXCEPTION_INT_DIVIDE_BY_ZERO:
+            strcpy(err_name_4539d8, "Divide by Zero");
+            strcat(text, "performed a Divide by Zero");
+            break;
+        case EXCEPTION_FLT_DIVIDE_BY_ZERO:
+            strcpy(err_name_4539d8, "Divide by Zero");
+            strcat(text, "performed a floating-point Divide by Zero");
+            break;
+        }
+        sprintf(text + strlen(text), " at address %08Xh", rec->ExceptionAddress);
+        if (rec->ExceptionCode == EXCEPTION_ACCESS_VIOLATION)
+            sprintf(text + strlen(text), " by attempting to %s address %08Xh", rw[rec->ExceptionInformation[0]], rec->ExceptionInformation[1]);
+        log_printf("WIN: %s", text);
+        strcat(text, ".");
+        SendDlgItemMessageA(hwnd, 0x421, WM_SETTEXT, 0, (LPARAM)text);
+        sprintf(text, "Application Error - %s", err_name_4539d8);
+        SendMessageA(hwnd, WM_SETTEXT, 0, (LPARAM)text);
+        SetWindowLongA(hwnd, GWL_EXSTYLE, 0x300);
+        SetForegroundWindow(hwnd);
+        while (cursor_cnt_453b88 < 0)
+            cursor_cnt_453b88 = ShowCursor(1);
+        memset(&dlg_state_4533a8, 0, sizeof(dlg_state_4533a8));
+        dlg_state_4533a8.field_04 = 1;
+        dlg_state_4533a8.field_00 = 0;
+        dlg_state_4533a8.field_19 = 0;
+        window_update_title(hwnd, &dlg_state_4533a8);
+        return 1;
+    }
+    case WM_DRAWITEM:
+        if (wParam == 0x41e) {
+            DRAWITEMSTRUCT *dis = (DRAWITEMSTRUCT *)lParam;
+            HGDIOBJ old = SelectObject(dis->hDC, CreateFontA(GetDeviceCaps(dis->hDC, LOGPIXELSY) / 3, 0, 0, 0, FW_BOLD, 0, 0, 0, 0, 0, 1, 0, 0x20, "Arial"));
+
+            DrawTextA(dis->hDC, err_name_4539d8, strlen(err_name_4539d8), &dis->rcItem, 0x825);
+            SelectObject(dis->hDC, old);
+            return 1;
+        }
+        break;
+    case WM_COMMAND:
+        if (LOWORD(wParam) == 0x41f)
+            EndDialog(hwnd, 0);
+        return 1;
+    case WM_SYSCOLORCHANGE:
+    case WM_WININICHANGE:
+    case WM_DEVMODECHANGE:
+        bpp_453b7c = GetDeviceCaps(hdc_453b64, BITSPIXEL);
+        window_update_title(hwnd, &dlg_state_4533a8);
+        return 1;
+    case WM_NCACTIVATE:
+        if (dlg_state_4533a8.active_flag) {
+            fn_42ba30(hwnd, &dlg_state_4533a8, wParam, 0);
+            return wParam;
+        }
+        break;
+    case WM_NCPAINT:
+        if (dlg_state_4533a8.active_flag) {
+            GetWindowRect(hwnd, &rc);
+            if (rc.right - rc.left != dlg_state_4533a8.width) {
+                window_update_title(hwnd, &dlg_state_4533a8);
+                dlg_state_4533a8.width = rc.right - rc.left;
+            }
+            if (wParam <= 1) {
+                HRGN rgn = CreateRectRgnIndirect(&rc);
+                fn_42ba30(hwnd, &dlg_state_4533a8, GetActiveWindow() == hwnd, rgn);
+                DefWindowProcA(hwnd, WM_NCPAINT, (WPARAM)rgn, lParam);
+                DeleteObject(rgn);
+                return 1;
+            } else {
+                fn_42ba30(hwnd, &dlg_state_4533a8, GetActiveWindow() == hwnd, (HRGN)wParam);
+                DefWindowProcA(hwnd, WM_NCPAINT, wParam, lParam);
+                return 1;
+            }
+        }
+        break;
+    case WM_NCLBUTTONDOWN:
+        if (dlg_state_4533a8.active_flag) {
+            DefWindowProcA(hwnd, WM_NCLBUTTONDOWN, wParam, lParam);
+            fn_42ba30(hwnd, &dlg_state_4533a8, GetActiveWindow() == hwnd, 0);
+            return 1;
+        }
+        break;
+    case WM_SETCURSOR: {
+        unsigned short ht = LOWORD(lParam);
+        if (ht == 0x0f || ht == 0x0c)
+            SetCursor(LoadCursorA(0, IDC_SIZENS));
+        else if (ht == 0x0a || ht == 0x0b)
+            SetCursor(LoadCursorA(0, IDC_SIZEWE));
+        else if (ht == 0x0d || ht == 0x11)
+            SetCursor(LoadCursorA(0, IDC_SIZENWSE));
+        else if (ht == 0x0e || ht == 0x10)
+            SetCursor(LoadCursorA(0, IDC_SIZENESW));
+        else
+            SetCursor(LoadCursorA(0, IDC_ARROW));
+        return 1;
+    }
+    }
+    return 0;
+}
