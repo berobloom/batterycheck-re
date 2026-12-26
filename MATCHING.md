@@ -206,6 +206,11 @@ Levers found later on 2026-12-26 (the evidence is the match or the drop in rows 
   (fn_41ad70).
 - An inlined helper called with `min(...)` arguments: they are evaluated right to left (fn_411180).
 - A caller that uses eax after the call: the function returns a value (fn_4110b0).
+- **A sum whose terms come out in another order than written**: VC5 sorts the terms of one `+`/`-`
+  tree, also across locals. `x - w * 0x8000 - v` in the game's order came only with a volatile read
+  of `v` (fn_401000, a match). That is a stand-in: what stopped the sort in the original is not known.
+- A field set to 0 right before a sum may still be in the sum: the 0 is folded away, but the order
+  of the store shows it (fn_401000, `field_19c`).
 - Statement order can be read from the listing when the stores are to globals (WinMain 0x41cfb0).
 
 ## 6. A near miss is not a proof: the hybrid
