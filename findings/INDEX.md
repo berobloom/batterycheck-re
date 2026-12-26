@@ -11,6 +11,7 @@ check, do not re-derive; **OPEN** = work remains (say what).
 | Startup chain, WinMain, main loop, frame timing | `game-loop.md` | OPEN (startup done, the frame loop is not) |
 | Input: window messages, DirectInput or keyboard state | `input.md` | not started |
 | Video: DirectDraw modes, palette, blitter, present | `video.md` | OPEN (colour tables only) |
+| Tile cache: layer sections in video memory | `tile-cache.md` | OPEN (code only) |
 | Camera: following, look-ahead, shake, limits | `camera.md` | OPEN (code only, not measured) |
 | Particles: slots, kinds, gravity | `particles.md` | OPEN (code only, not measured) |
 | Sound: GALAXY, DirectSound, XM, samples | `sound.md` | not started |
