@@ -28,9 +28,37 @@ The three levels: `Binnen` ("inside", level 1), `Rain` (level 2), `Boss`
 The log of a new game shows `LoadLevelMusic "binnen.xm"` and `Total objects
 in level 459` (`captures/MANIFEST.md`, first boot).
 
+## Level files (.j2l)
+
+Loader: 0x4106a0 (near miss, 6 rows). Reader and check: `tools/j2l.py FILE`.
+
+- CONFIRMED (experiment: `tools/j2l.py` on all three levels; lengths, checksum and sizes
+  all agree and no byte is left over): the file is a header of 0x52 bytes and four zlib streams.
+
+| Offset | Size | What |
+|---|---|---|
+| 0x00 | 8 | magic |
+| 0x08 | 32 | level name, also put in the window's title |
+| 0x28 | 2 | version, must be 0x202 |
+| 0x2a | 4 | length of the file |
+| 0x2e | 4 | CRC-32 of everything after the header |
+| 0x32 | 4 x 8 | packed and unpacked length of: header block, events, sections, layer maps |
+
+- CONFIRMED (same experiment): the header block is unpacked to 0x49f440, 33517 bytes. The
+  offsets that were checked: animated tile count 0x0b (word), tileset name 0x33, first
+  animated tile 0x226b (word), layer settings 0x20d3: flags (8 dwords), at +0x28 a byte
+  per layer that says whether it has a map, at +0x50 the widths and at +0x70 the heights
+  in tiles.
+- CONFIRMED (same experiment): events are one dword per tile of layer 3, row by row.
+- CONFIRMED (same experiment): a section is four tile words, side by side. A layer's map
+  has one section number (word) per four tiles, rows rounded up to whole sections; layers
+  without a map take no room.
+- STRONGLY SUPPORTED (code 0x4106a0): animated tiles start at 0x3e6d in the header block, 0x89
+  bytes each. The loader unrolls each into a list of frames; with a random wait it makes
+  four rounds, each with its own random length. That list is then played.
+- CONFIRMED (byte match of 0x410200): errors from unpacking are -9 (read), -6 (bad data) and
+  -8 (other). From 0x4106a0: -3 wrong magic, -4 version, -5 length, -6 checksum.
+
 ## Next
 
-- Field layout of the J2L header after the version word (sizes of the zlib
-  streams at 0x2c..0x50 look like JJ2's compressed/uncompressed pairs):
-  find the loader by the `LoadLevel(%s): Incorrect version` string.
 - What `Data.j2d` holds (menu pictures, sounds, texts?).
