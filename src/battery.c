@@ -10917,7 +10917,7 @@ extern void fn_417cc0(Quad *);          /* 0x417cc0 */
 
 /* 0x4187f0: draw queued sprite n turned by field_0b / 256 of a circle and scaled by field_0a / 64
  *
- * differs: 133 rows, 50 of them structural (another form had 127 and 104): the game keeps c in ebp */
+ * differs: 91 rows, 45 of them structural: the game keeps c in ebp */
 void fn_4187f0(int n)
 {
     DrawEnt *e = &draw_ents_4b0120[n];
@@ -10931,23 +10931,22 @@ void fn_4187f0(int n)
     int h = f->height - 1;
     int x0 = f->pad_08;
     int y0 = f->field_0a;
-    int scale = e->field_0a << 10;
+    int scale = (e->field_0a << 10) / 256;
     int sx0, cx0, sx1, cx1, sy0, cy0, sy1, cy1;
     Quad q;
 
-    scale /= 256;
     q.dx = scale * c / 256;
     q.dy = scale * s / 256;
     c = (c << 8) / scale;
     s = (s << 8) / scale;
-    sx0 = s * x0;
     cx0 = c * x0;
-    sx1 = s * (x0 + w);
-    cx1 = c * (x0 + w);
-    sy0 = s * y0;
+    sx0 = s * x0;
     cy0 = c * y0;
-    sy1 = s * (y0 + h);
+    sy0 = s * y0;
+    cx1 = c * (x0 + w);
+    sx1 = s * (x0 + w);
     cy1 = c * (y0 + h);
+    sy1 = s * (y0 + h);
     w <<= 16;
     h <<= 16;
     sy0 += ex;
