@@ -31,6 +31,7 @@
 0    0x416850 fn_416850              MATCH
 0    0x418f90 sound_loop             MATCH
 0    0x419100 fn_419100              MATCH
+0    0x41aa50 fn_41aa50              MATCH
 0    0x41cfb0 WinMain                MATCH
 0    0x426560 fn_426560              MATCH
 0    0x427810 fn_427810              MATCH
@@ -63,7 +64,6 @@
 30   0x4150c0 fn_4150c0
 51   0x4110b0 fn_4110b0
 60   0x409f00 player_input_anim
-64   0x41aa50 fn_41aa50
 66   0x411180 fn_411180
 84   0x401000 fn_401000
 106  0x41ad70 fn_41ad70

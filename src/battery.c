@@ -11092,7 +11092,6 @@ void fn_41aa50(int x, int y, const char *s, int set)
     int len = strlen(s);
     int spacing = 1;
     int g, c, w, i;
-    Frame *f;
 
     if (x > 0x4000) {
         w = 0;
@@ -11103,9 +11102,9 @@ void fn_41aa50(int x, int y, const char *s, int set)
             } else {
                 c = (unsigned char)s[i] - 32;
                 if (c > 0) {
-                    f = &frames_481f80[anims[set].frames[c]];
-                    if (f->data)
-                        w += f->pad_08 + spacing + f->width - 6;
+                    g = anims[set].frames[c];
+                    if (frames_481f80[g].data)
+                        w += frames_481f80[g].width + spacing + frames_481f80[g].pad_08 - 6;
                     else
                         w += spacing + 7;
                 } else {
@@ -11129,10 +11128,14 @@ void fn_41aa50(int x, int y, const char *s, int set)
             spacing = '0' - (unsigned char)s[i];
         } else {
             c = (unsigned char)s[i] - 32;
-            if (c > 0 && (f = &frames_481f80[anims[set].frames[c]])->data) {
-
-                ((void (*)(void *, int, int))fnptr_46ed90)(f->data, x + f->pad_08, f->field_0a + y);
-                x = x + f->pad_08 + (f->width + spacing) - 6;
+            if (c > 0) {
+                g = anims[set].frames[c];
+                if (frames_481f80[g].data) {
+                    ((void (*)(void *, int, int))fnptr_46ed90)(frames_481f80[g].data, x + frames_481f80[g].pad_08, frames_481f80[g].field_0a + y);
+                    x += frames_481f80[g].pad_08 + spacing + frames_481f80[g].width - 6;
+                } else {
+                    x += spacing + 7;
+                }
             } else {
                 x += spacing + 7;
             }

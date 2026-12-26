@@ -39,8 +39,8 @@ Nothing here changes or redistributes the original files.
 <a href="https://berobloom.github.io/batterycheck-re/BATTERYPROGRESS.HTML"><img src="docs/BATTERYPROGRESS.SVG" width="50%" alt="Battery.exe: the share of the game's functions that compile to the original's bytes"></a>
 
 <!-- progress: written by tools/progress.py -->
-**326 of the game's 397 functions compile to the original's exact bytes.**
-35 more are near misses and 36 are not written yet. By size that is 63% of
+**327 of the game's 397 functions compile to the original's exact bytes.**
+34 more are near misses and 36 are not written yet. By size that is 63% of
 the game's own code: the functions done so far are mostly the small ones.
 The C runtime and zlib inside the program match their libraries and are
 outside that count.
