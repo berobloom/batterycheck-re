@@ -16880,3 +16880,502 @@ int __stdcall fn_4218b0(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     }
     return 0;
 }
+
+extern char lock_off_4521f4;            /* 0x4521f4: set when a second copy may run */
+extern const char *log_default_449af0;  /* 0x449af0 */
+extern char log_name_452d70[];          /* 0x452d70 */
+extern LARGE_INTEGER timer_hz_453650;   /* 0x453650 */
+extern char log_on_449ae0;              /* 0x449ae0 */
+extern char network_on_44b86c;          /* 0x44b86c */
+extern char err_trap_44b87c;            /* 0x44b87c */
+extern char exe_path_453548[];          /* 0x453548 */
+extern char is_nt_453b78;               /* 0x453b78 */
+extern int saved_field_4db294;          /* 0x4db294 */
+extern int saved_field_4db298;          /* 0x4db298 */
+extern int saved_field_4db29c;          /* 0x4db29c */
+extern int saved_field_4db2a0;          /* 0x4db2a0 */
+extern int saved_field_4db2a4;          /* 0x4db2a4 */
+void fn_42dcc0(void);                   /* 0x42dcc0 */
+void fn_42d0e0(void);                   /* 0x42d0e0 */
+void fn_42c5d0(void);                   /* 0x42c5d0 */
+__declspec(dllimport) void WINAPI InitCommonControls(void);
+
+static __inline unsigned int timer_ms_in(void)
+{
+    if (timer_qpc_ok) {
+        LARGE_INTEGER c;
+
+        QueryPerformanceCounter(&c);
+        __asm {
+            mov edx, c.HighPart
+            mov eax, c.LowPart
+            div timer_freq_452e74
+            mov c.LowPart, eax
+        }
+        return c.LowPart;
+    }
+    return timeGetTime();
+}
+
+static __inline unsigned int timer_70_in(void)
+{
+    if (timer_qpc_ok) {
+        LARGE_INTEGER c;
+
+        QueryPerformanceCounter(&c);
+        __asm {
+            mov edx, c.HighPart
+            mov eax, c.LowPart
+            div timer_qpc_div
+            mov c.LowPart, eax
+        }
+        return c.LowPart;
+    }
+    return timeGetTime() / 14;
+}
+
+/* 0x41cfb0: start of the program: one copy only, the clock, the command line, the log, the Windows version, the window, then the game
+ *
+ * differs: 8 rows: the offset of the text after -log= is worked out once, not twice */
+int WINAPI WinMain(HINSTANCE hinst, HINSTANCE prev, LPSTR cmd_line, int show)
+{
+    char os_name[64];
+    int i;
+    DWORD style;
+
+    hinst_453b60 = hinst;
+    if (!lock_off_4521f4) {
+        char lock[MAX_PATH];
+
+        sprintf(lock, "Lock_%s", app_name_449ad8);
+        handle_453bac = CreateFileMappingA((HANDLE)-1, 0, PAGE_READONLY, 0, 32, lock);
+        if (handle_453bac && GetLastError() == ERROR_ALREADY_EXISTS)
+            ExitProcess(1);
+    }
+    fn_42dcc0();
+    strcpy(log_name_452d70, log_default_449af0);
+    main_thread_id_4db26c = GetCurrentThreadId();
+    DuplicateHandle(GetCurrentProcess(), GetCurrentThread(), GetCurrentProcess(), &main_thread_4db274, 0, 0, DUPLICATE_SAME_ACCESS);
+    mem_init();
+    QueryPerformanceFrequency(&timer_hz_453650);
+    timer_qpc_ok = (timer_hz_453650.LowPart >= 1000 && timer_hz_453650.HighPart == 0) ? 1 : 0;
+    if (timer_qpc_ok)
+        timer_freq_452e74 = timer_hz_453650.LowPart / 1000;
+    if (timer_qpc_ok)
+        timer_qpc_div = timer_hz_453650.LowPart / 70;
+    timer_base_4539d0 = timer_ms_in();
+    timer_base = timer_70_in();
+
+    {
+    char cmd[512];
+
+    str_4db268 = (char *)mem_alloc_zero(strlen(cmd_line) + 2);
+    strcpy(str_4db268, cmd_line);
+    strcpy(cmd, cmd_line);
+    strlwr(cmd);
+    if (strstr(cmd, "-log=")) {
+        int n = 5;
+        int at = strstr(cmd, "-log=") - cmd;
+        char c;
+        char *p;
+
+        do {
+            c = str_4db268[at + n];
+            log_name_452d70[n - 5] = c;
+            n++;
+        } while (c && c != ' ');
+        memmove(cmd + at, cmd + at + n, strlen(cmd) - at);
+        log_name_452d70[n - 6] = 0;
+        memmove(str_4db268 + at, str_4db268 + at + n, strlen(str_4db268) - at);
+    }
+    if (fn_4239a0(cmd, "-safe", 1))
+        flag_453bc8 = 1;
+    if (fn_4239a0(cmd, "-windowed", 1))
+        byte_45488c = 1;
+    if (fn_4239a0(cmd, "-fullscreen", 1))
+        byte_45488c = 2;
+    if (fn_4239a0(cmd, "-log", 1))
+        log_on_449ae0 = 1;
+    if (fn_4239a0(cmd, "-nolog", 1))
+        log_on_449ae0 = 0;
+    if (fn_4239a0(cmd, "-safelog", 1))
+        log_flush_453bb4 = 1;
+    if (fn_4239a0(cmd, "-spy", 1))
+        spy_on_44b868 = 1;
+    if (fn_4239a0(cmd, "-nospy", 1))
+        spy_on_44b868 = 0;
+    if (fn_4239a0(cmd, "-nosound", 1))
+        byte_44c618 = 0;
+    if (fn_4239a0(cmd, "-nodsound", 1))
+        dword_44b8a0 = 0;
+    if (fn_4239a0(cmd, "-nonetwork", 1))
+        network_on_44b86c = 0;
+    if (fn_4239a0(cmd, "-noddrawwin", 1))
+        dd_alt_44c8fc = 0;
+    if (fn_4239a0(cmd, "-noddraw", 1))
+        dd_ok_44c904 = 0;
+    if (fn_4239a0(cmd, "-noddrawmemcheck", 1))
+        byte_44c90c = 0;
+    if (fn_4239a0(cmd, "-noreg", 1))
+        reg_enabled_44b880 = 0;
+    if (fn_4239a0(cmd, "-nojoy", 1))
+        joystick_enabled = 0;
+    if (fn_4239a0(cmd, "-noerrtrap", 1))
+        err_trap_44b87c = 0;
+    if (fn_4239a0(cmd, "-nocpucheck", 1))
+        cpu_detect_44b864 = 0;
+    if (flag_453bc8) {
+        log_printf("WIN: Safe mode startup");
+        byte_45488c = 4;
+        byte_44c618 = 0;
+        spy_on_44b868 = 0;
+        dword_44b8a0 = 0;
+        network_on_44b86c = 0;
+        joystick_enabled = 0;
+        dd_ok_44c904 = 0;
+        dd_alt_44c8fc = 0;
+        cpu_detect_44b864 = 0;
+        err_trap_44b87c = 0;
+    }
+    }
+    if (strstr(str_4db268, "/?")) {
+        fn_424da0(0x87, fn_422ea0);
+        ExitProcess(0);
+    }
+    log_mutex_453bc0 = CreateMutexA(0, 0, 0);
+    if (log_on_449ae0)
+        log_file_453bb0 = ((File *(*)(const char *, int))fn_42ab90)(log_name_452d70, 1);
+    GetModuleFileNameA(0, exe_path_453548, MAX_PATH);
+    log_printf("LOG: GRADE (Build 98-98W), Executable: %s", exe_path_453548);
+    log_printf("LOG: %s version %s", title_449ac4, version_449ac8);
+    log_printf("");
+    InitCommonControls();
+    if (err_trap_44b87c)
+        SetUnhandledExceptionFilter((LPTOP_LEVEL_EXCEPTION_FILTER)fn_41d8e0);
+    memset(&mouse_buttons_452e80, 0, 0x18c);
+    {
+        OSVERSIONINFO os;
+        HDC dc;
+
+        os.dwOSVersionInfoSize = sizeof(os);
+        GetVersionExA(&os);
+        if (os.dwPlatformId == VER_PLATFORM_WIN32s) {
+            MessageBoxA(main_window, "This program cannot be run under Win32s.\nYou must this program under Windows 95 or Windows NT.", 0,
+                        MB_ICONERROR | MB_SETFOREGROUND);
+            exit(3);
+        }
+        dc = GetDC(0);
+        bpp_453b7c = GetDeviceCaps(dc, BITSPIXEL);
+        ReleaseDC(0, dc);
+        if (bpp_453b7c < 8) {
+            MessageBoxA(main_window, "This program requires a 256 color display mode.", 0, MB_ICONERROR | MB_SETFOREGROUND);
+            exit(2);
+        }
+        switch (os.dwPlatformId) {
+        case VER_PLATFORM_WIN32_WINDOWS:
+            strcpy(os_name, "Microsoft Windows");
+            break;
+        case VER_PLATFORM_WIN32_NT:
+            is_nt_453b78 = 1;
+            strcpy(os_name, "Microsoft Windows NT");
+            break;
+        default:
+            strcpy(os_name, "an unknown operating system");
+            break;
+        }
+        if (strlen(os.szCSDVersion)) {
+            strcat(os_name, " ");
+            strcat(os_name, os.szCSDVersion);
+        }
+        log_printf("WIN: Running %s version %u.%u, Build %u", os_name, os.dwMajorVersion, os.dwMinorVersion, LOWORD(os.dwBuildNumber));
+    }
+    for (i = 0; i < 260; i++)
+        rnd_table[i] = rnd_seed_table[i & 0xff];
+    rnd_index = 0;
+    fn_41f770();
+    hdc_453b64 = CreateCompatibleDC(0);
+    fn_424cd0();
+    fn_4233d0();
+    fn_41fc90();
+    fn_41d9f0();
+    saved_x_4db280 = saved_y_4db284 = CW_USEDEFAULT;
+    saved_rect_ok_4db2a8 = 0;
+    saved_field_4db294 = saved_field_4db298 = 0x90000000;
+    saved_w_4db288 = win_border_w + 320;
+    saved_h_4db28c = win_border_h + 240;
+    saved_field_4db29c = saved_field_4db2a0 = 0x90000000;
+    saved_zoomed_4db290 = saved_field_4db2a4 = 0;
+    fn_420610();
+    style = WS_OVERLAPPEDWINDOW;
+    if (saved_zoomed_4db290)
+        style |= WS_MAXIMIZE;
+    main_window = CreateWindowExA(0x300, "DDWndClass", title_449ac4, style & ~WS_VISIBLE, saved_x_4db280, saved_y_4db284,
+                                  saved_w_4db288, saved_h_4db28c, 0, 0, hinst_453b60, 0);
+    if (main_window) {
+        fn_425fa0();
+        fn_42d0e0();
+        memset(joy_prev_453018, 0, 0x280);
+        fn_42c5d0();
+        fn_424fe0();
+        log_printf("---- Starting execution: invoke MainProg()");
+        log_printf("");
+        fn_401c80();
+        fn_41fde0();
+    }
+    return 0;
+}
+
+extern int snd_icon_on_44b9d0;          /* 0x44b9d0: which icon the dialog shows, -1 before the first */
+extern int mus_icon_on_44b9d4;          /* 0x44b9d4 */
+extern HICON snd_icons_453c00[2];       /* 0x453c00: sound off, on */
+extern HICON mus_icons_453c08[2];       /* 0x453c08: music off, on */
+extern HWND snd_dialog_453bf8;          /* 0x453bf8 */
+extern char old_sound_453a18;           /* 0x453a18: the settings for Cancel */
+extern char old_music_452e78;           /* 0x452e78 */
+extern int old_sound_vol_45300c;        /* 0x45300c */
+extern int old_music_vol_4539cc;        /* 0x4539cc */
+extern int old_rate_453a50;             /* 0x453a50 */
+
+static __inline void snd_icon_in(HWND hwnd)
+{
+    int on = (*(int *)&byte_44b898 & 0xff) * *(int *)&byte_44b8a4 > 0;
+
+    if (snd_icon_on_44b9d0 != on) {
+        snd_icon_on_44b9d0 = on;
+        SendDlgItemMessageA(hwnd, 0x405, STM_SETIMAGE, IMAGE_ICON, (LPARAM)snd_icons_453c00[on]);
+    }
+}
+
+static __inline void mus_icon_in(HWND hwnd)
+{
+    int on = (*(int *)&byte_44b89c & 0xff) * *(int *)&byte_44b8a8 > 0;
+
+    if (mus_icon_on_44b9d4 != on) {
+        mus_icon_on_44b9d4 = on;
+        SendDlgItemMessageA(hwnd, 0x419, STM_SETIMAGE, IMAGE_ICON, (LPARAM)mus_icons_453c08[on]);
+    }
+}
+
+/* 0x420dc0: dialog with the sound settings: volumes, on and off, mixing rate and options */
+BOOL CALLBACK fn_420dc0(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
+{
+    RECT rc;
+
+    if (snd_icon_on_44b9d0 == -1) {
+        snd_icons_453c00[0] = LoadIconA(hinst_453b60, MAKEINTRESOURCEA(0x7a));
+        snd_icons_453c00[1] = LoadIconA(hinst_453b60, MAKEINTRESOURCEA(0x78));
+        mus_icons_453c08[0] = LoadIconA(hinst_453b60, MAKEINTRESOURCEA(0x8c));
+        mus_icons_453c08[1] = LoadIconA(hinst_453b60, MAKEINTRESOURCEA(0x8b));
+    }
+    if (snd_dialog_453bf8 == hwnd) {
+        snd_icon_in(hwnd);
+        mus_icon_in(hwnd);
+    }
+    switch (msg) {
+    case WM_ACTIVATE:
+        if (dlg_state_453a28.active_flag) {
+            fn_42ba30(hwnd, &dlg_state_453a28, (wParam == 1 || wParam == 2) ? 1 : 0, 0);
+            return 1;
+        }
+        break;
+    case WM_CLOSE:
+        byte_44b898 = old_sound_453a18;
+        byte_44b89c = old_music_452e78;
+        *(int *)&byte_44b8a4 = old_sound_vol_45300c;
+        *(int *)&byte_44b8a8 = old_music_vol_4539cc;
+        fn_425420();
+        EndDialog(hwnd, 0);
+        return 0;
+    case WM_SYSCOLORCHANGE:
+    case WM_WININICHANGE:
+    case WM_DEVMODECHANGE:
+        bpp_453b7c = GetDeviceCaps(hdc_453b64, BITSPIXEL);
+        window_update_title(hwnd, &dlg_state_453a28);
+        return 1;
+    case WM_INITDIALOG:
+        old_sound_453a18 = byte_44b898;
+        old_music_452e78 = byte_44b89c;
+        old_sound_vol_45300c = *(int *)&byte_44b8a4;
+        old_music_vol_4539cc = *(int *)&byte_44b8a8;
+        old_rate_453a50 = dword_44c620;
+        snd_dialog_453bf8 = hwnd;
+        SendDlgItemMessageA(hwnd, 0x3f9, 0x413, 0, 0);
+        SendDlgItemMessageA(hwnd, 0x3f9, 0x409, 0, 0);
+        SendDlgItemMessageA(hwnd, 0x3f9, 0x406, 0, 0x800000);
+        SendDlgItemMessageA(hwnd, 0x3f9, 0x414, 0x13, 0);
+        SendDlgItemMessageA(hwnd, 0x3f9, 0x405, 1, 0x80 - *(int *)&byte_44b8a8);
+        SendDlgItemMessageA(hwnd, 0x3fb, 0x413, 0, 0);
+        SendDlgItemMessageA(hwnd, 0x3fb, 0x409, 0, 0);
+        SendDlgItemMessageA(hwnd, 0x3fb, 0x406, 0, 0x800000);
+        SendDlgItemMessageA(hwnd, 0x3fb, 0x414, 0x13, 0);
+        SendDlgItemMessageA(hwnd, 0x3fb, 0x405, 1, 0x80 - *(int *)&byte_44b8a4);
+        SendDlgItemMessageA(hwnd, 0x3fa, BM_SETCHECK, (unsigned char)*(int *)&byte_44b89c ^ 1, 0);
+        SendDlgItemMessageA(hwnd, 0x3fd, BM_SETCHECK, (unsigned char)*(int *)&byte_44b898 ^ 1, 0);
+        SendDlgItemMessageA(hwnd, 0x3fc, BM_SETCHECK, dword_44c620 == 11025, 0);
+        SendDlgItemMessageA(hwnd, 0x3fe, BM_SETCHECK, dword_44c620 == 22050, 0);
+        SendDlgItemMessageA(hwnd, 0x3ff, BM_SETCHECK, dword_44c620 == 44100, 0);
+        SendDlgItemMessageA(hwnd, 0x411, BM_SETCHECK, ((unsigned int)dword_44c61c >> 2) & 1, 0);
+        SendDlgItemMessageA(hwnd, 0x40f, BM_SETCHECK, ((unsigned int)dword_44c61c >> 1) & 1, 0);
+        SendDlgItemMessageA(hwnd, 0x410, BM_SETCHECK, dword_44c61c & 1, 0);
+        SendDlgItemMessageA(hwnd, 0x412, BM_SETCHECK, dword_44b8a0 != 0, 0);
+        snd_icon_on_44b9d0 = -10;
+        SetWindowLongA(hwnd, GWL_EXSTYLE, 0x300);
+        SetForegroundWindow(hwnd);
+        while (cursor_cnt_453b88 < 0)
+            cursor_cnt_453b88 = ShowCursor(1);
+        memset(&dlg_state_453a28, 0, sizeof(dlg_state_453a28));
+        dlg_state_453a28.field_04 = 1;
+        dlg_state_453a28.field_00 = 0;
+        dlg_state_453a28.field_19 = 0;
+        window_update_title(hwnd, &dlg_state_453a28);
+        return 1;
+    case WM_VSCROLL:
+        if ((HWND)lParam == GetDlgItem(hwnd, 0x3f9)) {
+            *(int *)&byte_44b8a8 = 0x80 - SendDlgItemMessageA(hwnd, 0x3f9, 0x400, 0, 0);
+            fn_425420();
+            mus_icon_in(hwnd);
+            return 0;
+        }
+        if ((HWND)lParam == GetDlgItem(hwnd, 0x3fb)) {
+            *(int *)&byte_44b8a4 = 0x80 - SendDlgItemMessageA(hwnd, 0x3fb, 0x400, 0, 0);
+            fn_425420();
+            snd_icon_in(hwnd);
+            return 0;
+        }
+        return 1;
+    case WM_COMMAND:
+        switch (wParam & 0xffff) {
+        case 0x3fd:
+            byte_44b898 = (char)SendDlgItemMessageA(hwnd, 0x3fd, BM_GETCHECK, 0, 0) ^ 1;
+            fn_425420();
+            return 0;
+        case 0x3fa:
+            byte_44b89c = (char)SendDlgItemMessageA(hwnd, 0x3fa, BM_GETCHECK, 0, 0) ^ 1;
+            fn_425420();
+            return 0;
+        case 0x3f2:
+            byte_44b898 = old_sound_453a18;
+            byte_44b89c = old_music_452e78;
+            *(int *)&byte_44b8a4 = old_sound_vol_45300c;
+            *(int *)&byte_44b8a8 = old_music_vol_4539cc;
+            if (byte_44c618) {
+                galaxy_436110();
+                dword_44c620 = old_rate_453a50;
+                galaxy_4383a0((unsigned short)dword_44c620);
+                music_4255b0();
+            }
+            fn_425420();
+        case 0x3f3:
+            EndDialog(hwnd, 0);
+            return 1;
+        case 0x3ff:
+            if (byte_44c618) {
+                galaxy_436110();
+                dword_44c620 = 44100;
+                galaxy_4383a0(44100);
+                music_4255b0();
+                return 0;
+            }
+            break;
+        case 0x3fe:
+            if (byte_44c618) {
+                galaxy_436110();
+                dword_44c620 = 22050;
+                galaxy_4383a0(22050);
+                music_4255b0();
+                return 0;
+            }
+            break;
+        case 0x3fc:
+            if (byte_44c618) {
+                galaxy_436110();
+                dword_44c620 = 11025;
+                galaxy_4383a0(11025);
+                music_4255b0();
+                return 0;
+            }
+            break;
+        case 0x411:
+            if (byte_44c618) {
+                galaxy_436110();
+                dword_44c61c ^= 4;
+                music_4255b0();
+                return 0;
+            }
+            break;
+        case 0x40f:
+            if (byte_44c618) {
+                galaxy_436110();
+                dword_44c61c ^= 2;
+                music_4255b0();
+                return 0;
+            }
+            break;
+        case 0x410:
+            if (byte_44c618) {
+                galaxy_436110();
+                dword_44c61c ^= 1;
+                music_4255b0();
+                return 0;
+            }
+            break;
+        case 0x412:
+            if (byte_44c618) {
+                galaxy_436110();
+                dword_44b8a0 ^= 1;
+                music_4255b0();
+                return 0;
+            }
+            break;
+        }
+        break;
+    case WM_NCACTIVATE:
+        if (dlg_state_453a28.active_flag) {
+            fn_42ba30(hwnd, &dlg_state_453a28, wParam, 0);
+            return wParam;
+        }
+        break;
+    case WM_NCPAINT:
+        if (dlg_state_453a28.active_flag) {
+            GetWindowRect(hwnd, &rc);
+            if (rc.right - rc.left != dlg_state_453a28.width) {
+                window_update_title(hwnd, &dlg_state_453a28);
+                dlg_state_453a28.width = rc.right - rc.left;
+            }
+            if (wParam <= 1) {
+                HRGN rgn = CreateRectRgnIndirect(&rc);
+                fn_42ba30(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, rgn);
+                DefWindowProcA(hwnd, WM_NCPAINT, (WPARAM)rgn, lParam);
+                DeleteObject(rgn);
+                return 1;
+            } else {
+                fn_42ba30(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, (HRGN)wParam);
+                DefWindowProcA(hwnd, WM_NCPAINT, wParam, lParam);
+                return 1;
+            }
+        }
+        break;
+    case WM_NCLBUTTONDOWN:
+        if (dlg_state_453a28.active_flag) {
+            DefWindowProcA(hwnd, WM_NCLBUTTONDOWN, wParam, lParam);
+            fn_42ba30(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, 0);
+            return 1;
+        }
+        break;
+    case WM_SETCURSOR: {
+        unsigned short ht = LOWORD(lParam);
+        if (ht == 0x0f || ht == 0x0c)
+            SetCursor(LoadCursorA(0, IDC_SIZENS));
+        else if (ht == 0x0a || ht == 0x0b)
+            SetCursor(LoadCursorA(0, IDC_SIZEWE));
+        else if (ht == 0x0d || ht == 0x11)
+            SetCursor(LoadCursorA(0, IDC_SIZENWSE));
+        else if (ht == 0x0e || ht == 0x10)
+            SetCursor(LoadCursorA(0, IDC_SIZENESW));
+        else
+            SetCursor(LoadCursorA(0, IDC_ARROW));
+        return 1;
+    }
+    }
+    return 0;
+}
