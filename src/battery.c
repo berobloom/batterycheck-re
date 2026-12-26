@@ -9273,9 +9273,13 @@ void fn_414f80(void)
 extern unsigned int tile_count_4a8be0;  /* 0x4a8be0 */
 extern unsigned char tile_type_4a2aad[1024]; /* 0x4a2aad */
 
+extern char err_name_4539d8[];          /* 0x4539d8: the name of the exception */
+extern char lock_off_4521f4;            /* 0x4521f4: set when a second copy may run */
+extern char log_name_452d70[];          /* 0x452d70 */
+
 /* 0x4150c0: build one 32-bit strip of all tiles of type 4 and up and hand it to 0x41c040
  *
- * differs: 30 rows: the game keeps the tile_gfx pointer in edi and spills d */
+ * differs: 5 rows: the game reads the byte at c + 2 with xor, mov cl; ours reads four bytes, needing 4 more of stack */
 void fn_4150c0(void)
 {
     unsigned int i;
@@ -9283,7 +9287,6 @@ void fn_4150c0(void)
     int k;
     int stride;
     unsigned int *buf;
-    unsigned int *dst;
 
     for (i = 0; i < tile_count_4a8be0; i++)
         if (tile_type_4a2aad[i & 0x3ff] >= 4)
@@ -9295,20 +9298,15 @@ void fn_4150c0(void)
     buf = (unsigned int *)fn_42a9e0(0, n << 12);
     stride = n * 32;
     k = 0;
-    dst = buf;
     for (i = 0; i < tile_count_4a8be0; i++) {
         if (tile_type_4a2aad[i & 0x3ff] >= 4) {
-            unsigned int *d = buf + k * 32;
             unsigned int y;
-            for (y = 0; y < 0x400; y += 32) {
+            for (y = 0; y < 32; y++) {
                 unsigned int x;
-                unsigned int *e = d;
-                for (x = 0; x < 32; x++, e++)
-                    *e = *(unsigned int *)&pal_4d7900[tile_gfx_4a93e4[i][x + y]];
-                d += stride;
+                for (x = 0; x < 32; x++)
+                    buf[k * 32 + x + y * stride] = *(unsigned int *)&pal_4d7900[tile_gfx_4a93e4[i][x + y * 32]];
             }
             k++;
-            dst += 32;
         }
     }
     for (i = 0; i < (unsigned int)k * 1024; i++) {
@@ -10917,7 +10915,7 @@ extern void fn_417cc0(Quad *);          /* 0x417cc0 */
 
 /* 0x4187f0: draw queued sprite n turned by field_0b / 256 of a circle and scaled by field_0a / 64
  *
- * differs: 127 rows: registers from the first loads on; the eight products are as in the game */
+ * differs: 82 rows, 26 of them structural: order of the end products, one stack slot less */
 void fn_4187f0(int n)
 {
     DrawEnt *e = &draw_ents_4b0120[n];
@@ -10927,45 +10925,49 @@ void fn_4187f0(int n)
     int s = sine[a & 0x3ff];
     int ex = e->x;
     int ey = e->y;
-    int w = f->width;
-    int h = f->height;
+    int w = f->width - 1;
+    int h = f->height - 1;
     int x0 = f->pad_08;
     int y0 = f->field_0a;
-    int scale = e->field_0a << 10;
+    int scale = (e->field_0a << 10) / 256;
     int sx0, cx0, sx1, cx1, sy0, cy0, sy1, cy1;
+    int ic, is;
     Quad q;
 
-    w--;
-    h--;
-    scale /= 256;
     q.dx = scale * c / 256;
     q.dy = scale * s / 256;
-    c = (c << 8) / scale;
-    s = (s << 8) / scale;
-    sx0 = s * x0;
-    cx0 = c * x0;
-    sx1 = s * (x0 + w);
-    cx1 = c * (x0 + w);
-    sy0 = s * y0;
-    cy0 = c * y0;
-    sy1 = s * (y0 + h);
-    cy1 = c * (y0 + h);
-    q.v[0].x = ex + sy0 + cx0;
-    q.v[0].y = ey - sx0 + cy0;
+    ic = (c << 8) / scale;
+    is = (s << 8) / scale;
+    sx0 = is * x0;
+    cx0 = ic * x0;
+    sx1 = is * (x0 + w);
+    cx1 = ic * (x0 + w);
+    sy0 = is * y0;
+    cy0 = ic * y0;
+    sy1 = is * (y0 + h);
+    cy1 = ic * (y0 + h);
+    w <<= 16;
+    h <<= 16;
+    sy0 += ex;
+    q.v[0].x = sy0 + cx0;
+    sx0 = ey - sx0;
+    q.v[0].y = sx0 + cy0;
     q.v[0].u = 0;
     q.v[0].v = 0;
-    q.v[1].x = ex + sy0 + cx1;
-    q.v[1].y = ey - sx1 + cy0;
-    q.v[1].u = w << 16;
+    q.v[1].x = sy0 + cx1;
+    sx1 = ey - sx1;
+    q.v[1].y = sx1 + cy0;
+    q.v[1].u = w;
     q.v[1].v = 0;
-    q.v[2].x = ex + sy1 + cx1;
-    q.v[2].y = ey - sx1 + cy1;
-    q.v[2].u = w << 16;
-    q.v[2].v = h << 16;
-    q.v[3].x = ex + sy1 + cx0;
-    q.v[3].y = ey - sx0 + cy1;
+    sy1 += ex;
+    q.v[2].x = sy1 + cx1;
+    q.v[2].y = sx1 + cy1;
+    q.v[2].u = w;
+    q.v[2].v = h;
+    q.v[3].x = sy1 + cx0;
+    q.v[3].y = sx0 + cy1;
     q.v[3].u = 0;
-    q.v[3].v = h << 16;
+    q.v[3].v = h;
     q.data = f->data;
     if (((unsigned char *)e)[0xd] & 1) {
         q.colour = 15;
@@ -11493,9 +11495,6 @@ typedef struct AnimSetHdr {             /* 0x2c bytes, in the animation library 
 
 extern int sound_num_4a87c0;            /* 0x4a87c0 */
 extern int sound_bytes_4a87c4;          /* 0x4a87c4 */
-
-extern int flag_4d7ec0;                 /* 0x4d7ec0 */
-extern char next_level_49f4b3[];        /* 0x49f4b3 */
 extern char level_magic_44ac74[8];      /* 0x44ac74 */
 extern char byte_454950;                /* 0x454950 */
 extern char byte_4548dc;                /* 0x4548dc */
@@ -11572,6 +11571,9 @@ int fn_40fc80(int n, int idx, unsigned char skip)
     }
     return 0;
 }
+
+extern int flag_4d7ec0;                 /* 0x4d7ec0 */
+extern char next_level_49f4b3[];        /* 0x49f4b3 */
 
 /* the palette colour nearest to (r, g, b): from the RGB555 table, or searched for when that has none yet */
 static __inline int pal_near(int r, int g, int b)
@@ -11906,18 +11908,18 @@ void fn_419100(void)
 
 /* 0x4115a0: draw all layers into s in software, last one first, and after each the sprites that lie on it
  *
- * differs: 299 rows: same structure, other registers and spills */
+ * differs: 75 rows: registers in the first strip, a few spills */
 void fn_4115a0(SurfaceWrap *s)
 {
     char *d, *dst;
-    int x, i, y;
+    int x, y, i;
     int *word, *mask, *m, *w;
 
     for (i = 7; i >= 0;) {
+        mask = layer_masks_4710a0[i][0];
         y = layer_offy_46edc0[i];
         word = layer_grid_46ef40[i][0];
         x = layer_offx_46ede0[i];
-        mask = layer_masks_4710a0[i][0];
         dst = x + vp_rect_471090.left + (char *)s->pixels + pitch_4526f8 * (y + vp_rect_471090.top);
         if (layer_vis_46eda8[i]) {
             if (layer_tex_flag_46ef28[i] && flag_44ae94) {
@@ -11931,16 +11933,16 @@ void fn_4115a0(SurfaceWrap *s)
                         d = dst + yo * pitch_4526f8;
                         if (x < 0) {
                             fn_411960(word, mask, d, -1, yo, -1, -x, x);
+                            word++;
                             x += 128;
                             mask += 4;
-                            word++;
                             d += 128;
                         }
                         while (x <= vp_w_m128_46ee80) {
                             fn_411960(word, mask, d, -1, yo, 0, 0, 0);
-                            mask += 4;
-                            word++;
                             x += 128;
+                            word++;
+                            mask += 4;
                             d += 128;
                         }
                         if (x < vp_w_471080)
@@ -11965,9 +11967,9 @@ void fn_4115a0(SurfaceWrap *s)
                     }
                     while (x <= vp_w_m128_46ee80) {
                         fn_411960(w, m, d, 0, 0, 0, 0, 0);
+                        x += 128;
                         w++;
                         m += 4;
-                        x += 128;
                         d += 128;
                     }
                     if (x < vp_w_471080)
@@ -11978,26 +11980,25 @@ void fn_4115a0(SurfaceWrap *s)
                     y += 32;
                 }
                 if (y < vp_h_470f70) {
-                    int h = vp_h_470f70 - y;
                     w = word;
                     m = mask;
                     x = layer_offx_46ede0[i];
                     if (x < 0) {
-                        fn_411960(w, m, dst, 1, h, -1, -x, x);
+                        fn_411960(w, m, dst, 1, (vp_h_470f70 - y), -1, -x, x);
                         x += 128;
                         w++;
                         m += 4;
                         dst += 128;
                     }
                     while (x <= vp_w_m128_46ee80) {
-                        fn_411960(w, m, dst, 1, h, 0, 0, 0);
+                        fn_411960(w, m, dst, 1, (vp_h_470f70 - y), 0, 0, 0);
                         m += 4;
                         dst += 128;
                         w++;
                         x += 128;
                     }
                     if (x < vp_w_471080)
-                        fn_411960(w, m, dst, 1, h, 1, vp_w_471080 - x, x);
+                        fn_411960(w, m, dst, 1, (vp_h_470f70 - y), 1, vp_w_471080 - x, x);
                 }
             }
         }
@@ -13093,12 +13094,12 @@ unsigned char fn_427240(VideoMode *m)
         mb = 1 << (ib & 31);                                                  \
         va = NEXT_##A(pa);                                                    \
         vb = NEXT_##B(pb);                                                    \
-        x = w;                                                                \
+        x = right;                                                            \
         do {                                                                  \
             unsigned int hit = vb & mb;                                       \
             if ((va & ma) && hit) {                                           \
                 if (++hits > 7)                                               \
-                    return hits;                                              \
+                    goto done;                                                \
             }                                                                 \
             BIT_##A(ma, va, pa)                                               \
             BIT_##B(mb, vb, pb)                                               \
@@ -13110,12 +13111,12 @@ unsigned char fn_427240(VideoMode *m)
 
 /* 0x407cc0: do the player's and the object's pictures overlap? The number of common pixels, up to 8
  *
- * differs: 215 rows: same steps, other registers and stack slots */
+ * differs: 56 rows: the second offset, stack slots */
 int fn_407cc0(Player *p, Object *o)
 {
     Frame *fa, *fb;
     unsigned int hits = 0;
-    int adir, bdir, ax, ay, bx, by, abottom, bbottom, top, bottom, y, x, w;
+    int adir, bdir, ax, ay, bx, by, abottom, bbottom, top, bottom, y, x;
     unsigned int aw, ah, bw, bh, aleft, aright, bleft, bright, left, right;
     unsigned int ia, ib, ma, mb, va, vb;
     unsigned int *pa, *pb;
@@ -13127,9 +13128,9 @@ int fn_407cc0(Player *p, Object *o)
     fa = &frames_481f80[p->frame];
     fb = &frames_481f80[o->frame];
     ax = p->x / 65536;
+    aw = fa->width;
     adir = p->field_045;
     ay = p->y / 65536 + fa->field_0a;
-    aw = fa->width;
     ah = fa->height;
     bx = o->x / 65536;
     bw = fb->width;
@@ -13164,9 +13165,9 @@ int fn_407cc0(Player *p, Object *o)
     bbottom = by + bh;
     if (ay >= bbottom)
         return 0;
+    left = aleft > bleft ? aleft : bleft;
     right = aright < bright ? aright : bright;
     top = ay > by ? ay : by;
-    left = aleft > bleft ? aleft : bleft;
     bottom = abottom < bbottom ? abottom : bbottom;
     if (adir < 0)
         ia = (top - ay) * aw - left + ax;
@@ -13177,18 +13178,19 @@ int fn_407cc0(Player *p, Object *o)
     else
         ib = (top - by) * bw - bx + left;
     if (adir > 0 && bdir > 0) {
-        w = right - left;
+        right -= left;
         COLLIDE_ROWS(UP, UP);
     } else if (adir > 0 && bdir < 0) {
-        w = right - left;
+        right -= left;
         COLLIDE_ROWS(UP, DOWN);
     } else if (adir < 0 && bdir > 0) {
-        w = right - left;
+        right -= left;
         COLLIDE_ROWS(DOWN, UP);
     } else if (adir < 0 && bdir < 0) {
-        w = right - left;
+        right -= left;
         COLLIDE_ROWS(DOWN, DOWN);
     }
+done:
     return hits;
 }
 
@@ -14576,21 +14578,16 @@ static __inline void blt_in(SurfaceWrap *dst, RECT *dr, SurfaceWrap *src, RECT *
     b.field_10 = mode;
     b.field_14 = flag;
     if (video_system == 5)
-        ((unsigned char (__fastcall *)(BltArgs *))(&val_4db240)[b.field_10])(&b);
+        ((unsigned char (__fastcall *)(BltArgs *))(&val_4db240)[mode])(&b);
     else
         fn_428ca0(&b);
 }
 
-/* 0x415230: draw the 8 layers, back to front, from the tile cache surfaces, with the objects of each layer after it
- *
- * differs: 64 rows. The locals neg, w, off and o6 are ours: they bring the registers closer (236 rows
- * without them), what the original had there is not known */
+/* 0x415230: draw the 8 layers, back to front, from the tile cache surfaces, with the objects of each layer after it */
 void __fastcall fn_415230(SurfaceWrap *s, int player)
 {
     int i, x, y;
     int w;
-    int o6;
-    int off;
     int neg;
 
     lock_off_452838 = dword_4db264 - (int)s->pixels;
@@ -14599,6 +14596,9 @@ void __fastcall fn_415230(SurfaceWrap *s, int player)
     dword_4db260 = 0;
     cache_tick_4527e0 = fn_41fcd0();
     for (i = 7; i >= 0; i--) {
+        int *mline = layer_masks_4710a0[i][0];
+        int *line = layer_grid_46ef40[i][0];
+
         if (layer_vis_46eda8[i]) {
             if (layer_tex_flag_46ef28[i] && flag_44ae94) {
                 fn_427940(s);
@@ -14610,17 +14610,16 @@ void __fastcall fn_415230(SurfaceWrap *s, int player)
                 dword_4db264 = 0;
                 dword_4db260 = 0;
             } else {
-                int row = 0;
-
-                for (y = layer_offy_46edc0[i]; y < vp_h_470f70; y += 32, row++) {
-                    int *grid = layer_grid_46ef40[i][row];
+                for (y = layer_offy_46edc0[i]; y < vp_h_470f70; y += 32, line += 8, mline += 32) {
+                    int *grid = line;
                     int col = 0;
+                    int *mask = mline;
                     unsigned char part = (unsigned int)y >= (unsigned int)vp_h_m32_46ee00;
 
                     for (x = layer_offx_46ede0[i]; x <= vp_w_471080; x += 128, col += 4) {
                         int k = *grid++;
 
-                        if (k && (layer_masks_4710a0[i][row][col] || layer_masks_4710a0[i][row][col + 1] || layer_masks_4710a0[i][row][col + 2] || layer_masks_4710a0[i][row][col + 3])) {
+                        if (k && (mask[col] || mask[col + 1] || mask[col + 2] || mask[col + 3])) {
                             TileCache1c *e = &tile_cache_4527e8.tbl[k];
 
                             if (e->slot_a == 0) {
@@ -14692,12 +14691,10 @@ void __fastcall fn_415230(SurfaceWrap *s, int player)
             }
         }
         fn_427940(s);
-        off = lock_off_452838;
-        dword_4db264 = (int)s->pixels + off;
+        dword_4db264 = lock_off_452838 + (int)s->pixels;
         dword_4db260 = s->pitch;
         fn_40e3f0(i, player);
-        o6 = dword_4db264;
-        lock_off_452838 = o6 - (int)s->pixels;
+        lock_off_452838 = dword_4db264 - (int)s->pixels;
         fn_427a80(s);
         dword_4db264 = 0;
         dword_4db260 = 0;
@@ -16787,7 +16784,6 @@ void cpu_detect(void)
 }
 
 extern TitleState dlg_state_4533a8;     /* 0x4533a8 */
-extern char err_name_4539d8[];          /* 0x4539d8: the name of the exception */
 
 /* 0x4218b0: the crash dialog: the registers, what went wrong and where */
 int __stdcall dlg_crash_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
@@ -16945,9 +16941,7 @@ int __stdcall dlg_crash_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     return 0;
 }
 
-extern char lock_off_4521f4;            /* 0x4521f4: set when a second copy may run */
 extern const char *log_default_449af0;  /* 0x449af0 */
-extern char log_name_452d70[];          /* 0x452d70 */
 extern LARGE_INTEGER timer_hz_453650;   /* 0x453650 */
 extern char log_on_449ae0;              /* 0x449ae0 */
 extern char network_on_44b86c;          /* 0x44b86c */
