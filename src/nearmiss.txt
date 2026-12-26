@@ -44,9 +44,9 @@
 0    0x427940 fn_427940              MATCH
 0    0x427e30 fn_427e30              MATCH
 0    0x428ca0 fn_428ca0              MATCH
+0    0x429c40 fn_429c40              MATCH
 2    0x40da00 persp_shade_build
 4    0x405890 obj_405890             SKIP: registers only (imul's dst and the view_x/view_y load homes swapped); placesweep cannot move it (externs); operand order of the multiply, product-first and the rnd result in a local tried (2026-12-08), none moves imul's dst
-4    0x429c40 fn_429c40
 5    0x41c1d0 dlg_memory_proc
 6    0x4106a0 fn_4106a0
 6    0x415cb0 tile_draw_quarter

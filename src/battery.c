@@ -12075,9 +12075,7 @@ static __inline void surf_link_in(SurfaceWrap *s)
     list_4548f8 = (ListNode *)s;
 }
 
-/* 0x429c40: set up video mode m on GDI: one DIB section that holds all buffers, and a surface for each
- *
- * differs: 6 rows: one load in the index loop stands elsewhere, and an add in the surfaces loop is scheduled later */
+/* 0x429c40: set up video mode m on GDI: one DIB section that holds all buffers, and a surface for each */
 void fn_429c40(VideoMode38 *m)
 {
     int i;
@@ -12137,16 +12135,15 @@ void fn_429c40(VideoMode38 *m)
     memset(bits, 0, size * m->flag_1f);
     SelectObject(gdi_dc_45494c, gdi_bmp_454944);
     for (i = 0; i < m->flag_1f; i++) {
-        SurfaceWrap **s = (SurfaceWrap **)&surfaces_454910[i];
-        *s = mem_alloc_zero(sizeof(SurfaceWrap));
-        fnptr_44b860(*s, m, 0x1c);
-        (*s)->mem_type = 3;
-        (*s)->pixels = 0;
-        (*s)->pitch = 0;
-        (*s)->kind = 4;
-        (*s)->ddsurf = bits + i * size;
-        (*s)->sw_pitch = pitch;
-        surf_link_in(*s);
+        surfaces_454910[i] = mem_alloc_zero(sizeof(SurfaceWrap));
+        fnptr_44b860((SurfaceWrap *)surfaces_454910[i], m, 0x1c);
+        ((SurfaceWrap *)surfaces_454910[i])->mem_type = 3;
+        ((SurfaceWrap *)surfaces_454910[i])->pixels = 0;
+        ((SurfaceWrap *)surfaces_454910[i])->pitch = 0;
+        ((SurfaceWrap *)surfaces_454910[i])->kind = 4;
+        ((SurfaceWrap *)surfaces_454910[i])->ddsurf = bits + i * size;
+        ((SurfaceWrap *)surfaces_454910[i])->sw_pitch = pitch;
+        surf_link_in((SurfaceWrap *)surfaces_454910[i]);
     }
     surface_454900 = mem_alloc_zero(sizeof(SurfaceWrap));
     fnptr_44b860(surface_454900, m, 0x1c);
