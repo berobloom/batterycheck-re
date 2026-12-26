@@ -1,5 +1,5 @@
-// Ghidra headless post-script: apply names from analysis/<prog>_names.txt,
-// add function starts from analysis/<prog>_funcs.tsv that auto-analysis
+// Ghidra headless post-script: apply names from data/<prog>_names.txt,
+// add function starts from data/<prog>_funcs.tsv that auto-analysis
 // missed, then write every function's decompilation to the output file.
 //
 //   args: <names.txt> <funcs.tsv> <out.c> [base]

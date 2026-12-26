@@ -1,6 +1,6 @@
 # METHOD: how to reverse engineer and port one thing
 
-Read once per session, after QUEUE.md. Every rule here comes from a mistake
+Read once per session. Every rule here comes from a mistake
 that cost a session in an earlier project.
 
 ## 1. What to trust, in this order
@@ -10,7 +10,7 @@ that cost a session in an earlier project.
 2. **Runtime evidence**: captures, save states, memory dumps and screenshots
    from the original under the harness, compared byte for byte.
 3. **The port and its checks**: written by earlier sessions, can be wrong.
-4. **Notes**: `findings/`, `QUESTIONS.md`, `STATUS.md`, `GOTCHAS.md`, commit
+4. **Notes**: `docs/research/`, `docs/research/open-questions.md`, `docs/PLAN.md`, `docs/GOTCHAS.md`, commit
    messages. Notes are not proof, and have been wrong while sounding certain.
 
 Before you build on a claim from group 4, re-check it against group 1 or 2.
@@ -19,7 +19,7 @@ corrected: ...") and never stack a new theory on it.
 
 ## 2. Evidence levels
 
-Every claim in `findings/` carries one:
+Every claim in `docs/research/` carries one:
 
 - **CONFIRMED**: shown by the code and/or a runtime experiment; say which
   (addresses, capture file, what was measured).
@@ -32,7 +32,7 @@ runtime experiments over manuals, box text, or other people's notes.
 
 ## 3. Before investigating a subsystem
 
-1. Search `findings/` (start at `findings/INDEX.md`) and `QUESTIONS.md`.
+1. Search `docs/research/` (start at `docs/research/INDEX.md`) and `docs/research/open-questions.md`.
 2. Reuse what is CONFIRMED; do not re-derive it.
 3. Only then start new analysis, and prefer the small experiment that tells
    competing hypotheses apart over a long trace.
@@ -59,8 +59,8 @@ runtime experiments over manuals, box text, or other people's notes.
    too. When a check that encoded the old buggy output fails, rewrite it to
    state the visible rule and say why; never just delete it.
 8. **Record it**: the finding (with its evidence level) in
-   `findings/<subsystem>.md`, the name in `analysis/<prog>_names.txt`, the
-   trap (if any) in GOTCHAS.md or the finding's `## Traps`. Commit with a
+   `docs/research/<subsystem>.md`, the name in `data/<prog>_names.txt`, the
+   trap (if any) in docs/GOTCHAS.md or the finding's `## Traps`. Commit with a
    short subject; the reasoning goes in the findings file.
 
 ## 5. Translating x86 to C: mistakes that recur
@@ -90,7 +90,7 @@ runtime experiments over manuals, box text, or other people's notes.
   2026-11-17). (The DREA template's Watcom and BIOS-tick lines do not apply here.)
 - **Counters**: `if (++c > K) c = 0` has period K+1, not K: write the period in
   findings (event 51's "per 7 ticks" was per 8, corrected 2026-11-22).
-- **Delays and timers**: see `harness/TRAPS.md` "Timing".
+- **Delays and timers**: see `docs/reference/TRAPS.md` "Timing".
 
 ## 6. Writing a check that can fail
 
@@ -122,8 +122,8 @@ runtime experiments over manuals, box text, or other people's notes.
 - Writing "VERIFIED" for a value read from a moving guest, or from two dumps
   that were not taken at the same instant.
 - Documenting a tool bug in GOTCHAS instead of fixing the tool.
-- Re-fixing an item nobody closed: use QUEUE.md (READY FOR REVIEW, then the
-  human ticks it).
+- Re-fixing something nobody closed: say in the issue or pull request what is
+  done and which check shows it.
 - Reading whole big files: `grep -n`, then read a range.
 - Writing up "nothing moves it" when every probe gave the same row count: ten
   different spellings with one identical number usually means the probe never

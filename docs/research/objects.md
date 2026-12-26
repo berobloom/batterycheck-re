@@ -33,7 +33,7 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   their anim to anim_sets[0x10] + 0, 1, 2 or 0; 2 for 68), 0x3d = 1 for
   most, and an animation set id at 0x36. The same behaviour serves several
   events: 0x405100 for 37 and 41, 0x406f10 for 60/62/63/69. The table is in
-  `analysis/battery_names.txt` (the `obj_` entries). Event 59 is
+  `data/battery_names.txt` (the `obj_` entries). Event 59 is
   0x404fc0, which frees itself at once. Gap: which game thing each id is
   (the level files' event ids against the CD's readme).
 - CONFIRMED (code 0x409650, matched): once a tick the game recounts
@@ -82,7 +82,7 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   address water by id. The surface bobs on the sine table 0x448030 driven
   by `game_ticks` 0x4b11c0; player fields 0x138/0x13c hold the water
   object the player is in / at (sound 0x16 on entering). Port: obj_water,
-  a near miss (QUESTIONS.md 7).
+  a near miss (open-questions.md 7).
 - LIKELY (code 0x4061c0, matched): event 40 is a platform that rides
   sideways. Tile parameters: an index into the byte table 0x4d7dc0
   (`event_difficulty` + 6 bits), the number of turns before it stops
@@ -306,7 +306,7 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
   frame per 5 ticks with sound 0x16 at frame 8, and when the animation ends
   `fn_416850(n, 2)` then `object_free(n)` remove it. STRONGLY SUPPORTED: it is
   Freddy, the creature the CD's readme says carries Batteryman away (gap: the
-  readme's wording against this code, `findings/gameplay.md` not started).
+  readme's wording against this code, `docs/research/gameplay.md` not started).
 - CONFIRMED (code 0x40fd09, 0x401f50, 0x404250): the anim ids a behaviour
   plays are `anim_sets[set] + k`. The Anims.j2a loader, given a set number
   (ebx, which also indexes the file header's set offsets at
@@ -342,7 +342,7 @@ so the code is CONFIRMED; the meaning given to a field is the level shown.
 
 - Matching object code: whether the game indexes `objects[n].f` or takes
   `Object *o = &objects[n]` changes the registers; both forms occur
-  (GOTCHAS.md, "VC5 matching levers").
+  (docs/GOTCHAS.md, "VC5 matching levers").
 - A VC5 `switch` lays its case bodies out in source order while the jump
   table's slots are in value order, with a byte table mapping value to slot
   when the values are sparse. Read the byte table to get the original case

@@ -10,7 +10,7 @@ works on a copy in `.work/wine`. Not committed (`.gitignore`);
 - `game/`: what `setup/Setup.exe` installs into `C:\Games\Battery`.
 
 The installer's payload is compressed in its own format (`DiDi` overlay,
-`findings/executables.md`), so `game/` was made by running the installer:
+`docs/research/executables.md`), so `game/` was made by running the installer:
 
 ```sh
 7z x -o<scratch>/iso BATTERYCHECK.iso

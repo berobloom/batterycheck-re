@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Read a level file (.j2l) the way 0x4106a0 does and check every length and the checksum.
 
-usage: j2l.py FILE...   (layout and evidence: findings/formats.md)
+usage: j2l.py FILE...   (layout and evidence: docs/research/formats.md)
 """
 import struct
 import sys

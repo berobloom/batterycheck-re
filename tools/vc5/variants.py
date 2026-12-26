@@ -7,7 +7,7 @@ VARIANTS.py is Python run with `src` (src/battery.c's text) and an empty dict
 `V`; it fills V[name] = a full copy of battery.c with one spelling changed.
 Each copy is compiled in its own folder .work/variants/<VARIANTS>/<name>
 (/O2, battery.h beside it) and compared with the game: the zero register in
-the first 14 instructions (QUESTIONS.md 7) and the differing-row count of
+the first 14 instructions (open-questions.md 7) and the differing-row count of
 `objmatch.py --diff`. Apply the winner to src/battery.c and run src/check.sh:
 the whole file, since a change can move other functions (GOTCHAS). JOBS=N sets
 how many compile at once (default 4).

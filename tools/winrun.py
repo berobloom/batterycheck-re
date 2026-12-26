@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Drive the original Battery.exe under Wine on a hidden Xvfb display.
 
-    tools/winrun.py start [ARGS...]   Xvfb + wine Battery.exe (installed by harness/install.sh)
+    tools/winrun.py start [ARGS...]   Xvfb + wine Battery.exe (installed by tools/install-game.sh)
     tools/winrun.py start --exe PATH [ARGS...]   the same with another build (the hybrid of
                                       tools/vc5/hybrid.py), copied into the game folder as Hybrid.exe
     tools/winrun.py stop              end the game, wineserver and the Xvfb this tool started
@@ -76,7 +76,7 @@ def window():
 
 def start(args):
     if not (GAMEDIR / "Battery.exe").exists():
-        raise SystemExit("game not installed: run harness/install.sh")
+        raise SystemExit("game not installed: run tools/install-game.sh")
     exe = "Battery.exe"
     if args[:1] == ["--exe"]:
         if len(args) < 2:
@@ -181,5 +181,5 @@ def main(a):
 
 if __name__ == "__main__":
     if not shutil.which("xdotool") or not shutil.which("wine"):
-        raise SystemExit("needs wine, Xvfb, xdotool, imagemagick (./setup.sh)")
+        raise SystemExit("needs wine, Xvfb, xdotool, imagemagick (tools/setup.sh)")
     sys.exit(main(sys.argv[1:]))

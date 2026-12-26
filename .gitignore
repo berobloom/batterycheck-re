@@ -11,9 +11,9 @@ original/*
 !original/SHA256SUMS
 
 # big or one-shot captures stay local unless MANIFEST.md names them
-captures/*.png
+data/captures/*.png
 # RAM dumps and save states hold the game's code and data
-captures/*.bin
-captures/*.state
-captures/*.dmp
-captures/scratch/
+data/captures/*.bin
+data/captures/*.state
+data/captures/*.dmp
+data/captures/scratch/

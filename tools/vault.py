@@ -6,7 +6,7 @@ usage: vault.py [OUTDIR]      (default ~/Documents/Knowledge/<project>)
 The repo is the record and git its history; the vault is generated from it, so never edit a
 generated note: rerun this instead. SOURCES below says which file becomes which notes:
   sections  one note per `## ` section            lessons  one note per bold-led list entry
-  items     one note per numbered question / hypothesis bullet (QUESTIONS.md)
+  items     one note per numbered question / hypothesis bullet (docs/research/open-questions.md)
 Lessons go to Lessons/<kind>/ (gotchas, levers, probe traps, dead ends, working with agents).
 Home.md holds what the project is, where it stands, Dataview views and an index of every note.
 
@@ -20,18 +20,19 @@ The engine below the configuration is the same in redcat-rrr-re, wacky-re, sam-r
 # ---------------------------------------------------------------- this repo
 PROJECT = 'batterycheck-re'
 TITLE = "Battery Check"
-INDEX = 'findings/INDEX.md'          # shown on Home
-SKIP_FILES = {'INDEX.md', '_TEMPLATE.md'}
+INDEX = 'docs/research/INDEX.md'          # shown on Home
+SKIP_FILES = {'INDEX.md', '_TEMPLATE.md', 'open-questions.md'}   # left out of the globs in SOURCES
 # (repo file or glob, vault folder ({stem} = the file's name), unit, confidence rule, origin)
 #   rules: 'stated' = the level the heading or text states (the weakest), 'evidence' for lessons
 SOURCES = [
-    ('findings/*.md', 'Findings/{stem}', 'sections', 'stated', PROJECT),
-    ('QUESTIONS.md', 'Open questions', 'items', 'stated', PROJECT),
-    ('METHOD.md', 'Method', 'sections', 'stated', PROJECT),
-    ('MATCHING.md', 'Tooling', 'sections', 'stated', PROJECT),
-    ('CLAUDE.md', 'Tooling', 'sections', 'stated', PROJECT),
+    ('docs/research/*.md', 'Findings/{stem}', 'sections', 'stated', PROJECT),
+    ('docs/research/open-questions.md', 'Open questions', 'items', 'stated', PROJECT),
+    ('docs/METHOD.md', 'Method', 'sections', 'stated', PROJECT),
+    ('docs/MATCHING.md', 'Tooling', 'sections', 'stated', PROJECT),
+    ('docs/COMPILER.md', 'Tooling', 'sections', 'stated', PROJECT),
+    ('AGENTS.md', 'Tooling', 'sections', 'stated', PROJECT),
     ('tools/README.md', 'Tooling', 'sections', 'stated', PROJECT),
-    ('GOTCHAS.md', 'Lessons', 'lessons', 'evidence', PROJECT),
+    ('docs/GOTCHAS.md', 'Lessons', 'lessons', 'evidence', PROJECT),
 ]
 
 
@@ -63,13 +64,13 @@ def read(p):
 
 
 def expand(sources):
-    """SOURCES with globs ('findings/*.md') expanded, files that do not exist dropped"""
+    """SOURCES with globs ('docs/research/*.md') expanded, files that do not exist dropped"""
     import glob
     out = []
     for s in sources:
         for p in sorted(glob.glob(os.path.join(ROOT, s[0]))):
             rel = os.path.relpath(p, ROOT)
-            if os.path.basename(rel) in SKIP_FILES:
+            if '*' in s[0] and os.path.basename(rel) in SKIP_FILES:
                 continue
             folder = s[1].replace('{stem}', os.path.splitext(os.path.basename(rel))[0].replace('_', ' '))
             out.append((rel, folder) + tuple(s[2:]))
@@ -233,7 +234,7 @@ def build():
                                                                 else 'documentation')
                 notes.append(note(unique(folder, head), head, conf, origin, kind,
                                   '%s § %s' % (src, head), body, basis, extra))
-        elif unit == 'items':   # QUESTIONS.md: one note per numbered question / hypothesis bullet
+        elif unit == 'items':   # docs/research/open-questions.md: one note per numbered question / hypothesis bullet
             for head, body in entries(text):
                 if re.match(r'<\w', body) or re.search(r'^(?:\*\*)?\w*:? ?<claim>', body) or '<question>' in body:
                     continue   # the template's placeholder
@@ -284,9 +285,9 @@ def home(notes):
     readme = read('README.md').split('\n## ')[0]
     readme = re.sub(r'<p>.*?</p>|<img[^>]*>|!\[[^\]]*\]\([^)]*\)', '', readme, flags=re.S)
     readme = re.sub(r'^# .*\n', '', readme)
-    progress = re.search(r'^\*\*.*\*\*$', read('PROGRESS.md'), re.M) if os.path.exists(
-        os.path.join(ROOT, 'PROGRESS.md')) else None
-    state = dict(split_sections(read('STATUS.md'))).get('State', '')
+    progress = re.search(r'^\*\*.*\*\*$', read('docs/progress/PROGRESS.md'), re.M) if os.path.exists(
+        os.path.join(ROOT, 'docs/progress/PROGRESS.md')) else None
+    state = dict(split_sections(read('docs/PLAN.md'))).get('State', '')
     h = [MARK, '', '# ' + TITLE, '', re.sub(r'\n{3,}', '\n\n', readme).strip(), '',
          'Repo state: `%s`. %s' % (commit, progress.group(0) if progress else ''), '',
          '## Where it stands', '', state.strip(), '']

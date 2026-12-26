@@ -1,12 +1,12 @@
 #!/bin/sh
 # Check (and where it needs no root, set up) everything this project needs.
 #
-#   ./setup.sh     check tools; create .work/venv with the Python packages
+#   tools/setup.sh     check tools; create .work/venv with the Python packages
 #
 # It never runs sudo. For missing system packages it prints the install command
 # (Debian/Ubuntu/Pop!_OS names). Run it again until it says "ready".
 set -u
-ROOT=$(cd "$(dirname "$0")" && pwd)
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
 missing_pkgs=""
 problems=0
 ok()   { printf '  ok       %s\n' "$1"; }
@@ -48,21 +48,21 @@ else
     note "original/game is empty: see original/README.md"; problems=1
 fi
 [ -f "$ROOT/.work/wine/drive_c/Games/Battery/Battery.exe" ] && ok "installed in .work/wine" \
-    || note "not installed for Wine yet: harness/install.sh"
+    || note "not installed for Wine yet: tools/install-game.sh"
 
 echo "== optional"
 G=${GHIDRA_INSTALL_DIR:-$HOME/Downloads/ghidra_12.1.4_PUBLIC}
 if [ -x "$G/support/analyzeHeadless" ]; then ok "Ghidra ($G)"
 else note "Ghidra not found (set GHIDRA_INSTALL_DIR for tools/ghidra/)"; fi
 VC5=${MSVC5_DIR:-$ROOT/.work/toolchains/VC5SP3}
-[ -f "$VC5/BIN/CL.EXE" ] || note "VS97 SP3 not laid over VC5 (the game's toolchain): harness/vc5-install.sh <CD> <SP3>"
+[ -f "$VC5/BIN/CL.EXE" ] || note "VS97 SP3 not laid over VC5 (the game's toolchain): tools/vc5-install.sh <CD> <SP3>"
 if [ -f "$VC5/BIN/CL.EXE" ]; then ok "Visual C++ 5.0 ($VC5)"
-else note "Visual C++ 5.0 not set up: harness/vc5-install.sh <CD image> (needed to match functions)"; fi
+else note "Visual C++ 5.0 not set up: tools/vc5-install.sh <CD image> (needed to match functions)"; fi
 
 echo
 if [ -n "$missing_pkgs" ]; then
     pkgs=$(echo $missing_pkgs | tr ' ' '\n' | sort -u | tr '\n' ' ')
-    echo "Install the missing system packages, then run ./setup.sh again:"
+    echo "Install the missing system packages, then run tools/setup.sh again:"
     echo "  sudo apt install $pkgs"
 fi
 if [ $problems = 0 ]; then echo "ready"; exit 0; fi

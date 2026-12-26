@@ -11,7 +11,7 @@ The original's code stays in place, so everything we have not written runs
 as before, and calls from it into a rewritten function land in ours.
 
 Symbols resolve, in this order: defined in one of our objects, then
-analysis/battery_names.txt (globals, functions, the CRT), then the
+data/battery_names.txt (globals, functions, the CRT), then the
 original's import table (`__imp__Name@N`). An unresolved symbol is an error.
 
 Self-check, before writing: for every MATCHed function, each relocated

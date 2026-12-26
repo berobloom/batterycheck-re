@@ -2,8 +2,8 @@
 # Make the 32-bit Wine prefix .work/wine and put a writable copy of the game
 # in its C:\Games\Battery (the installer's default path).
 #
-#   harness/install.sh            (re)copy original/game; keeps an existing prefix
-#   harness/install.sh --fresh    delete .work/wine first (forgets settings and saves)
+#   tools/install-game.sh            (re)copy original/game; keeps an existing prefix
+#   tools/install-game.sh --fresh    delete .work/wine first (forgets settings and saves)
 #
 # original/game is what the CD's setup/Setup.exe installed (original/README.md).
 # The game writes battery.log, its settings and save games next to itself and

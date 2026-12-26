@@ -1,13 +1,13 @@
 #!/bin/sh
 # Lay out Visual C++ 5.0 for use under Wine, without its setup program.
 #
-#   harness/vc5-install.sh "<VC++ 5.0 Professional CD image>" ["<VS97 SP3 image>"]
+#   tools/vc5-install.sh "<VC++ 5.0 Professional CD image>" ["<VS97 SP3 image>"]
 #
 # With the Service Pack 3 image (archive.org item
 # Microsoft_Visual_Studio_97_Service_Pack_3_X03-50158_1997, sha1 89c160ab...)
 # it also writes .work/toolchains/VC5SP3: the CD's toolchain with SP3's C1,
 # C1XX, C2, LINK (5.10.7303), MSPDB50/MSDIS100, headers, libraries and CRT
-# source laid over it. That is the game's toolchain (findings/executables.md),
+# source laid over it. That is the game's toolchain (docs/research/executables.md),
 # and tools/vc5/cl.sh uses it when it exists.
 #
 # Accepts the CD's .iso (VCPP-5.00.iso, volume VC50PROCD1, 654 651 392 bytes)

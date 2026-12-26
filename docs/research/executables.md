@@ -38,7 +38,7 @@ in 1.1) but built differently from the plain 1.0.4 sources: functions from
 other files are inlined (`inflate_codes_free` and `inflate_trees_free` inside
 `inflate_blocks_reset` 0x439db0), the order differs from the files' order,
 and `adler32` masks both halves with 0xffff before combining them. 15 of its
-functions match as compiled from zlib-1.0.4.tar.gz (QUESTIONS.md 6).
+functions match as compiled from zlib-1.0.4.tar.gz (docs/research/open-questions.md 6).
 
 No public release matches better (sweep of zlib.net's fossils 1.0-pre to
 1.1.4, VS97 SP3 `/Ox`, 2026-11-17): 1.0.1, 1.0.2, 1.0.4 and 1.0.5 match the
@@ -55,7 +55,7 @@ locally edited 1.0.x (CONFIRMED that no release is it; which base, LIKELY
 Jazz Jackrabbit 2's engine: STRONGLY SUPPORTED.
 For: messages that name the other game (`Make sure Jazz Jackrabbit 2 has been
 installed correctly…`, `Please solve this problem and restart Jazz Jackrabbit
-2.`), JJ2's data formats (`findings/formats.md`), the `Orangegames` and Epic
+2.`), JJ2's data formats (`docs/research/formats.md`), the `Orangegames` and Epic
 strings, the engine name `GRADE` in the log. The build is dated 9 April 1998,
 and its data formats are older than retail JJ2's (`formats.md`), so this is
 not the retail JJ2 code (LIKELY: no retail `Jazz2.exe` compared yet).
@@ -76,7 +76,7 @@ Not part of the decompilation.
 
 - The VC5 CD keeps the compiler uncompressed (no setup needed) and carries the CRT source
   (`VC\CRT`). SP3's `VC\BIN` holds only `CVTRES.EXE`; its C1/C2/LINK sit elsewhere on the
-  disc (`harness/vc5-install.sh` encodes this).
+  disc (`tools/vc5-install.sh` encodes this).
 - The Rich header has no compiler entries (VC5's `cl` did not stamp them), so the compiler
   had to be pinned by byte match.
 - `WinMainCRTStartup` 0x440d50 (416 bytes) is byte-identical to the CD's pre-SP3 CRT

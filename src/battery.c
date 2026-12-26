@@ -222,7 +222,7 @@ typedef struct Slot {                   /* 0x20 bytes, 512 of them at 0x4c1420 *
     char pad_1a[0x20 - 0x1a];
 } Slot;
 
-/* ---- functions not written yet (addresses: analysis/battery_names.txt) */
+/* ---- functions not written yet (addresses: data/battery_names.txt) */
 
 void error_dialog(const char *fmt, ...);        /* 0x41fa50 */
 void log_printf(const char *fmt, ...);          /* 0x420d00 */
@@ -290,7 +290,7 @@ char video_try_mode(VideoMode *m);                      /* 0x40edf0 */
 void fn_40e9f0(void);                                   /* 0x40e9f0 */
 void fn_412cd0(void);                                   /* 0x412cd0: hand-written; here for its symbol number, see obj_405db0 */
 
-/* ---- globals (addresses in Battery.exe; names: analysis/battery_names.txt) */
+/* ---- globals (addresses in Battery.exe; names: data/battery_names.txt) */
 
 extern unsigned int **event_map_rows;   /* 0x470f74: one row pointer per y */
 extern Player players[];                /* 0x4c55e0 */
@@ -2956,7 +2956,7 @@ void obj_406890(int n)
     }
 }
 
-/* 0x403580 (event 56): the boss. See findings/objects.md. field_70 counts
+/* 0x403580 (event 56): the boss. See docs/research/objects.md. field_70 counts
  * the trigger bytes 0-3 that are set (recounted every tick); yspeed (0x58)
  * cycles its idle attacks, field_5c and field_50 count repeats, field_6c
  * the hit animations.
@@ -3552,7 +3552,7 @@ int fn_40bd00(int n, int a, int b);                     /* 0x40bd00 */
  * lifted. Drawn with anim set 26: the cage (frame 2, or a short animation
  * through field_64) and a fixed part at (x0, y0 - 10 px).
  * Placed here: it needs 184 to 440 more symbols before it than it had next to
- * its twin obj_405db0 (MATCHING.md on symbol numbers). */
+ * its twin obj_405db0 (docs/MATCHING.md on symbol numbers). */
 void obj_4029f0(int n)
 {
     Object *o;
@@ -13404,7 +13404,7 @@ void fn_401000(int n);
 /* 0x407cc0: do the player's and the object's pictures overlap? The number of common pixels, up to 8
  *
  * Placed here: its sums come out subtraction first, as in the game, only with 116 to 176 more
- * symbols before it than it had next to its macros (MATCHING.md on symbol numbers). */
+ * symbols before it than it had next to its macros (docs/MATCHING.md on symbol numbers). */
 int fn_407cc0(Player *p, Object *o)
 {
     Frame *fa, *fb;

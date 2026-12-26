@@ -1,6 +1,6 @@
 #!/bin/sh
 # Decompile a whole program with Ghidra headless into .work/ghidra/<prog>.c
-# (names from analysis/<prog>_names.txt applied; one "// ==== addr name"
+# (names from data/<prog>_names.txt applied; one "// ==== addr name"
 # header per function, so grep and sed can find them).
 #   tools/ghidra/decomp.sh <prog>                    LE: .work/le/<prog>.elf
 #   tools/ghidra/decomp.sh <prog> FILE.EXE 0x10000   MZ: names are rel 0000:XXXX,
@@ -19,7 +19,7 @@ mkdir -p "$OUT"
 # Ghidra refuses project paths with a dot-directory in them (.work)
 PROJ=$(mktemp -d "${TMPDIR:-/tmp}/drea-ghidra.XXXXXX")
 trap 'rm -rf "$PROJ"' EXIT
-A="$ROOT/analysis"
+A="$ROOT/data"
 "$GHIDRA/support/analyzeHeadless" "$PROJ" "$PROG" -overwrite \
     -import "$IN" \
     -scriptPath "$HERE" \

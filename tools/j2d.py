@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """List the library Data.j2d the way 0x40faf0 does and check every entry.
 
-usage: j2d.py FILE   (layout and evidence: findings/formats.md)
+usage: j2d.py FILE   (layout and evidence: docs/research/formats.md)
 """
 import struct
 import sys

@@ -13,8 +13,8 @@ adapted to a 1998 Win32 game built with Visual C++ 5.0:
 7. name things with their evidence, and say what is known about every near miss.
 
 This file is the workflow. The traps and levers it points at live in
-`GOTCHAS.md` ("VC5 matching levers that worked", "This project's traps"); the
-numbers live in `PROGRESS.md` and `STATUS.md`. Do not copy them here.
+`docs/GOTCHAS.md` ("VC5 matching levers that worked", "This project's traps"); the
+numbers live in `docs/progress/PROGRESS.md` and `docs/PLAN.md`. Do not copy them here.
 
 ## 0. The target (CONFIRMED)
 
@@ -22,7 +22,7 @@ numbers live in `PROGRESS.md` and `STATUS.md`. Do not copy them here.
 program, linked by Microsoft's linker 5.10, image base 0x400000 and **no
 relocation table**, so it always loads at the same addresses. Every address in
 this project is the image's own virtual address: the same in Ghidra, objdump,
-a debugger and the notes. Layout of `.text` (`findings/executables.md`):
+a debugger and the notes. Layout of `.text` (`docs/research/executables.md`):
 
 | Range | What | Rebuilt from |
 |---|---|---|
@@ -32,45 +32,33 @@ a debugger and the notes. Layout of `.text` (`findings/executables.md`):
 
 ## 1. The toolchain
 
-- **Compiler: Visual C++ 5.0 with Visual Studio 97 Service Pack 3** (`cl`
-  11.00.7022 with SP3's C1/C2). CONFIRMED: zlib's `inflate` is byte-identical
-  only with SP3's compiler, and 12 LIBC functions occur only in SP3's
-  `LIBC.LIB` (`findings/executables.md`).
-- **Options: `/O2`** for the game's code so far (`/Ox` gives the same bytes);
-  one source file, the event templates at 0x407170, was built with **`/Od
-  /Oi`**. Options were set per file. A file pins its own with a line
-  `/* cflags: ... */`, which `src/check.sh` reads.
-- **Install:** `harness/vc5-install.sh <CD image> <SP3>` lays the CD out in
-  `.work/toolchains/VC5`, SP3 over a copy in `.work/toolchains/VC5SP3`, and
-  makes the Wine prefix `.work/wine-vc5`.
-- **Driver:** `tools/vc5/cl.sh` runs `cl` headless under Wine (`--link`,
-  `--lib`, `--dumpbin` for the other tools). `MSVC5_DIR` selects another
-  toolchain (the CD's original, for comparisons).
+Visual C++ 5.0 with Visual Studio 97 Service Pack 3, `/O2`, under Wine. [COMPILER.md](COMPILER.md) has the
+evidence, the options and how to install it.
 
 ## 2. Libraries first
 
 `tools/vc5/libmatch.py [-l|-m] LIB...` searches the game for every function
 of a static library, relocated fields masked. LIBC (SP3) and zlib 1.0.4
 (compiled from its source with the game's options) match as they are; their
-names are in `analysis/battery_names.txt` and they need no rewriting. GALAXY
+names are in `data/battery_names.txt` and they need no rewriting. GALAXY
 has no source available, so its code is named by role only.
 
 ## 3. The list of work
 
-- `analysis/battery_names.txt`: every function and global by address,
+- `data/battery_names.txt`: every function and global by address,
   `0xADDR name  # LEVEL: why`. Placeholder names carry the address
   (`fn_40fa70`).
 - `tools/vc5/todo.py [MAXSIZE]` lists the game functions without a name,
   smallest first; `todo.py -d 0xADDR` disassembles one with names and strings
   annotated. A start counts when Ghidra found it or a call or stored pointer
   reaches it: a 16-aligned address after padding alone can be mid-function.
-- `analysis/battery_subsystems.txt`: the grouping of the game's functions.
+- `data/battery_subsystems.txt`: the grouping of the game's functions.
 - `src/nearmiss.txt`: every function that compiles but differs, ranked by
   instruction rows (`tools/vc5/nearmiss.py` regenerates the numbers and keeps
   the status column, which is written by hand). Status: empty = open,
   `MATCH`, `SKIP: <causes, what was tried>`, `LAYOUT: <why it is not fixable
   in C>`. Take the first open line.
-- `PROGRESS.md` and `docs/BATTERYPROGRESS.HTML`: written by
+- `docs/progress/PROGRESS.md` and `docs/progress/BATTERYPROGRESS.HTML`: written by
   `tools/progress.py` from a fresh build, never by hand.
 
 ## 4. The check: `src/check.sh`
@@ -78,7 +66,7 @@ has no source available, so its code is named by role only.
 ```sh
 src/check.sh                          # compile every src/*.c, compare every function
 .work/venv/bin/python tools/vc5/objmatch.py --diff .work/src/BATTERY.OBJ NAME 0xADDR
-.work/venv/bin/python tools/progress.py   # PROGRESS.md, docs/BATTERYPROGRESS.*
+.work/venv/bin/python tools/progress.py   # docs/progress/PROGRESS.md, docs/progress/BATTERYPROGRESS.*
 ```
 
 Each `src/*.c` is one translation unit, as the game's own files were. The
@@ -100,7 +88,7 @@ VC5's code for a function depends on what came before it in the same file
    with the address comment above it. Declare new globals and prototypes
    right before the function that first uses them, not at the top of the file.
 2. **Run `src/check.sh`.** MATCH: update the findings, the names and
-   `STATUS.md`, run `tools/vc5/nearmiss.py --no-build`, and commit.
+   `docs/PLAN.md`, run `tools/vc5/nearmiss.py --no-build`, and commit.
 3. **Otherwise read the diff before changing anything:**
    `objmatch.py --diff`. OURS is the LEFT column, the game the RIGHT, and the
    last line is the row count. Relocated fields print as `@` on both sides.
@@ -110,7 +98,7 @@ VC5's code for a function depends on what came before it in the same file
      the whole function; a temporary of one expression gets a stack slot or a
      register a later variable reuses. Pick the C form from the code;
    - `xor ebx, ebx` at the top with that register used for every 0: VC5 does
-     this past a count of zero uses (QUESTIONS.md 7);
+     this past a count of zero uses (open-questions.md 7);
    - two calls in `f() + g()` in the other order: a tie-break that moves with
      the number of declarations before the function, with period 8.
      `tools/vc5/declsweep.py FUNC 0xADDR` shows it; one more real declaration
@@ -268,18 +256,15 @@ matches of obj_405db0 (one more declaration before it) and obj_4029f0.
 
 ## 7. Names, after the match, with their evidence
 
-Names go in `analysis/battery_names.txt` with an evidence level (CONFIRMED,
-STRONGLY SUPPORTED, LIKELY, SPECULATIVE; `METHOD.md` section 2) and the reason.
+Names go in `data/battery_names.txt` with an evidence level (CONFIRMED,
+STRONGLY SUPPORTED, LIKELY, SPECULATIVE; `docs/METHOD.md` section 2) and the reason.
 Behaviours keep `obj_XXXXXX` and fields keep `field_XXX` until there is
 evidence for a better name. A match proves the code, not the name: the
 game's own strings (in Dutch) are the best evidence for one.
 
 ## 8. What is left
 
-- The remaining object behaviours (`STATUS.md`, "Next") and the open near
-  misses in `src/nearmiss.txt`.
-- The rest of the game's code: the player, level loading, the renderer, the
-  menus, the sound glue. Mostly unread so far (`PROGRESS.md`, "unsorted").
+- The open near misses in `src/nearmiss.txt`.
 - The GALAXY music library: no source; port it by behaviour or keep the
   original's code in the hybrid.
 - A link of `src/`, zlib and LIBC that reproduces `Battery.exe`'s layout:
