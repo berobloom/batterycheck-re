@@ -13114,90 +13114,6 @@ extern char log_on_449ae0;              /* 0x449ae0 */
 extern char network_on_44b86c;          /* 0x44b86c */
 extern char err_trap_44b87c;            /* 0x44b87c */
 
-/* 0x407cc0: do the player's and the object's pictures overlap? The number of common pixels, up to 8
- *
- * differs: 25 rows: the second offset */
-int fn_407cc0(Player *p, Object *o)
-{
-    Frame *fa, *fb;
-    unsigned int hits = 0;
-    int adir, bdir, ax, ay, bx, by, abottom, bbottom, top, bottom, y, x;
-    unsigned int aw, ah, bw, bh, aleft, aright, bleft, bright, left, right;
-    unsigned int ia, ib, ma, mb, va, vb, hit;
-    unsigned int *pa, *pb;
-
-    if ((unsigned int)p->frame <= 0 || (unsigned int)p->frame >= 5000)
-        return 0;
-    if ((unsigned int)o->frame <= 0 || (unsigned int)o->frame >= 5000)
-        return 0;
-    fa = &frames_481f80[p->frame];
-    fb = &frames_481f80[o->frame];
-    ax = p->x / 65536;
-    aw = fa->width;
-    adir = p->field_045;
-    ay = p->y / 65536 + fa->field_0a;
-    ah = fa->height;
-    bx = o->x / 65536;
-    bw = fb->width;
-    bdir = o->direction;
-    by = o->y / 65536 + fb->field_0a;
-    bh = fb->height;
-    if (adir < 0) {
-        ax -= fa->pad_08;
-        aleft = ax - aw;
-    } else {
-        adir = 1;
-        ax += fa->pad_08;
-        aleft = ax;
-    }
-    if (bdir < 0) {
-        bx -= fb->pad_08;
-        bleft = bx - bw;
-    } else {
-        bdir = 1;
-        bx += fb->pad_08;
-        bleft = bx;
-    }
-    aright = aleft + aw;
-    if (aright <= bleft)
-        return 0;
-    bright = bleft + bw;
-    if (aleft >= bright)
-        return 0;
-    abottom = ay + ah;
-    if (abottom <= by)
-        return 0;
-    bbottom = by + bh;
-    if (ay >= bbottom)
-        return 0;
-    left = aleft > bleft ? aleft : bleft;
-    right = aright < bright ? aright : bright;
-    top = ay > by ? ay : by;
-    bottom = abottom < bbottom ? abottom : bbottom;
-    if (adir < 0)
-        ia = (top - ay) * aw - left + ax;
-    else
-        ia = (top - ay) * aw - ax + left;
-    if (bdir < 0)
-        ib = (top - by) * bw - left + bx;
-    else
-        ib = (top - by) * bw - bx + left;
-    if (adir > 0 && bdir > 0) {
-        right -= left;
-        COLLIDE_ROWS(UP, UP);
-    } else if (adir > 0 && bdir < 0) {
-        right -= left;
-        COLLIDE_ROWS(UP, DOWN);
-    } else if (adir < 0 && bdir > 0) {
-        right -= left;
-        COLLIDE_ROWS(DOWN, UP);
-    } else if (adir < 0 && bdir < 0) {
-        right -= left;
-        COLLIDE_ROWS(DOWN, DOWN);
-    }
-done:
-    return hits;
-}
 
 /* 0x416ce0: what does this projectile hit? An object's index, -1 for the player (who loses energy), or 0 */
 int fn_416ce0(Slot *s)
@@ -13267,6 +13183,13 @@ extern unsigned char cpu_family_44f2da; /* 0x44f2da */
 extern unsigned char cpu_fpu_44f2db;    /* 0x44f2db: 0 none, 2 287, 3 387 */
 extern char cpu_has_id_44f2dc;          /* 0x44f2dc */
 extern unsigned char cpu_step_44f2dd;   /* 0x44f2dd */
+
+extern char exe_path_453548[];          /* 0x453548 */
+extern char is_nt_453b78;               /* 0x453b78 */
+extern int saved_field_4db294;          /* 0x4db294 */
+extern int saved_field_4db298;          /* 0x4db298 */
+extern int saved_field_4db29c;          /* 0x4db29c */
+extern int saved_field_4db2a0;          /* 0x4db2a0 */
 
 /* 0x41ad70: tint the box of water object n at (x, y), the part above y or (below set) the part under it
  *
@@ -13488,6 +13411,91 @@ void fn_416850(int n, int kind)
 
 void fn_401000(int n);
 
+/* 0x407cc0: do the player's and the object's pictures overlap? The number of common pixels, up to 8
+ *
+ * Placed here: its sums come out subtraction first, as in the game, only with 116 to 176 more
+ * symbols before it than it had next to its macros (MATCHING.md on symbol numbers). */
+int fn_407cc0(Player *p, Object *o)
+{
+    Frame *fa, *fb;
+    unsigned int hits = 0;
+    int adir, bdir, ax, ay, bx, by, abottom, bbottom, top, bottom, y, x;
+    unsigned int aw, ah, bw, bh, aleft, aright, bleft, bright, left, right;
+    unsigned int ia, ib, ma, mb, va, vb, hit;
+    unsigned int *pa, *pb;
+
+    if ((unsigned int)p->frame <= 0 || (unsigned int)p->frame >= 5000)
+        return 0;
+    if ((unsigned int)o->frame <= 0 || (unsigned int)o->frame >= 5000)
+        return 0;
+    fa = &frames_481f80[p->frame];
+    fb = &frames_481f80[o->frame];
+    ax = p->x / 65536;
+    aw = fa->width;
+    adir = p->field_045;
+    ay = p->y / 65536 + fa->field_0a;
+    ah = fa->height;
+    bx = o->x / 65536;
+    bw = fb->width;
+    bdir = o->direction;
+    by = o->y / 65536 + fb->field_0a;
+    bh = fb->height;
+    if (adir < 0) {
+        ax -= fa->pad_08;
+        aleft = ax - aw;
+    } else {
+        adir = 1;
+        ax += fa->pad_08;
+        aleft = ax;
+    }
+    if (bdir < 0) {
+        bx -= fb->pad_08;
+        bleft = bx - bw;
+    } else {
+        bdir = 1;
+        bx += fb->pad_08;
+        bleft = bx;
+    }
+    aright = aleft + aw;
+    if (aright <= bleft)
+        return 0;
+    bright = bleft + bw;
+    if (aleft >= bright)
+        return 0;
+    abottom = ay + ah;
+    if (abottom <= by)
+        return 0;
+    bbottom = by + bh;
+    if (ay >= bbottom)
+        return 0;
+    left = aleft > bleft ? aleft : bleft;
+    right = aright < bright ? aright : bright;
+    top = ay > by ? ay : by;
+    bottom = abottom < bbottom ? abottom : bbottom;
+    if (adir < 0)
+        ia = (top - ay) * aw - left + ax;
+    else
+        ia = (top - ay) * aw - ax + left;
+    if (bdir < 0)
+        ib = (top - by) * bw - left + bx;
+    else
+        ib = (top - by) * bw - bx + left;
+    if (adir > 0 && bdir > 0) {
+        right -= left;
+        COLLIDE_ROWS(UP, UP);
+    } else if (adir > 0 && bdir < 0) {
+        right -= left;
+        COLLIDE_ROWS(UP, DOWN);
+    } else if (adir < 0 && bdir > 0) {
+        right -= left;
+        COLLIDE_ROWS(DOWN, UP);
+    } else if (adir < 0 && bdir < 0) {
+        right -= left;
+        COLLIDE_ROWS(DOWN, DOWN);
+    }
+done:
+    return hits;
+}
 /* 0x40c4f0: the main menu; in_game leaves out one line. Sets dword_4daba8 to what was chosen */
 void fn_40c4f0(int in_game)
 {
@@ -16948,12 +16956,6 @@ int __stdcall dlg_crash_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 
 extern const char *log_default_449af0;  /* 0x449af0 */
 extern LARGE_INTEGER timer_hz_453650;   /* 0x453650 */
-extern char exe_path_453548[];          /* 0x453548 */
-extern char is_nt_453b78;               /* 0x453b78 */
-extern int saved_field_4db294;          /* 0x4db294 */
-extern int saved_field_4db298;          /* 0x4db298 */
-extern int saved_field_4db29c;          /* 0x4db29c */
-extern int saved_field_4db2a0;          /* 0x4db2a0 */
 extern int saved_field_4db2a4;          /* 0x4db2a4 */
 void fn_42dcc0(void);                   /* 0x42dcc0 */
 void fn_42d0e0(void);                   /* 0x42d0e0 */

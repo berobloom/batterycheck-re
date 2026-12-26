@@ -18,6 +18,7 @@
 0    0x405db0 obj_405db0             MATCH
 0    0x406530 obj_406530             MATCH
 0    0x406f10 obj_406f10             MATCH
+0    0x407cc0 fn_407cc0              MATCH
 0    0x4091c0 fn_4091c0              MATCH
 0    0x4096e0 object_create          MATCH
 0    0x40af90 fn_40af90              MATCH
@@ -68,7 +69,6 @@
 25   0x403fd0 obj_403fd0             SKIP: the third rnd() and the sound_play arguments (index arithmetic order); a second rnd form, the XOR as one expression, a local, 8 + r tried
 26   0x4110b0 fn_4110b0
 27   0x405310 obj_405310
-27   0x407cc0 fn_407cc0
 66   0x4115a0 fn_4115a0
 70   0x4187f0 fn_4187f0
 109  0x416fa0 fn_416fa0
