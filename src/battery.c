@@ -13103,8 +13103,8 @@ unsigned char fn_427240(VideoMode *m)
         ia += aw;                                                             \
         ib += bw;                                                             \
     }
-#define BIT_UP(m, v, p) m <<= 1; if (!m) { v = *p++; m = 1; }
-#define BIT_DOWN(m, v, p) m >>= 1; if (!m) { v = *p--; m = 0x80000000; }
+#define BIT_UP(m, v, p) m <<= 1; if (!m) { m = 1; v = *p++; }
+#define BIT_DOWN(m, v, p) m >>= 1; if (!m) { m = 0x80000000; v = *p--; }
 #define BIT_UP_BUP BIT_UP
 #define BIT_UP_BDOWN BIT_DOWN
 #define BIT_DOWN_BUP BIT_UP
