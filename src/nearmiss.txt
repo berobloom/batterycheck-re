@@ -28,6 +28,7 @@
 0    0x40fc80 fn_40fc80              MATCH
 0    0x411180 fn_411180              MATCH
 0    0x414e50 fn_414e50              MATCH
+0    0x415230 fn_415230              MATCH
 0    0x415710 fn_415710              MATCH
 0    0x415840 fn_415840              MATCH
 0    0x416850 fn_416850              MATCH
@@ -63,7 +64,6 @@
 18   0x427f60 fn_427f60
 21   0x403580 obj_403580             SKIP: registers in state 0x1d (field_74/a swapped, frame load order) and --field_6c; 15 spellings, locals, the declaration count, 30 positions tried
 22   0x406890 obj_406890             SKIP: registers in two draws (lamp x evaluation order, last frame load); 7 spellings, locals, the declaration count, 30 positions tried
-22   0x415230 fn_415230
 25   0x403fd0 obj_403fd0             SKIP: the third rnd() and the sound_play arguments (index arithmetic order); a second rnd form, the XOR as one expression, a local, 8 + r tried
 26   0x4110b0 fn_4110b0
 27   0x405310 obj_405310

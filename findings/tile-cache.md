@@ -28,16 +28,16 @@ word list. Drawn by 0x415230.
 - CONFIRMED (byte match of 0x415840, instructions 0x4158c9 to 0x4158d0): the function is
   passed a mask of tiles to look at but ignores it. It tests `mask & !bit`, which is always
   0; `~bit` or `!(mask & bit)` was probably meant (SPECULATIVE). It costs time only.
-- STRONGLY SUPPORTED (0x415840 matches; 0x415230 is a near miss): a section whose four tiles
+- CONFIRMED (byte matches of 0x415840 and 0x415230): a section whose four tiles
   all have their flag in 0x4a8be4 set is blitted in mode 1, any other in mode 2. LIKELY:
   opaque and with a transparent colour, since the flag marks tiles without colour 0
   (`formats.md`). Gap: the blitter's modes are not written up.
-- STRONGLY SUPPORTED (code 0x415230): empty sections are skipped by the layer's masks, and
+- CONFIRMED (byte match of 0x415230): empty sections are skipped by the layer's masks, and
   the objects of a layer are drawn after its tiles, for layers 7 down to 0.
 - STRONGLY SUPPORTED (code, not run): this path needs the setting `Hardware Acceleration`, a display
   mode with `flag_1d` 1, and 0x45274c, which is set from the result of 0x4267f0(5).
   LIKELY: those are DirectDraw's blitter capabilities. Gap: the bits were not looked up.
-- CONFIRMED (instructions 0x41552d to 0x415547): a section that sticks out below the view is
+- CONFIRMED (byte match of 0x415230): a section that sticks out below the view is
   tested against the view's height (0x470f70) but cut to the screen's height (0x4db258).
   LIKELY: with a view lower than the screen, sections are drawn past its lower edge.
   Gap: not seen in the running game.

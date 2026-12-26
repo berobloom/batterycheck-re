@@ -14565,25 +14565,23 @@ void fn_40b800(int n, int x, int y, int w, int h, int kind)
 
 extern RECT tile_src_44aea0;            /* 0x44aea0 */
 
-static __inline void blt_tile(SurfaceWrap *dst, RECT *dr, TileCache1c *e, RECT *sr)
+static __inline void blt_in(SurfaceWrap *dst, RECT *dr, SurfaceWrap *src, RECT *sr, int mode, int flag)
 {
     BltArgs b;
 
-    b.src_rect = sr;
     b.dst = dst;
     b.dst_rect = dr;
-    b.field_10 = e->pad[1];
-    b.src = (SurfaceWrap *)e->slot_a;
-    b.field_14 = 0;
+    b.src = src;
+    b.src_rect = sr;
+    b.field_10 = mode;
+    b.field_14 = flag;
     if (video_system == 5)
-        ((unsigned char (__fastcall *)(BltArgs *))(&val_4db240)[b.field_10])(&b);
+        ((unsigned char (__fastcall *)(BltArgs *))(&val_4db240)[mode])(&b);
     else
         fn_428ca0(&b);
 }
 
-/* 0x415230: draw the 8 layers, back to front, from the tile cache surfaces, with the objects of each layer after it
- *
- * differs: 22 rows: the order of a few loads in the two blits */
+/* 0x415230: draw the 8 layers, back to front, from the tile cache surfaces, with the objects of each layer after it */
 void __fastcall fn_415230(SurfaceWrap *s, int player)
 {
     int i, x, y;
@@ -14596,8 +14594,8 @@ void __fastcall fn_415230(SurfaceWrap *s, int player)
     dword_4db260 = 0;
     cache_tick_4527e0 = fn_41fcd0();
     for (i = 7; i >= 0; i--) {
-        int *line = layer_grid_46ef40[i][0];
         int *mline = layer_masks_4710a0[i][0];
+        int *line = layer_grid_46ef40[i][0];
 
         if (layer_vis_46eda8[i]) {
             if (layer_tex_flag_46ef28[i] && flag_44ae94) {
@@ -14645,7 +14643,7 @@ void __fastcall fn_415230(SurfaceWrap *s, int player)
                                 dr.bottom = dr.top + 32;
                                 tile_src_44aea0.top = e->slot_b;
                                 tile_src_44aea0.bottom = e->slot_b + 32;
-                                blt_tile(s, &dr, e, &tile_src_44aea0);
+                                blt_in(s, &dr, (SurfaceWrap *)e->slot_a, &tile_src_44aea0, e->pad[1], 0);
                             } else {
                                 RECT sr, dr;
                                 int l, t, r, bt;
@@ -14682,7 +14680,7 @@ void __fastcall fn_415230(SurfaceWrap *s, int player)
                                     dr.bottom = bt + vp_rect_471090.top;
                                     dr.left = l + vp_rect_471090.left;
                                     dr.right = r + vp_rect_471090.left;
-                                    blt_tile(s, &dr, e, &sr);
+                                    blt_in(s, &dr, (SurfaceWrap *)e->slot_a, &sr, e->pad[1], 0);
                                 }
                             }
                         }
