@@ -14300,8 +14300,8 @@ void fn_416fa0(void)
             s->y += s->vy;
             s->x += s->vx;
         } else if (s->used == 6) {
-            s->x += s->vx;
             s->y += s->vy;
+            s->x += s->vx;
             s->vy += s->vy / 16;
             s->vx += s->vx / 16;
         } else if (s->used == 8) {
@@ -14362,8 +14362,8 @@ void fn_416fa0(void)
                 }
             }
         } else if (s->used >= 0x40) {
-            s->x += s->vx;
             s->y += s->vy;
+            s->x += s->vx;
             if (s->y > level_4d82e0.snd_far_y)
                 s->vy += level_4d82e0.field_00 / 8;
             else
