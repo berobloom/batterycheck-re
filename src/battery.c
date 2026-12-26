@@ -12697,8 +12697,8 @@ void __fastcall fn_427f60(unsigned char resize)
     }
     surf_free2_in(surface_454900);
     for (i = 0; i < 3; i++) {
-        surfaces_454910[i] = 0;
         (&surface_454900)[i] = 0;
+        surfaces_454910[i] = 0;
     }
     flags_4548e0 |= 8;
     switch (kind) {
