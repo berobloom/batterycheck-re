@@ -212,6 +212,21 @@ Levers found later on 2026-12-26 (the evidence is the match or the drop in rows 
 - A field set to 0 right before a sum may still be in the sum: the 0 is folded away, but the order
   of the store shows it (fn_401000, `field_19c`).
 - Statement order can be read from the listing when the stores are to globals (WinMain 0x41cfb0).
+- **Try the plainest source before copying the compiler's pointers.** Row and column pointers in the
+  listing can be strength reduction: `buf[k * 32 + x + y * stride]` with no pointer locals took
+  fn_4150c0 from 29 rows to 5. Not always: fn_4110b0 and fn_414f80 got worse by it.
+- Or the pointers are real, but set elsewhere: fn_415230 (236 rows to a match) takes its row pointers
+  at the top of the layer loop, before the visibility test, and steps them in the `for`.
+- A stack slot that two values share is one variable: in fn_407cc0 the width lies in the slot of the
+  right edge, so it is `right -= left;` and not `w = right - left;` (308 rows to 62).
+- The reverse: a value that gets a register of its own is a variable of its own. fn_4187f0: separate
+  inverse sine and cosine, not `c = (c << 8) / scale`.
+- In an inline helper, index a table with the parameter, not with the field it was just stored in.
+- **Rank big near misses by structure, not by rows**: `tools/vc5/shape.py` compares with registers and
+  slots masked. fn_4187f0 went 127, 133, 91, 82 rows while its structure went 104, 50, 45, 26; by rows
+  the first right step looked worse.
+- A changed number of locals can lose a match further down the file (fn_40fc80, twice). Move as many
+  `extern`s past that function, or before the change, and check that their first use is still after them.
 
 ## 6. A near miss is not a proof: the hybrid
 

@@ -20,13 +20,13 @@ keep a session diary here.
   Named by byte match: 107 CRT functions, 17 zlib functions.
 - Decompilation: `src/*.c` (each file one translation unit, types in
   `src/battery.h`, per-file options by a `/* cflags: */` line), checked by
-  `src/check.sh`. **330 of 361 written functions match** (0 wrong references; 410 game functions in all),
+  `src/check.sh`. **331 of 361 written functions match** (0 wrong references; 410 game functions in all),
   including `event_info_setup` 0x407170 (`/Od /Oi`), `objects_update`,
   `object_create` 0x4096e0, `obj_water` 0x404c60 (missing `else` block at
   0x404f22..0x404f42 fixed, resolving QUESTIONS 7), `obj_406f10` 0x406f10,
   `obj_404250` 0x404250 (2573 bytes), `obj_401f50` 0x401f50 (2529 bytes),
   and `video_driver_name` 0x426fb0.
-  31 near misses remain (`src/nearmiss.txt`; the open ones have 2-219 rows). The older 7:
+  30 near misses remain (`src/nearmiss.txt`; the open ones have 2-103 rows). The older 7:
   `obj_405890` 0x405890 (6 rows, registers), `obj_402db0` 0x402db0 (7 rows,
   two registers swapped), `event_param` 0x408950 (9 rows, registers),
   `obj_403580` 0x403580 (21 rows, registers), `obj_406890` 0x406890 (22 rows,
@@ -46,8 +46,8 @@ keep a session diary here.
   run called the level damaged: `fn_4106a0`, a near miss, compared the magic
   with 0x44ac7c instead of 0x44ac74. `tools/vc5/nearrefs.py` now checks the
   addresses and strings of near misses. Run again the same day with 330 matched
-  and 31 near misses: Binnen loads and plays. Not exercised: the dialogs, full
-  screen, the later levels.
+  and 31 near misses, and with 331 and 30: Binnen loads and plays. Not exercised:
+  the dialogs, full screen, the later levels, the tile cache.
   WRONG, corrected: the 2026-11-19 note said the hybrid with obj_401f50 ran
   fine; the same input crashed it at 0x40e0a8 (sprite_draw reading frame
   18518) through a port bug in obj_401f50 (a `break` that skipped the
