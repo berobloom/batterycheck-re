@@ -11471,6 +11471,29 @@ typedef struct AnimSetHdr {             /* 0x2c bytes, in the animation library 
 extern int sound_num_4a87c0;            /* 0x4a87c0 */
 extern int sound_bytes_4a87c4;          /* 0x4a87c4 */
 
+extern int flag_4c57bc;                 /* 0x4c57bc */
+extern int flag_4d7ec0;                 /* 0x4d7ec0 */
+extern char next_level_49f4b3[];        /* 0x49f4b3 */
+extern char level_magic_44ac7c[8];      /* 0x44ac7c */
+extern char byte_454950;                /* 0x454950 */
+extern char byte_4548dc;                /* 0x4548dc */
+extern int pixfmt_453c98[8];            /* 0x453c98: DDPIXELFORMAT */
+extern int val_4af43c;                  /* 0x4af43c */
+extern int val_4af444;                  /* 0x4af444 */
+extern int val_4af448;                  /* 0x4af448 */
+extern int val_4af494;                  /* 0x4af494 */
+extern int val_4af4a4;                  /* 0x4af4a4 */
+extern int d3d_ok_44c908;               /* 0x44c908 */
+extern void *d3d_454940;                /* 0x454940 */
+extern unsigned char exiting_453bf0;    /* 0x453bf0 */
+extern unsigned char flag_453b74;       /* 0x453b74 */
+extern HANDLE main_thread_4db274;       /* 0x4db274 */
+extern int saved_zoomed_4db290;         /* 0x4db290 */
+extern unsigned char flag_453bbc;       /* 0x453bbc */
+extern int spy_on_44b868;               /* 0x44b868 */
+extern HWND spy_window_45ae98;          /* 0x45ae98 */
+extern HANDLE handle_453bac;            /* 0x453bac */
+
 /* 0x40fc80: load animation set n of the library into memory pool idx (with skip: only its samples)
  *
  * differs: 2 rows: which of the first two sizes in the file_skip sum is loaded first */
@@ -12700,9 +12723,6 @@ void __fastcall fn_427f60(unsigned char resize)
 }
 
 extern const char *cheat_words_44a9b8[12]; /* 0x44a9b8 */
-extern int flag_4c57bc;                 /* 0x4c57bc */
-extern int flag_4d7ec0;                 /* 0x4d7ec0 */
-extern char next_level_49f4b3[];        /* 0x49f4b3 */
 
 /* 0x40f570: the keys of a running level (pause, escape, F1, tab, F12) and the typed cheat words
  *
@@ -12838,7 +12858,6 @@ typedef struct LevelFileHdr {           /* 0x52 bytes at the start of a .j2l fil
 
 #pragma pack(pop)
 
-extern char level_magic_44ac7c[8];      /* 0x44ac7c */
 extern void fn_410cf0(void);            /* 0x410cf0 */
 extern int memcmp(const void *, const void *, size_t);
 
@@ -12957,9 +12976,6 @@ int fn_4106a0(File *f, char *path, int len)
 }
 
 extern VideoMode38 video_mode_cur_44c8b8; /* 0x44c8b8 */
-extern char byte_454950;                /* 0x454950 */
-extern char byte_4548dc;                /* 0x4548dc */
-extern int pixfmt_453c98[8];            /* 0x453c98: DDPIXELFORMAT */
 
 typedef struct SurfDesc {               /* the first 0x1c bytes of a SurfaceWrap or VideoMode38 */
     unsigned char mem_type;
@@ -13625,12 +13641,6 @@ void fn_401000(int n)
     p->field_194 = p->view_y;
 }
 
-extern int val_4af43c;                  /* 0x4af43c */
-extern int val_4af444;                  /* 0x4af444 */
-extern int val_4af448;                  /* 0x4af448 */
-extern int val_4af494;                  /* 0x4af494 */
-extern int val_4af4a4;                  /* 0x4af4a4 */
-
 /* 0x40c4f0: the main menu; in_game leaves out one line. Sets dword_4daba8 to what was chosen */
 void fn_40c4f0(int in_game)
 {
@@ -13737,8 +13747,6 @@ void fn_40c4f0(int in_game)
 }
 
 extern int (__stdcall *dd_create_45435c)(void *, void **, void *); /* 0x45435c */
-extern int d3d_ok_44c908;               /* 0x44c908 */
-extern void *d3d_454940;                /* 0x454940 */
 extern const GUID iid_dd2_446460;       /* 0x446460 */
 extern const GUID iid_d3d2_446450;      /* 0x446450 */
 
@@ -14366,15 +14374,7 @@ static __inline void reg_set_data2_in(const char *subkey, const char *name, cons
     RegSetValueExA(reg_key, name, 0, REG_BINARY, (const BYTE *)data, size);
 }
 
-extern unsigned char exiting_453bf0;    /* 0x453bf0 */
-extern unsigned char flag_453b74;       /* 0x453b74 */
 extern DWORD main_thread_id_4db26c;     /* 0x4db26c */
-extern HANDLE main_thread_4db274;       /* 0x4db274 */
-extern int saved_zoomed_4db290;         /* 0x4db290 */
-extern unsigned char flag_453bbc;       /* 0x453bbc */
-extern int spy_on_44b868;               /* 0x44b868 */
-extern HWND spy_window_45ae98;          /* 0x45ae98 */
-extern HANDLE handle_453bac;            /* 0x453bac */
 extern void fn_435b10(void);            /* 0x435b10 */
 extern void fn_42c920(void);            /* 0x42c920 */
 extern void fn_42d290(void);            /* 0x42d290 */
