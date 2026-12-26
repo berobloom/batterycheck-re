@@ -13348,16 +13348,26 @@ void fn_41ad70(int x, int y, int n, int below)
 
 extern void fn_41b680(void *, void *);  /* 0x41b680: unpack a picture */
 
-/* 0x416850: break object n's picture up into flying pixels; kind 0 slow, 1 falling drops, 2 fast
- *
- * differs: 13 rows: operand order of buf + pos, and the game copies the pixel pointer to a second register */
+/* 0x416850: break object n's picture up into flying pixels; kind 0 slow, 1 falling drops, 2 fast */
 void fn_416850(int n, int kind)
 {
     Object *o = &objects[n];
     Frame *f = &frames_481f80[o->frame];
-    unsigned char *buf, *p, *q, c;
-    int w, size, x, y, left, i, tries, pos, col, m;
+    int i;
+    int m;
+    int y;
+    unsigned char *q;
+    int tries;
+    int w;
+    int size;
     Slot *s;
+    int x;
+    int left;
+    int pos;
+    unsigned char c;
+    unsigned char *p;
+    int col;
+    unsigned char *buf;
 
     if (!f->data)
         return;
@@ -13389,7 +13399,7 @@ void fn_416850(int n, int kind)
             col = w - col;
         s = &slots[i];
         s->x = (col << 16) + x;
-        s->y = (pos / w << 16) + y;
+        s->y = ((pos / w) << 16) + y;
         if (kind == 0) {
             s->vx = ((rnd() & 0x7fff) - 0x3fff) * 4;
             s->vy = (-0x4000 - (rnd() & 0x7fff)) * 4;
@@ -13420,7 +13430,7 @@ void fn_416850(int n, int kind)
                 s->pad_1a[0] = p[w + 1];
             } else {
                 m = rnd() & 0x1ff;
-                q = p;
+                q = &buf[pos];
                 s->field_17 = c;
                 if ((m & 2) == 2)
                     s->field_18 = q[1];
