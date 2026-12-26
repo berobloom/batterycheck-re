@@ -13096,7 +13096,7 @@ unsigned char fn_427240(VideoMode *m)
         vb = NEXT_##B(pb);                                                    \
         x = right;                                                            \
         do {                                                                  \
-            unsigned int hit = vb & mb;                                       \
+            hit = vb & mb;                                                    \
             if ((va & ma) && hit) {                                           \
                 if (++hits > 7)                                               \
                     goto done;                                                \
@@ -13109,16 +13109,21 @@ unsigned char fn_427240(VideoMode *m)
         ib += bw;                                                             \
     }
 
+extern unsigned char cpu_model_44f2de;  /* 0x44f2de */
+extern char log_on_449ae0;              /* 0x449ae0 */
+extern char network_on_44b86c;          /* 0x44b86c */
+extern char err_trap_44b87c;            /* 0x44b87c */
+
 /* 0x407cc0: do the player's and the object's pictures overlap? The number of common pixels, up to 8
  *
- * differs: 56 rows: the second offset, stack slots */
+ * differs: 25 rows: the second offset */
 int fn_407cc0(Player *p, Object *o)
 {
     Frame *fa, *fb;
     unsigned int hits = 0;
     int adir, bdir, ax, ay, bx, by, abottom, bbottom, top, bottom, y, x;
     unsigned int aw, ah, bw, bh, aleft, aright, bleft, bright, left, right;
-    unsigned int ia, ib, ma, mb, va, vb;
+    unsigned int ia, ib, ma, mb, va, vb, hit;
     unsigned int *pa, *pb;
 
     if ((unsigned int)p->frame <= 0 || (unsigned int)p->frame >= 5000)
@@ -13262,7 +13267,6 @@ extern unsigned char cpu_family_44f2da; /* 0x44f2da */
 extern unsigned char cpu_fpu_44f2db;    /* 0x44f2db: 0 none, 2 287, 3 387 */
 extern char cpu_has_id_44f2dc;          /* 0x44f2dc */
 extern unsigned char cpu_step_44f2dd;   /* 0x44f2dd */
-extern unsigned char cpu_model_44f2de;  /* 0x44f2de */
 
 /* 0x41ad70: tint the box of water object n at (x, y), the part above y or (below set) the part under it
  *
@@ -13371,6 +13375,7 @@ void fn_41ad70(int x, int y, int n, int below)
     dword_4db264 = base;
     screen_height = height;
 }
+
 
 extern void fn_41b680(void *, void *);  /* 0x41b680: unpack a picture */
 
@@ -16943,9 +16948,6 @@ int __stdcall dlg_crash_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 
 extern const char *log_default_449af0;  /* 0x449af0 */
 extern LARGE_INTEGER timer_hz_453650;   /* 0x453650 */
-extern char log_on_449ae0;              /* 0x449ae0 */
-extern char network_on_44b86c;          /* 0x44b86c */
-extern char err_trap_44b87c;            /* 0x44b87c */
 extern char exe_path_453548[];          /* 0x453548 */
 extern char is_nt_453b78;               /* 0x453b78 */
 extern int saved_field_4db294;          /* 0x4db294 */
