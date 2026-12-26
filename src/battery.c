@@ -9273,9 +9273,13 @@ void fn_414f80(void)
 extern unsigned int tile_count_4a8be0;  /* 0x4a8be0 */
 extern unsigned char tile_type_4a2aad[1024]; /* 0x4a2aad */
 
+extern char err_name_4539d8[];          /* 0x4539d8: the name of the exception */
+extern char lock_off_4521f4;            /* 0x4521f4: set when a second copy may run */
+extern char log_name_452d70[];          /* 0x452d70 */
+
 /* 0x4150c0: build one 32-bit strip of all tiles of type 4 and up and hand it to 0x41c040
  *
- * differs: 30 rows: the game keeps the tile_gfx pointer in edi and spills d */
+ * differs: 5 rows: the game reads the byte at c + 2 with xor, mov cl; ours reads four bytes, needing 4 more of stack */
 void fn_4150c0(void)
 {
     unsigned int i;
@@ -9283,7 +9287,6 @@ void fn_4150c0(void)
     int k;
     int stride;
     unsigned int *buf;
-    unsigned int *dst;
 
     for (i = 0; i < tile_count_4a8be0; i++)
         if (tile_type_4a2aad[i & 0x3ff] >= 4)
@@ -9295,20 +9298,15 @@ void fn_4150c0(void)
     buf = (unsigned int *)fn_42a9e0(0, n << 12);
     stride = n * 32;
     k = 0;
-    dst = buf;
     for (i = 0; i < tile_count_4a8be0; i++) {
         if (tile_type_4a2aad[i & 0x3ff] >= 4) {
-            unsigned int *d = buf + k * 32;
             unsigned int y;
-            for (y = 0; y < 0x400; y += 32) {
+            for (y = 0; y < 32; y++) {
                 unsigned int x;
-                unsigned int *e = d;
-                for (x = 0; x < 32; x++, e++)
-                    *e = *(unsigned int *)&pal_4d7900[tile_gfx_4a93e4[i][x + y]];
-                d += stride;
+                for (x = 0; x < 32; x++)
+                    buf[k * 32 + x + y * stride] = *(unsigned int *)&pal_4d7900[tile_gfx_4a93e4[i][x + y * 32]];
             }
             k++;
-            dst += 32;
         }
     }
     for (i = 0; i < (unsigned int)k * 1024; i++) {
@@ -16786,7 +16784,6 @@ void cpu_detect(void)
 }
 
 extern TitleState dlg_state_4533a8;     /* 0x4533a8 */
-extern char err_name_4539d8[];          /* 0x4539d8: the name of the exception */
 
 /* 0x4218b0: the crash dialog: the registers, what went wrong and where */
 int __stdcall dlg_crash_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
@@ -16944,9 +16941,7 @@ int __stdcall dlg_crash_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     return 0;
 }
 
-extern char lock_off_4521f4;            /* 0x4521f4: set when a second copy may run */
 extern const char *log_default_449af0;  /* 0x449af0 */
-extern char log_name_452d70[];          /* 0x452d70 */
 extern LARGE_INTEGER timer_hz_453650;   /* 0x453650 */
 extern char log_on_449ae0;              /* 0x449ae0 */
 extern char network_on_44b86c;          /* 0x44b86c */
