@@ -20,13 +20,13 @@ keep a session diary here.
   Named by byte match: 107 CRT functions, 17 zlib functions.
 - Decompilation: `src/*.c` (each file one translation unit, types in
   `src/battery.h`, per-file options by a `/* cflags: */` line), checked by
-  `src/check.sh`. **299 of 334 written functions match** (0 wrong references; 410 game functions in all),
+  `src/check.sh`. **300 of 337 written functions match** (0 wrong references; 410 game functions in all),
   including `event_info_setup` 0x407170 (`/Od /Oi`), `objects_update`,
   `object_create` 0x4096e0, `obj_water` 0x404c60 (missing `else` block at
   0x404f22..0x404f42 fixed, resolving QUESTIONS 7), `obj_406f10` 0x406f10,
   `obj_404250` 0x404250 (2573 bytes), `obj_401f50` 0x401f50 (2529 bytes),
   and `video_driver_name` 0x426fb0.
-  35 near misses remain (`src/nearmiss.txt`; the open ones have 2-344 rows). The older 9: `obj_405db0` 0x405db0 (5
+  37 near misses remain (`src/nearmiss.txt`; the open ones have 2-344 rows). The older 9: `obj_405db0` 0x405db0 (5
   rows, one register), `obj_4029f0` 0x4029f0 (6 rows, operand order),
   `obj_405890` 0x405890 (6 rows, registers), `obj_402db0` 0x402db0 (7 rows,
   two registers swapped), `event_param` 0x408950 (9 rows, registers),
