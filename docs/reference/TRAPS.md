@@ -1,12 +1,12 @@
 # TRAPS: the full reference
 
-Grep this file when a symptom appears (`grep -n -i 'screenshot' harness/TRAPS.md`);
-do not read it whole every session. The must-know subset is `GOTCHAS.md`.
+Grep this file when a symptom appears (`grep -n -i 'screenshot' docs/reference/TRAPS.md`);
+do not read it whole every session. The must-know subset is `docs/GOTCHAS.md`.
 
 Every entry cost a real session in an earlier project: [cold] = Cold Dreams
 (16-bit real mode, local models through pi), [redcat] = RedCat's Razende
 Rekenrace (32-bit Watcom/DOS/4GW, Claude Code). New generic traps found in a
-project go here too (see "Feeding lessons back" in `README.md`).
+project go here too.
 
 ## Address arithmetic
 

@@ -1,7 +1,7 @@
 # GOTCHAS: read every session
 
 The traps that cost the most time, in one screen. DREA's full list, by topic,
-is `harness/TRAPS.md` (mostly DOS; its process traps hold here too): grep it
+is `docs/reference/TRAPS.md` (mostly DOS; its process traps hold here too): grep it
 when something looks impossible.
 
 Rules for this file: one line or two per trap; harness, tool and process traps
@@ -136,7 +136,7 @@ it can be copied back into DREA.
   obj_406f10 gives 103 rows with 0 or 8n extra declarations, 62 with 8-10.
 - `xor ebx, ebx` (or ebp) at the top and that register used for every 0: VC5 does this
   past a count of zero uses. If ours stays below it, the original had more zeros
-  (QUESTIONS.md 7, open); every other difference in such a function is downstream.
+  (open-questions.md 7, open); every other difference in such a function is downstream.
 - The schedule follows the source order of independent stores: four stores
   at the end of a case matched only with `o->anim = ...` first (1 of 24
   orders, obj_404250). Search it: `tools/vc5/ordersweep.py FUNC 0xADDR
@@ -164,7 +164,7 @@ it can be copied back into DREA.
   `(unsigned)(game_ticks & 0x1f) < 0xf` matched obj_406530 0x406530. CONFIRMED (2026-11-18)
 - **A local kept across a call can take the zero register's ebx** (and push it to ebp): in
   obj_4061c0 a local `d` holding the difficulty did; writing the value inline gave the
-  game's `xor ebx, ebx`, 54 -> 4 rows. Before concluding "one zero short" (QUESTIONS 7),
+  game's `xor ebx, ebx`, 54 -> 4 rows. Before concluding "one zero short" (open-questions.md 7),
   check whether one of our locals holds the game's zero register. CONFIRMED (2026-11-18)
 - **A variable left unset on some path gets the parameter `n` loaded into it** by VC5 /O2,
   which moves register homes (obj_406f10: tx/ty unset for other events). STRONGLY
@@ -188,7 +188,7 @@ it can be copied back into DREA.
   (`tools/winrun.py` does). [battery]
 - **VC5's `link.exe` fails silently under Wine** (cl: `D2027 cannot execute link.exe`) without
   `MSPDB50.DLL` and `MSDIS100.DLL` from `SHAREDIDE\BIN` and `MSVCP50.DLL` from `VC\REDIST`
-  next to it; `harness/vc5-install.sh` copies all three. `WINEDEBUG=warn+module` names the missing
+  next to it; `tools/vc5-install.sh` copies all three. `WINEDEBUG=warn+module` names the missing
   DLL. [battery] [generic]
 - **A byte match of a short function is not a name.** With relocated fields masked, 10-24 byte
   CRT functions (`srand`, `__scalb`, an exec wrapper) also "matched" game functions at 0x40fc60,
@@ -225,10 +225,10 @@ Lessons from the chat history (2026-11-17..22) and the memory notes.
   2026-11-18 a "sure go" sent in reply to a status report was taken as approval. Ask a
   yes/no question that names DREA; never push DREA unasked. CONFIRMED
 - **Other sessions commit and push to DREA too:** before each DREA commit run
-  `git -C ../DREA status --short`, commit only your own lines of `harness/TRAPS.md`, and
+  `git -C ../DREA status --short`, commit only your own lines of its `harness/TRAPS.md`, and
   leave files you did not write alone. CONFIRMED (2026-11-18, 2026-11-22)
-- **Mirror the sibling projects' whole layout from day one** (PROGRESS.md,
-  `docs/<GAME>PROGRESS.*`, `tools/progress.py`, MATCHING.md, `src/nearmiss.txt`, a README
+- **Mirror the sibling projects' whole layout from day one** (docs/progress/PROGRESS.md,
+  `docs/<GAME>PROGRESS.*`, `tools/progress.py`, docs/MATCHING.md, `src/nearmiss.txt`, a README
   with cover, GIF and badge): the user asked for it after the fact. CONFIRMED (2026-11-18)
 - **Give progress against the whole program:** "100 of 107 match" was ~6% of the game's
   code by bytes. LIKELY (2026-11-18)

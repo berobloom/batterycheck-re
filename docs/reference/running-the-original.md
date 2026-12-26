@@ -1,15 +1,15 @@
-# harness/: running the original
+# Running the original
 
 Battery Check is a Win32 DirectDraw/DirectSound game, so the harness is Wine
 on a hidden Xvfb display, not DREA's DOSBox-X.
 
 ```sh
-harness/install.sh                      # .work/wine (win32 prefix) + C:\Games\Battery
+tools/install-game.sh                      # .work/wine (win32 prefix) + C:\Games\Battery
 .work/venv/bin/python tools/winrun.py start
 .work/venv/bin/python tools/winrun.py key Return          # "Nieuw spel"
 .work/venv/bin/python tools/winrun.py hold Right 1.5      # walk
 .work/venv/bin/python tools/winrun.py key Control_L 0.3   # jump
-.work/venv/bin/python tools/winrun.py shot captures/scratch/x.png
+.work/venv/bin/python tools/winrun.py shot data/captures/scratch/x.png
 .work/venv/bin/python tools/winrun.py log                 # the game's battery.log
 .work/venv/bin/python tools/winrun.py stop
 ```
@@ -35,7 +35,7 @@ means it keeps settings somewhere (the Wine registry, most likely): delete
   process (the game's VAs are plain Linux addresses in it): not tried yet.
 - **Sound capture.** Wine's audio goes nowhere under Xvfb.
 - **Mouse.** Clicks on the menu buttons did nothing; the keyboard works.
-  Whether the original uses the mouse at all is open (QUESTIONS.md).
+  Whether the original uses the mouse at all is open (docs/research/open-questions.md).
 
-`TRAPS.md` is DREA's list (DOS harness, process and tool traps); grep it for
-the process ones. `install.sh` and `../tools/winrun.py` are this project's.
+[`TRAPS.md`](TRAPS.md) is DREA's list (DOS harness, process and tool traps); grep it for
+the process ones. `tools/install-game.sh` and `tools/winrun.py` are this project's.

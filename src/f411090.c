@@ -1,6 +1,6 @@
 /* A source file of the game starts at 0x411090: compare_byte_0d matches only
  * as the first function of its file, with no header before it that has
- * function bodies (<windows.h> has some). See GOTCHAS.md. */
+ * function bodies (<windows.h> has some). See docs/GOTCHAS.md. */
 
 typedef struct Keyed0d {                /* records sorted by 0x411090 */
     char pad_00[0xd];

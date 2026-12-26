@@ -1,5 +1,5 @@
 /* Types shared by the files of src/. Declarations only: a header with
- * function bodies changes VC5's code for what follows (GOTCHAS.md). */
+ * function bodies changes VC5's code for what follows (docs/GOTCHAS.md). */
 #ifndef BATTERY_H
 #define BATTERY_H
 

@@ -1,4 +1,4 @@
-# analysis/
+# data/
 
 - `battery_names.txt`: one line per named address of `Battery.exe`, read by
   `tools/ghidra/decomp.sh`:

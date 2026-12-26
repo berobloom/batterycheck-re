@@ -1,5 +1,5 @@
 # Battery.exe's game functions grouped by subsystem, for tools/progress.py.
-# The grouping is ours, from what each function does (findings/); a function
+# The grouping is ours, from what each function does (docs/research/); a function
 # not listed here shows as "unsorted". One "## Subsystem" line, then names.
 # Unnamed functions (fn_XXXXXX without a known role) stay unsorted.
 

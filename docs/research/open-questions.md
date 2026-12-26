@@ -6,7 +6,7 @@ pointer to the finding, and leave it here so the number stays valid.
 ## Questions
 
 1. **RESOLVED (service pack)**: VS97 SP3, compiler and LIBC
-   (`findings/executables.md`). Options still open. Which Visual C++ 5.0 service pack, and which `cl` options? Linker 5.10
+   (`docs/research/executables.md`). Options still open. Which Visual C++ 5.0 service pack, and which `cl` options? Linker 5.10
    with cvtomf build 7303 points at a VC5 service pack; the CD has 11.00.7022
    / link 5.00.7022. Its `LIBC.LIB` start code matches the game's, so the
    CRT at least is unchanged. What would settle it: compile zlib 1.0.4's
@@ -24,7 +24,7 @@ pointer to the finding, and leave it here so the number stays valid.
 5. What compression does the installer's `DiDi` overlay use? Not needed
    for the game (the installer was run), only for documenting the CD.
 
-6. How was the game's zlib 1.0.4 built? (No public release matches: `findings/executables.md`; it is a locally edited 1.0.x.) Functions of other files are
+6. How was the game's zlib 1.0.4 built? (No public release matches: `docs/research/executables.md`; it is a locally edited 1.0.x.) Functions of other files are
    inlined (VC5 has no cross-object inlining), so several files were
    compiled as one unit with automatic inlining (`/Ob2`), but 1.0.4's files
    cannot be included together unchanged (no include guards, `infcodes.c`
@@ -78,7 +78,7 @@ pointer to the finding, and leave it here so the number stays valid.
 
 8. **ANSWERED 2026-12-26: where are obj_4029f0's 2-row form and obj_405db0's 5-row form?** They
    depend on the number of symbols declared before them, which commit c37b596 changed. Both match
-   now with that number restored (MATCHING.md, symbol numbers).
+   now with that number restored (docs/MATCHING.md, symbol numbers).
 ## Hypotheses
 
 - CONFIRMED (was LIKELY): the C was compiled with Visual C++ 5.0 SP3:

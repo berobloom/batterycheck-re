@@ -9,11 +9,11 @@
 # Paths in arguments are Windows paths as Wine sees them: relative ones work
 # from the current directory; absolute Linux paths are Z:\... (winepath -w).
 # Toolchain: $MSVC5_DIR, else .work/toolchains/VC5SP3 (the game's: VS97 SP3),
-# else .work/toolchains/VC5 (the CD as released) - harness/vc5-install.sh.
+# else .work/toolchains/VC5 (the CD as released) - tools/vc5-install.sh.
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 VC=${MSVC5_DIR:-$ROOT/.work/toolchains/VC5SP3}
 [ -n "${MSVC5_DIR:-}" ] || [ -f "$VC/BIN/CL.EXE" ] || VC=$ROOT/.work/toolchains/VC5
-[ -f "$VC/BIN/CL.EXE" ] || { echo "no VC5 in $VC: harness/vc5-install.sh"; exit 1; }
+[ -f "$VC/BIN/CL.EXE" ] || { echo "no VC5 in $VC: tools/vc5-install.sh"; exit 1; }
 export WINEPREFIX="$ROOT/.work/wine-vc5" WINEARCH=win32 WINEDEBUG=-all DISPLAY=
 W=$(echo "Z:$VC" | tr / '\\')
 export WINEPATH="$W\\BIN" INCLUDE="$W\\INCLUDE" LIB="$W\\LIB"

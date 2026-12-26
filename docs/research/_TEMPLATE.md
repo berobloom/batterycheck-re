@@ -12,14 +12,14 @@ addresses.
 One entry per claim: the level, the evidence in brackets, the claim, then
 where the port implements it and how it was compared.
 
-- CONFIRMED (<code 0xADDR / capture captures/x.bin / experiment>): <claim>.
+- CONFIRMED (<code 0xADDR / capture data/captures/x.bin / experiment>): <claim>.
 - STRONGLY SUPPORTED (<code only, not run>): <claim>.
 - LIKELY: <claim>. Gap: <what is missing>.
 - SPECULATIVE: <claim>. Test: <the experiment that would decide it>.
 
 ## Traps
 
-Game-specific traps of this subsystem (harness traps go in GOTCHAS.md).
+Game-specific traps of this subsystem (harness traps go in docs/GOTCHAS.md).
 
 ---
 

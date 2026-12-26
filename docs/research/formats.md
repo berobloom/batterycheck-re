@@ -26,7 +26,7 @@ documentation of the JJ2 formats is a guide here, not proof.
 The three levels: `Binnen` ("inside", level 1), `Rain` (level 2), `Boss`
 (level 3, "Baas Level"); the readme names three levels with the boss last.
 The log of a new game shows `LoadLevelMusic "binnen.xm"` and `Total objects
-in level 459` (`captures/MANIFEST.md`, first boot).
+in level 459` (`data/captures/MANIFEST.md`, first boot).
 
 ## Level files (.j2l)
 

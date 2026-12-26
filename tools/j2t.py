@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Read a tileset (.j2t) the way 0x4104c0 does and check the layout against its own pictures.
 
-usage: j2t.py FILE...   (layout and evidence: findings/formats.md)
+usage: j2t.py FILE...   (layout and evidence: docs/research/formats.md)
 """
 import struct
 import sys

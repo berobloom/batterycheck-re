@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""progress.py: writes PROGRESS.md, how much of Battery.exe is rebuilt from C.
+"""progress.py: writes docs/progress/PROGRESS.md, how much of Battery.exe is rebuilt from C.
 
 usage: tools/progress.py [--no-build] [--out FILE]
 
@@ -10,14 +10,14 @@ Near misses get their instruction rows aligned against the game, with the
 relocated fields of our side shown as addresses, as `objmatch.py --diff` does.
 The game functions src/ does not have yet are the starts Ghidra found or a
 call or stored pointer reaches (tools/vc5/todo.py) in the game's own code,
-named from analysis/battery_names.txt. Subsystems come from
-analysis/battery_subsystems.txt. The library rows count the names the byte
-matches gave (tools/vc5/libmatch.py, findings/executables.md).
+named from data/battery_names.txt. Subsystems come from
+data/battery_subsystems.txt. The library rows count the names the byte
+matches gave (tools/vc5/libmatch.py, docs/research/executables.md).
 
-It also writes docs/BATTERYPROGRESS.HTML (every function, searchable and
+It also writes docs/progress/BATTERYPROGRESS.HTML (every function, searchable and
 filterable, with each near miss's instruction diff; template
 tools/progress.html, the layout of wacky-re's WWPROGRESS.HTML) and
-docs/BATTERYPROGRESS.SVG (the README badge).
+docs/progress/BATTERYPROGRESS.SVG (the README badge).
 """
 import base64
 import difflib
@@ -34,7 +34,7 @@ sys.path.insert(0, os.path.join(ROOT, 'tools', 'vc5'))
 import objmatch as M  # noqa: E402
 
 EXE = os.path.join(ROOT, 'original', 'game', 'Battery.exe')
-# Battery.exe's .text, findings/executables.md "Layout of .text"
+# Battery.exe's .text, docs/research/executables.md "Layout of .text"
 GAME_START, GAME_END = 0x401000, 0x42AEE0
 PARTS = [  # (what, ranges)
     ('zlib 1.0.4', [(0x42AEE0, 0x42BA40), (0x439DB0, 0x43B6F0), (0x43BE60, 0x440710)]),
@@ -49,7 +49,7 @@ def run(args, **kw):
 
 def subsystems():
     order, of, cur = [], {}, None
-    for line in open(os.path.join(ROOT, 'analysis', 'battery_subsystems.txt')):
+    for line in open(os.path.join(ROOT, 'data', 'battery_subsystems.txt')):
         line = line.strip()
         if line.startswith('## '):
             cur = line[3:].strip()
@@ -175,7 +175,7 @@ def write_svg(path, done, total):
 
 
 def main():
-    out = os.path.join(ROOT, 'PROGRESS.md')
+    out = os.path.join(ROOT, 'docs/progress/PROGRESS.md')
     if '--out' in sys.argv:
         out = sys.argv[sys.argv.index('--out') + 1]
     if '--no-build' not in sys.argv:
@@ -242,7 +242,7 @@ def main():
     w('every start Ghidra found or a call or stored pointer reaches; it may still miss a few.')
     w('')
     w('To search and filter the functions and see each near miss\'s diff, open')
-    w('[`docs/BATTERYPROGRESS.HTML`](https://berobloom.github.io/batterycheck-re/BATTERYPROGRESS.HTML) in a browser.')
+    w('[the progress page](https://nl-retro-decomps.github.io/batterycheck/progress/BATTERYPROGRESS.HTML) in a browser.')
     w('')
     w('## Battery.exe part by part')
     w('')
@@ -262,7 +262,7 @@ def main():
     w('')
     w('## The game\'s code by subsystem')
     w('')
-    w('The grouping is ours, from what each function does: `analysis/battery_subsystems.txt`. Functions')
+    w('The grouping is ours, from what each function does: `data/battery_subsystems.txt`. Functions')
     w('without a known role yet are "unsorted".')
     w('')
     w('| Subsystem | Functions | Byte-identical | Near misses | Not written | Done |')
@@ -279,7 +279,7 @@ def main():
     w('## Every function')
     w('')
     w('In address order. Names without a meaning yet keep their address (`fn_40fa70`); the evidence for')
-    w('each name is in `analysis/battery_names.txt`. Sizes of functions not written yet run to the next')
+    w('each name is in `data/battery_names.txt`. Sizes of functions not written yet run to the next')
     w('known start.')
     w('')
     w('| Address | Function | Bytes | Subsystem | Status |')
@@ -294,18 +294,17 @@ def main():
     open(out, 'w').write('\n'.join(L))
     readme = os.path.join(ROOT, 'README.md')
     r = open(readme).read()
-    m = re.search(r'(<!-- progress: written by tools/progress.py -->\n).*?(<!-- /progress -->)', r, re.S)
-    if m:
-        text = ("**%d of the game's %d functions compile to the original's exact bytes.**\n"
-                "%d more are near misses and %d are not written yet. By size that is %s of\n"
-                "the game's own code: the functions done so far are mostly the small ones.\n"
-                "The C runtime and zlib inside the program match their libraries and are\n"
-                "outside that count.\n") % (done, total, near, total - done - near,
-                                            '%.0f%%' % (100.0 * done_bytes / (GAME_END - GAME_START)))
-        open(readme, 'w').write(r[:m.start()] + m[1] + text + m[2] + r[m.end():])
-    os.makedirs(os.path.join(ROOT, 'docs'), exist_ok=True)
-    write_html(os.path.join(ROOT, 'docs', 'BATTERYPROGRESS.HTML'), allf, sub_of, order, al, head)
-    write_svg(os.path.join(ROOT, 'docs', 'BATTERYPROGRESS.SVG'), done, total)
+    # the count in the README's status block, and the sentence under "Matching decompilation"
+    r, n = re.subn(r"\d+ of \d+ functions \([\d.]+%\)", '%d of %d functions (%s)' % (done, total, pct(done, total)), r, count=1)
+    text = ('%d more are near misses and %d are not written. By size, %s of the game\'s own code is done: the functions that match are\n'
+            'mostly the small ones.\n') % (near, total - done - near, '%.0f%%' % (100.0 * done_bytes / (GAME_END - GAME_START)))
+    r, k = re.subn(r'(<!-- progress: written by tools/progress.py -->\n).*?(<!-- /progress -->)', lambda m: m[1] + text + m[2], r, flags=re.S)
+    if n != 1 or k != 1:
+        sys.exit('README.md: the status block or the progress block is missing')
+    open(readme, 'w').write(r)
+    os.makedirs(os.path.join(ROOT, 'docs', 'progress'), exist_ok=True)
+    write_html(os.path.join(ROOT, 'docs', 'progress', 'BATTERYPROGRESS.HTML'), allf, sub_of, order, al, head)
+    write_svg(os.path.join(ROOT, 'docs', 'progress', 'BATTERYPROGRESS.SVG'), done, total)
     print('%s: %d of %d byte-identical (%s), %d near misses, %d not written'
           % (os.path.relpath(out, ROOT), done, total, pct(done, total), near, total - done - near))
 

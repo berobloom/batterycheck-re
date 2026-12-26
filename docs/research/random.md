@@ -23,4 +23,4 @@ ring, inlined at each use (no call): `rnd_index` 0x4db270 and `rnd_table`
 ## Traps
 
 - The inline form matters for matching: copy `rnd_index` to a local first
-  (GOTCHAS.md).
+  (docs/GOTCHAS.md).

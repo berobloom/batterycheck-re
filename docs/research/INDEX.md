@@ -1,6 +1,6 @@
-# findings/ INDEX: read this first, then open ONE file
+# Research index: read this first, then open ONE file
 
-How to work: `../METHOD.md`. Status: **CLOSED** = confirmed and pinned by a
+How to work: `docs/METHOD.md`. Status: **CLOSED** = confirmed and pinned by a
 check, do not re-derive; **OPEN** = work remains (say what).
 
 | Question | File | Status |

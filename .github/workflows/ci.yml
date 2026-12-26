@@ -1,0 +1,27 @@
+name: CI
+
+# Lints. It publishes nothing and needs no game files, so it runs on GitHub's
+# own machines. Whether the source still matches needs the game and its
+# compiler: a maintainer runs tools/check.sh before merging a change in src/.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: tools/lint.sh

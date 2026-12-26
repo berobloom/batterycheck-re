@@ -2,7 +2,7 @@
 """Compare the functions of a COFF .obj (VC5 cl output) with Battery.exe.
 
     tools/vc5/objmatch.py FILE.obj                 every function: MATCH at its address
-                                                   (from analysis/battery_names.txt), or
+                                                   (from data/battery_names.txt), or
                                                    search .text for it
     tools/vc5/objmatch.py FILE.obj NAME [0xVA]     one function (name as in the .obj,
                                                    with or without the leading _)
@@ -28,7 +28,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-NAMES = ROOT / "analysis" / "battery_names.txt"
+NAMES = ROOT / "data" / "battery_names.txt"
 
 IMAGE_REL_I386_DIR32 = 0x6
 IMAGE_REL_I386_DIR32NB = 0x7

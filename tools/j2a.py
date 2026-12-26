@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Read the animation library (Anims.j2a) the way 0x40fc80 does and decode every frame.
 
-usage: j2a.py FILE [-v]   (layout and evidence: findings/formats.md)
+usage: j2a.py FILE [-v]   (layout and evidence: docs/research/formats.md)
 """
 import struct
 import sys

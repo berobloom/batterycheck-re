@@ -1,7 +1,7 @@
-# port/: conventions for the C reimplementation
+# The port
 
-What worked in the earlier ports (redcat: C + SDL2 + Emscripten; cold:
-C + SDL2 with a self-check binary).
+**Not started.** This page has conventions from our earlier ports (redcat: C + SDL2 + Emscripten; cold: C + SDL2 with a
+self-check binary), for whoever begins. The tools it names under `tools/real/` and `tools/le/` belong to those projects.
 
 ## Code
 
