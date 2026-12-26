@@ -16166,8 +16166,8 @@ BOOL CALLBACK fn_423bf0(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         return 1;
     }
     case WM_COMMAND:
-        if (LOWORD(wParam) == 1) {
-            EndDialog(hwnd, LOWORD(wParam));
+        if ((wParam & 0xffff) == 1) {
+            EndDialog(hwnd, wParam & 0xffff);
             return 0;
         }
         break;
@@ -16233,12 +16233,13 @@ void __fastcall fn_415cb0(int x, int y, int tile, int part)
 {
     SurfaceWrap *screen = 0;
     RECT quarter, dst;
-    RECT *src = &quarter;
+    RECT *src;
 
     quarter.left = 0;
     quarter.top = 0;
     quarter.right = 16;
     quarter.bottom = 16;
+    src = &quarter;
     if (byte_45274c && byte_452748 && byte_45488d == 1) {
         screen = (SurfaceWrap *)fn_4278e0(1, 1);
         fn_427a80(screen);
@@ -16339,12 +16340,13 @@ void __fastcall fn_415cb0(int x, int y, int tile, int part)
                     }
                 }
             } else {
-                do {
-                    unsigned char *dn = d + dword_4db260;
-                    unsigned char *sn = s + 32;
-                    int i;
+                int i, y;
 
-                    for (i = w; i > 0; i--) {
+                for (y = h; y > 0; y--) {
+                    unsigned char *sn = s + 32;
+                    unsigned char *dn = d + dword_4db260;
+
+                    for (i = 0; i < w; i++) {
                         if (*s)
                             *d = *s;
                         s++;
@@ -16352,7 +16354,7 @@ void __fastcall fn_415cb0(int x, int y, int tile, int part)
                     }
                     d = dn;
                     s = sn;
-                } while (--h);
+                }
             }
         }
     }
