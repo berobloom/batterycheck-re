@@ -12291,6 +12291,7 @@ void fn_40beb0(int n)
     char text[80];
     Player *p = &players[n];
     int font, f, t;
+    int w;
 
     p->field_12c = fade_tick_4c57c0;
     font = anim_sets[9] + 1;
@@ -12312,7 +12313,8 @@ void fn_40beb0(int n)
         fn_40e800(50, 30, 1, 0, anims[anim_sets[5] + 5].frames[0]);
         fn_40e800(50, 30, 1, 0, anims[anim_sets[5] + 6].frames[p->field_140 / 10]);
         fn_40e800(50, 30, 1, 0, anims[anim_sets[5] + 7].frames[p->field_140 % 10]);
-        fn_40e800(screen_width - 50, 30, 1, 0, anims[anim_sets[5]].frames[0]);
+        w = screen_width;
+        fn_40e800(w - 50, 30, 1, 0, anims[anim_sets[5]].frames[0]);
         fn_40e800(screen_width - 50, 30, 1, 0, anims[anim_sets[5] + 1].frames[p->batteries / 10]);
         fn_40e800(screen_width - 50, 30, 1, 0, anims[anim_sets[5] + 2].frames[p->batteries % 10]);
     }
