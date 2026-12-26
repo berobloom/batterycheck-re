@@ -16049,3 +16049,311 @@ LRESULT CALLBACK fn_41e610(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     }
     return DefWindowProc(hwnd, LOWORD(msg), wParam, lParam);
 }
+
+extern unsigned char pause_key_453bec;  /* 0x453bec */
+
+static __inline LRESULT key_in(WPARAM wParam, LPARAM lParam)
+{
+    unsigned char down;
+    unsigned int key;
+
+    down = lParam >= 0;
+    key = (lParam >> 16) & 0x100;
+    if (flag_453bd4)
+        down = 0;
+    if (down == 1) {
+        unsigned int t = timer_now_in();
+
+        ss_next_453760 = t + ss_timeout_453a24;
+        pwr_next_452c6c = t + pwr_timeout_4537b8;
+        if (wParam == VK_F4 && (GetAsyncKeyState(VK_MENU) & 0x8000))
+            quit_flag_453bd0 = 2;
+    }
+    if (wParam < 0x100 && !in_menu_453bb8) {
+        if (wParam == VK_PAUSE) {
+            if (!pause_key_453bec)
+                keys_4db2c0[key | wParam] ^= 1;
+            pause_key_453bec ^= 1;
+            return 0;
+        }
+        if (wParam == VK_RETURN && down == 1 && !flag_4548b8 && (keys_4db2c0[VK_MENU] || keys_4db2c0[0x100 | VK_MENU])) {
+            lost_453ba4 ^= 1;
+            return 0;
+        }
+        key |= wParam;
+        if (key == VK_CAPITAL)
+            keys_4db2c0[0x200] = GetKeyState(key) & 1;
+        else if (key == VK_SCROLL)
+            keys_4db2c0[0x202] = GetKeyState(key) & 1;
+        else if (key == (0x100 | VK_NUMLOCK))
+            keys_4db2c0[0x201] = GetKeyState(VK_NUMLOCK) & 1;
+        key2_queue[key2_queue_count++ & 0xff] = key | (down ? 0 : 0x8000);
+        keys_4db2c0[key] = down;
+    }
+    return 0;
+}
+
+/* 0x41f810: keyboard hook: marks keys up and down, queues them for the game, Pause, Alt+F4 and Alt+Enter */
+LRESULT CALLBACK fn_41f810(int code, WPARAM wParam, LPARAM lParam)
+{
+    if (code < 0)
+        return CallNextHookEx(kbd_hook_453788, code, wParam, lParam);
+    return key_in(wParam, lParam);
+}
+
+extern HWND viewer_edit_453658;         /* 0x453658 */
+
+typedef struct EditStream {             /* 0x0c bytes: EDITSTREAM */
+    File *cookie;                       /* 0x00 */
+    int error;                          /* 0x04 */
+    int (__stdcall *read)(File *, void *, int, int *); /* 0x08 */
+} EditStream;
+
+/* 0x423bf0: dialog that shows a text file (lParam: its name) in a rich edit control */
+BOOL CALLBACK fn_423bf0(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
+{
+    RECT rc;
+
+    switch (msg) {
+    case WM_ACTIVATE:
+        if (dlg_state_453a28.active_flag) {
+            fn_42ba30(hwnd, &dlg_state_453a28, (wParam == 1 || wParam == 2) ? 1 : 0, 0);
+            return 1;
+        }
+        break;
+    case WM_SIZE:
+        GetClientRect(hwnd, &rc);
+        SetWindowPos(viewer_edit_453658, 0, 0, 0, rc.right, rc.bottom, SWP_NOZORDER);
+        return 0;
+    case WM_CLOSE:
+        EndDialog(hwnd, 0);
+        return 0;
+    case WM_INITDIALOG: {
+        char title[128];
+        EditStream es;
+        File *f;
+        HANDLE icon;
+
+        f = fn_42ab10((const char *)lParam);
+        if (!f) {
+            dialog_in(0x8c, fn_4242b0, lParam);
+            EndDialog(hwnd, 0);
+            return 1;
+        }
+        sprintf(title, "Viewing File: %s", (const char *)lParam);
+        SendMessageA(hwnd, WM_SETTEXT, 0, (LPARAM)title);
+        LoadLibraryA("RICHED32.DLL");
+        GetClientRect(hwnd, &rc);
+        viewer_edit_453658 = CreateWindowExA(0, "RichEdit", reg_class_4522bc, 0x50310a84, 1, 1, rc.right - 2, rc.bottom - 2,
+                                             hwnd, 0, hinst_453b60, 0);
+        es.cookie = f;
+        es.error = 0;
+        es.read = fn_424260;
+        SendMessageA(viewer_edit_453658, 0x449, 2, (LPARAM)&es);
+        SendMessageA(viewer_edit_453658, EM_SETREADONLY, 1, 0);
+        HideCaret(viewer_edit_453658);
+        icon = LoadImageA(hinst_453b60, MAKEINTRESOURCEA(0x8a), IMAGE_ICON, 16, 16, LR_SHARED);
+        SendMessageA(hwnd, WM_SETICON, 1, (LPARAM)icon);
+        SetWindowLongA(hwnd, GWL_EXSTYLE, 0x300);
+        SetForegroundWindow(hwnd);
+        while (cursor_cnt_453b88 < 0)
+            cursor_cnt_453b88 = ShowCursor(1);
+        memset(&dlg_state_453a28, 0, sizeof(dlg_state_453a28));
+        dlg_state_453a28.field_04 = 7;
+        dlg_state_453a28.field_00 = (int)icon;
+        dlg_state_453a28.field_19 = 1;
+        window_update_title(hwnd, &dlg_state_453a28);
+        return 1;
+    }
+    case WM_COMMAND:
+        if (LOWORD(wParam) == 1) {
+            EndDialog(hwnd, LOWORD(wParam));
+            return 0;
+        }
+        break;
+    case WM_SYSCOLORCHANGE:
+    case WM_WININICHANGE:
+    case WM_DEVMODECHANGE:
+        bpp_453b7c = GetDeviceCaps(hdc_453b64, BITSPIXEL);
+        window_update_title(hwnd, &dlg_state_453a28);
+        return 1;
+    case WM_NCACTIVATE:
+        if (dlg_state_453a28.active_flag) {
+            fn_42ba30(hwnd, &dlg_state_453a28, wParam, 0);
+            return wParam;
+        }
+        break;
+    case WM_NCPAINT:
+        if (dlg_state_453a28.active_flag) {
+            GetWindowRect(hwnd, &rc);
+            if (rc.right - rc.left != dlg_state_453a28.width) {
+                window_update_title(hwnd, &dlg_state_453a28);
+                dlg_state_453a28.width = rc.right - rc.left;
+            }
+            if (wParam <= 1) {
+                HRGN rgn = CreateRectRgnIndirect(&rc);
+                fn_42ba30(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, rgn);
+                DefWindowProcA(hwnd, WM_NCPAINT, (WPARAM)rgn, lParam);
+                DeleteObject(rgn);
+                return 1;
+            } else {
+                fn_42ba30(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, (HRGN)wParam);
+                DefWindowProcA(hwnd, WM_NCPAINT, wParam, lParam);
+                return 1;
+            }
+        }
+        break;
+    case WM_NCLBUTTONDOWN:
+        if (dlg_state_453a28.active_flag) {
+            DefWindowProcA(hwnd, WM_NCLBUTTONDOWN, wParam, lParam);
+            fn_42ba30(hwnd, &dlg_state_453a28, GetActiveWindow() == hwnd, 0);
+            return 1;
+        }
+        break;
+    case WM_SETCURSOR: {
+        unsigned short ht = LOWORD(lParam);
+        if (ht == 0x0f || ht == 0x0c)
+            SetCursor(LoadCursorA(0, IDC_SIZENS));
+        else if (ht == 0x0a || ht == 0x0b)
+            SetCursor(LoadCursorA(0, IDC_SIZEWE));
+        else if (ht == 0x0d || ht == 0x11)
+            SetCursor(LoadCursorA(0, IDC_SIZENWSE));
+        else if (ht == 0x0e || ht == 0x10)
+            SetCursor(LoadCursorA(0, IDC_SIZENESW));
+        else
+            SetCursor(LoadCursorA(0, IDC_ARROW));
+        return 1;
+    }
+    }
+    return 0;
+}
+
+/* 0x415cb0: draw one 16x16 quarter of a tile (part: 1 right, 2 lower), clipped to the view */
+void __fastcall fn_415cb0(int x, int y, int tile, int part)
+{
+    SurfaceWrap *screen = 0;
+    RECT quarter, dst;
+    RECT *src = &quarter;
+
+    quarter.left = 0;
+    quarter.top = 0;
+    quarter.right = 16;
+    quarter.bottom = 16;
+    if (byte_45274c && byte_452748 && byte_45488d == 1) {
+        screen = (SurfaceWrap *)fn_4278e0(1, 1);
+        fn_427a80(screen);
+        src = fn_415f80(tile);
+    }
+    if (part & 1)
+        src->left += 16;
+    if (part & 2)
+        src->top += 16;
+    src->right = src->left + 16;
+    src->bottom = src->top + 16;
+    dst.left = x;
+    dst.top = y;
+    dst.right = x + 16;
+    dst.bottom = y + 16;
+    if (dst.left < 0) {
+        src->left -= dst.left;
+        dst.left = 0;
+    }
+    if (dst.top < 0) {
+        src->top -= dst.top;
+        dst.top = 0;
+    }
+    if (dst.right > vp_w_471080) {
+        src->right += vp_w_471080 - dst.right;
+        dst.right = vp_w_471080;
+    }
+    if (dst.bottom > vp_h_470f70) {
+        src->bottom += vp_h_470f70 - dst.bottom;
+        dst.bottom = vp_h_470f70;
+    }
+    if (byte_45274c && byte_452748 && byte_45488d == 1) {
+        if (dst.left < dst.right && dst.top < dst.bottom) {
+            BltArgs blt;
+
+            dst.left += vp_rect_471090.left;
+            dst.right += vp_rect_471090.left;
+            dst.top += vp_rect_471090.top;
+            dst.bottom += vp_rect_471090.top;
+            blt.dst = screen;
+            blt.dst_rect = &dst;
+            blt.src = (SurfaceWrap *)surface_4527e4;
+            blt.src_rect = src;
+            blt.field_10 = 2;
+            blt.field_14 = 0;
+            if (video_system == 5)
+                ((void (__fastcall *)(BltArgs *))fn_ptr_4db248)(&blt);
+            else
+                fn_428ca0(&blt);
+        }
+        fn_427940(screen);
+    } else {
+        int w = dst.right - dst.left;
+        int h = dst.bottom - dst.top;
+        unsigned char solid = tile_flag_4a8be4[tile];
+
+        if (w > 0 && h > 0) {
+            unsigned char *d = (unsigned char *)(dst.top * dword_4db260 + dst.left + dword_4db264);
+            unsigned char *s = tile_gfx_4a93e4[tile] + src->top * 32 + src->left;
+
+            if (solid) {
+                if (w == 16) {
+                    __asm {
+                        mov edx, h
+                        mov edi, d
+                        mov ecx, dword_4db260
+                        mov esi, s
+                    row16:
+                        mov eax, [esi]
+                        mov ebx, [esi + 4]
+                        mov [edi], eax
+                        mov [edi + 4], ebx
+                        mov eax, [esi + 8]
+                        mov ebx, [esi + 12]
+                        mov [edi + 8], eax
+                        mov [edi + 12], ebx
+                        add edi, ecx
+                        add esi, 32
+                        dec edx
+                        jne row16
+                    }
+                } else {
+                    __asm {
+                        mov edx, h
+                        mov edi, d
+                        mov ebx, dword_4db260
+                        mov esi, s
+                    row:
+                        mov ecx, w
+                        lea eax, [edi + ebx]
+                        rep movsb
+                        mov esi, s
+                        mov edi, eax
+                        add esi, 32
+                        dec edx
+                        mov s, esi
+                        jne row
+                    }
+                }
+            } else {
+                do {
+                    unsigned char *dn = d + dword_4db260;
+                    unsigned char *sn = s + 32;
+                    int i;
+
+                    for (i = w; i > 0; i--) {
+                        if (*s)
+                            *d = *s;
+                        s++;
+                        d++;
+                    }
+                    d = dn;
+                    s = sn;
+                } while (--h);
+            }
+        }
+    }
+}
