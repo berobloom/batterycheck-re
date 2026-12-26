@@ -9229,6 +9229,8 @@ typedef struct LevelLayers {            /* the layer part of the level header */
     char pad_b8[0xf8 - 0xb8];
     int field_f8[8];                    /* 0xf8 */
     int field_118[8];                   /* 0x118 */
+    int autox[8];                       /* 0x138: movement per tick, 16.16 */
+    int autoy[8];                       /* 0x158 */
 } LevelLayers;
 
 extern LevelLayers lvl_layers_4a1513;   /* 0x4a1513 */
@@ -17379,3 +17381,431 @@ BOOL CALLBACK fn_420dc0(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     }
     return 0;
 }
+
+extern int persp_shade_4af560[];        /* 0x4af560: light per row of the plane, doubled */
+extern void fn_40da00(void);            /* 0x40da00 */
+
+#pragma optimize("", off)
+/* 0x40c9d0: draw layer 'layer' as a plane seen in perspective (the 8 bit background texture), two screen rows and two pixels at a
+ * time; tile rows and columns without a mask bit are skipped */
+int fn_40c9d0(int layer, int unused)
+{
+    int trow;
+    int wy;
+    int height2;
+    int ybase;
+    int top;
+    int sy;
+    int cols;
+    int sx;
+    char *dst;
+    int t;
+    int pitch32;
+
+    dst = (char *)dword_4db264;
+    pitch32 = dword_4db260 * 32;
+    trow = 0;
+    t = game_ticks << 16;
+    sx = layer_scrollx_46eee0[4] + fixmul(t, lvl_layers_4a1513.autox[layer]);
+    ybase = layer_scrolly_46eea0[4] + fixmul(t, lvl_layers_4a1513.autoy[layer]);
+    height2 = vp_h_470f70 / 2;
+    top = -height2;
+    cols = (vp_w_471080 + 31) >> 5;
+    fn_40da00();
+    sy = 0;
+    wy = top;
+    while (sy < vp_h_470f70) {
+        char *p_e;
+        int ady;
+        int zoom;
+        int yend;
+        unsigned int m;
+        int du;
+        int *mask;
+        int i;
+        int v;
+        int tex_x;
+        int dx32;
+        int count;
+        unsigned int bits;
+        int light;
+
+        mask = layer_masks_4710a0[layer][trow];
+        trow = trow + 1;
+        yend = sy + 32;
+        for (i = cols - 1; i >= 0; i--) {
+            if (mask[i])
+                goto draw_rows;
+        }
+        sy = yend;
+        wy += 32;
+        dst += pitch32;
+        continue;
+draw_rows:
+        for (; sy < yend; sy += 2, wy += 2, dst += dword_4db260 * 2) {
+            unsigned char color1;
+            unsigned char color0;
+            unsigned char between;
+            int n;
+            unsigned int org1;
+            unsigned int org0;
+            unsigned int mix1;
+            unsigned int blend0;
+            unsigned char pix[20];
+            int dbl;
+            int prev_v;
+            int j;
+            char *p2;
+            int whole;
+            int sum;
+            int dtab[16];
+
+            m = 0;
+            for (i = cols - 1; i >= 0; i--) {
+                m += m;
+                if (mask[i] & 0xc0000000)
+                    m++;
+                mask[i] <<= 2;
+            }
+            ady = abs(wy);
+            zoom = 0x3c0000 / (ady + 8);
+            light = persp_shade_4af560[sy] >> 1;
+            __asm {
+                mov edi, vp_w_471080
+                mov esi, sx
+                shr edi, 1
+                mov ecx, wy
+                imul edi, zoom
+                imul ecx, zoom
+                shl ecx, 5
+                sub esi, edi
+                mov tex_x, esi
+                add ecx, ybase
+                mov v, ecx
+                mov eax, zoom
+                mov ebx, eax
+                shl ebx, 5
+                mov du, eax
+                mov dx32, ebx
+            }
+            bits = m;
+            count = vp_w_471080;
+            p_e = dst;
+            p2 = dst + dword_4db260;
+            prev_v = 0;
+            dbl = du << 1;
+            sum = dbl + 0x8000;
+            for (i = 0; i < 16; i++) {
+                whole = sum >> 16;
+                sum += dbl;
+                dtab[i] = whole - prev_v;
+                prev_v = whole;
+            }
+            __asm {
+        next:
+                mov edi, tex_x
+                mov eax, bits
+                shr eax, 1
+                mov ebx, dx32
+                mov bits, eax
+                jb draw
+                add edi, ebx
+                mov eax, p_e
+                mov ebx, p2
+                mov tex_x, edi
+                add eax, 0x20
+                mov ecx, count
+                add ebx, 0x20
+                mov p_e, eax
+                sub ecx, 0x20
+                mov p2, ebx
+                mov count, ecx
+                jg next
+                jmp done
+        draw:
+                mov esi, v
+                shr edi, 0x10
+                xor eax, eax
+                shr esi, 8
+                mov ah, byte ptr light
+                and esi, 0xff00
+                and edi, 0xff
+                add esi, offset tex_bg_4b1400
+                xor edx, edx
+                xor ebx, ebx
+                mov dl, byte ptr [edi + esi]
+                add edi, dtab
+                mov bl, byte ptr [eax + edx + shade_4d5900]
+                and edi, 0xff
+                xor edx, edx
+                xor ecx, ecx
+                mov dl, byte ptr [edi + esi]
+                add edi, dtab[4]
+                and edi, 0xff
+                mov ch, byte ptr [eax + edx + shade_4d5900]
+                or ebx, ecx
+                xor edx, edx
+                shl ebx, 0x10
+                mov dl, byte ptr [edi + esi]
+                add edi, dtab[8]
+                xor ecx, ecx
+                and edi, 0xff
+                mov cl, byte ptr [eax + edx + shade_4d5900]
+                or ebx, ecx
+                xor edx, edx
+                mov dl, byte ptr [edi + esi]
+                add edi, dtab[12]
+                and edi, 0xff
+                xor ecx, ecx
+                mov ch, byte ptr [eax + edx + shade_4d5900]
+                xor edx, edx
+                or ebx, ecx
+                mov dl, byte ptr [edi + esi]
+                rol ebx, 0x10
+                add edi, dtab[16]
+                mov dword ptr pix, ebx
+                and edi, 0xff
+                xor ecx, ecx
+                xor ebx, ebx
+                mov cl, byte ptr [eax + edx + shade_4d5900]
+                xor edx, edx
+                or ebx, ecx
+                mov dl, byte ptr [edi + esi]
+                add edi, dtab[20]
+                xor ecx, ecx
+                and edi, 0xff
+                mov ch, byte ptr [eax + edx + shade_4d5900]
+                xor edx, edx
+                or ebx, ecx
+                mov dl, byte ptr [edi + esi]
+                shl ebx, 0x10
+                add edi, dtab[24]
+                xor ecx, ecx
+                and edi, 0xff
+                mov cl, byte ptr [eax + edx + shade_4d5900]
+                xor edx, edx
+                or ebx, ecx
+                mov dl, byte ptr [edi + esi]
+                add edi, dtab[28]
+                xor ecx, ecx
+                mov ch, byte ptr [eax + edx + shade_4d5900]
+                and edi, 0xff
+                or ebx, ecx
+                rol ebx, 0x10
+                mov dword ptr pix[4], ebx
+                xor edx, edx
+                xor ebx, ebx
+                mov dl, byte ptr [edi + esi]
+                add edi, dtab[32]
+                xor ecx, ecx
+                and edi, 0xff
+                mov cl, byte ptr [eax + edx + shade_4d5900]
+                or ebx, ecx
+                xor edx, edx
+                mov dl, byte ptr [edi + esi]
+                add edi, dtab[36]
+                and edi, 0xff
+                xor ecx, ecx
+                mov ch, byte ptr [eax + edx + shade_4d5900]
+                or ebx, ecx
+                shl ebx, 0x10
+                xor edx, edx
+                mov dl, byte ptr [edi + esi]
+                add edi, dtab[40]
+                and edi, 0xff
+                xor ecx, ecx
+                mov cl, byte ptr [eax + edx + shade_4d5900]
+                xor edx, edx
+                or ebx, ecx
+                mov dl, byte ptr [edi + esi]
+                add edi, dtab[44]
+                xor ecx, ecx
+                and edi, 0xff
+                mov ch, byte ptr [eax + edx + shade_4d5900]
+                or ebx, ecx
+                rol ebx, 0x10
+                mov dword ptr pix[8], ebx
+                xor edx, edx
+                xor ebx, ebx
+                mov dl, byte ptr [edi + esi]
+                add edi, dtab[48]
+                xor ecx, ecx
+                and edi, 0xff
+                mov cl, byte ptr [eax + edx + shade_4d5900]
+                or ebx, ecx
+                xor edx, edx
+                mov dl, byte ptr [edi + esi]
+                add edi, dtab[52]
+                and edi, 0xff
+                xor ecx, ecx
+                mov ch, byte ptr [eax + edx + shade_4d5900]
+                or ebx, ecx
+                xor edx, edx
+                shl ebx, 0x10
+                mov dl, byte ptr [edi + esi]
+                add edi, dtab[56]
+                xor ecx, ecx
+                and edi, 0xff
+                mov cl, byte ptr [eax + edx + shade_4d5900]
+                or ebx, ecx
+                xor edx, edx
+                mov dl, byte ptr [edi + esi]
+                add edi, dtab[60]
+                and edi, 0xff
+                xor ecx, ecx
+                mov ch, byte ptr [eax + edx + shade_4d5900]
+                or ebx, ecx
+                rol ebx, 0x10
+                xor edx, edx
+                mov dword ptr pix[12], ebx
+                mov dl, byte ptr [edi + esi]
+                mov bl, byte ptr [eax + edx + shade_4d5900]
+                mov byte ptr pix[16], bl
+                cmp count, 0x20
+                jl clipped
+                mov edi, p_e
+                mov esi, p2
+                mov eax, dword ptr pix
+                mov ebx, dword ptr pix[4]
+                mov ecx, dword ptr pix[1]
+                mov edx, dword ptr pix[5]
+                add ecx, eax
+                add edx, ebx
+                shr ecx, 1
+                or eax, 0x80808080
+                shr edx, 1
+                or ebx, 0x80808080
+                or ecx, 0x80808080
+                mov org0, eax
+                or edx, 0x80808080
+                mov org1, ebx
+                mov blend0, ecx
+                mov mix1, edx
+                mov al, byte ptr org0[1]
+                mov cl, byte ptr org1[1]
+                mov ah, byte ptr blend0[1]
+                mov ch, byte ptr mix1[1]
+                shl eax, 0x10
+                mov bl, byte ptr org0[3]
+                shl ecx, 0x10
+                mov dl, byte ptr org1[3]
+                mov cl, byte ptr org1
+                mov bh, byte ptr blend0[3]
+                shl ebx, 0x10
+                mov dh, byte ptr mix1[3]
+                shl edx, 0x10
+                mov bl, byte ptr org0[2]
+                mov ch, byte ptr mix1
+                mov bh, byte ptr blend0[2]
+                mov al, byte ptr org0
+                mov dl, byte ptr org1[2]
+                mov ah, byte ptr blend0
+                mov dh, byte ptr mix1[2]
+                mov dword ptr [edi + 8], ecx
+                mov dword ptr [edi + 4], ebx
+                mov dword ptr [edi], eax
+                mov dword ptr [edi + 0xc], edx
+                add eax, 0x10001
+                add ebx, 0x10001
+                add ecx, 0x10001
+                add edx, 0x10001
+                sub eax, 0x1000100
+                sub ebx, 0x1000100
+                sub ecx, 0x1000100
+                sub edx, 0x1000100
+                mov dword ptr [esi], eax
+                mov dword ptr [esi + 4], ebx
+                mov dword ptr [esi + 8], ecx
+                mov dword ptr [esi + 0xc], edx
+                mov eax, dword ptr pix[8]
+                mov ebx, dword ptr pix[12]
+                mov ecx, dword ptr pix[9]
+                mov edx, dword ptr pix[13]
+                add ecx, eax
+                add edx, ebx
+                shr ecx, 1
+                or eax, 0x80808080
+                shr edx, 1
+                or ebx, 0x80808080
+                or ecx, 0x80808080
+                mov org0, eax
+                or edx, 0x80808080
+                mov org1, ebx
+                mov blend0, ecx
+                mov mix1, edx
+                mov al, byte ptr org0[1]
+                mov cl, byte ptr org1[1]
+                mov ah, byte ptr blend0[1]
+                mov ch, byte ptr mix1[1]
+                shl eax, 0x10
+                mov bl, byte ptr org0[3]
+                shl ecx, 0x10
+                mov dl, byte ptr org1[3]
+                mov cl, byte ptr org1
+                mov bh, byte ptr blend0[3]
+                shl ebx, 0x10
+                mov dh, byte ptr mix1[3]
+                shl edx, 0x10
+                mov bl, byte ptr org0[2]
+                mov ch, byte ptr mix1
+                mov bh, byte ptr blend0[2]
+                mov al, byte ptr org0
+                mov dl, byte ptr org1[2]
+                mov ah, byte ptr blend0
+                mov dh, byte ptr mix1[2]
+                mov dword ptr [edi + 0x18], ecx
+                mov dword ptr [edi + 0x14], ebx
+                mov dword ptr [edi + 0x10], eax
+                mov dword ptr [edi + 0x1c], edx
+                add eax, 0x10001
+                add ebx, 0x10001
+                add ecx, 0x10001
+                add edx, 0x10001
+                sub eax, 0x1000100
+                sub ebx, 0x1000100
+                sub ecx, 0x1000100
+                sub edx, 0x1000100
+                mov dword ptr [esi + 0x10], eax
+                mov dword ptr [esi + 0x14], ebx
+                mov eax, tex_x
+                mov ebx, dx32
+                mov dword ptr [esi + 0x18], ecx
+                mov dword ptr [esi + 0x1c], edx
+                mov ecx, count
+                add eax, ebx
+                add edi, 0x20
+                add esi, 0x20
+                sub ecx, 0x20
+                mov tex_x, eax
+                mov p_e, edi
+                mov p2, esi
+                mov count, ecx
+                jg next
+                jmp done
+            }
+clipped:
+            n = 0;
+            for (j = 0; j < 16; j += 4)
+                *(unsigned int *)&pix[j] |= 0x80808080;
+            for (j = 0; j < count - 1; j += 2, n++) {
+                unsigned char unused_1, unused_2;
+
+                color0 = pix[n];
+                color1 = pix[n + 1];
+                between = (color0 + color1) >> 1;
+                p_e[j] = color0;
+                p_e[j + 1] = between;
+                color0++;
+                p2[j] = color0;
+                between--;
+                p2[j + 1] = between;
+            }
+            tex_x += dx32;
+            p_e += 32;
+            p2 += 32;
+            count -= 32;
+done:       ;
+        }
+    }
+}
+#pragma optimize("", on)
