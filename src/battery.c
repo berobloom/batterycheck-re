@@ -13298,6 +13298,22 @@ typedef struct Span {                   /* 8 bytes: one of the slanted top rows 
 
 extern Span spans_46ec80[32];           /* 0x46ec80 */
 
+extern int cache_hit_452830;            /* 0x452830 */
+extern int menu_modes_452c70[64];       /* 0x452c70 */
+extern unsigned char cursor_mode_44b8ac; /* 0x44b8ac: 0 hides the pointer over the window, 2 hides it in full screen */
+extern unsigned char in_menu_453bb8;    /* 0x453bb8: a menu is open */
+extern char *no_browser_449af4;         /* 0x449af4 */
+extern unsigned char pause_key_453bec;  /* 0x453bec */
+extern int mem_need_452e7c;             /* 0x452e7c: the size asked for */
+extern char num_buf_453420[];           /* 0x453420 */
+extern char cpu_detect_44b864;          /* 0x44b864: 0 when the check is switched off */
+extern char has_fpu_453b5c;             /* 0x453b5c */
+extern unsigned char cpu_family_44f2da; /* 0x44f2da */
+extern unsigned char cpu_fpu_44f2db;    /* 0x44f2db: 0 none, 2 287, 3 387 */
+extern char cpu_has_id_44f2dc;          /* 0x44f2dc */
+extern unsigned char cpu_step_44f2dd;   /* 0x44f2dd */
+extern unsigned char cpu_model_44f2de;  /* 0x44f2de */
+
 /* 0x41ad70: tint the box of water object n at (x, y), the part above y or (below set) the part under it
  *
  * differs: 106 rows: y stays in memory in the game, in ebp here */
@@ -13309,18 +13325,18 @@ void fn_41ad70(int x, int y, int n, int below)
     unsigned char *lut = trans_lut_4c58e0[event_value_4c5420];
     Object *o;
     unsigned char *row, *q;
-    int mode, w, h, right, k, phase, a, b, t, v, sx, sw;
+    int w, h, right, k, i, phase, a, b, t, v, sx, sw;
 
     if (below) {
-        if (y >= height)
+        if (y >= screen_height)
             goto done;
         if (y > 0) {
-            screen_height = height - y;
-            dword_4db264 = y * dword_4db260 + dword_4db264;
+            screen_height -= y;
+            dword_4db264 += y * dword_4db260;
             y = 0;
         }
     } else {
-        if (y >= height || y <= 0)
+        if (y >= screen_height || y <= 0)
             goto done;
         screen_height = y;
     }
@@ -13335,28 +13351,31 @@ void fn_41ad70(int x, int y, int n, int below)
     right = x + w;
     if (right + 40 < 0)
         goto done;
-    phase = o->field_60;
-    if (!(phase & 3)) {
+    if (!(o->field_60 & 3)) {
         t = (o->yspeed << 16) - o->field_64;
-        t += o->y;
-        a = 31 - t / 65536;
-        b = w - t / 0xcccc;
+        a = 31 - (t + o->y) / 65536;
+        b = w - (t + o->y) / 0xcccc;
     }
-    mode = phase & 3;
-    for (k = 0; k < 32; k++) {
-        v = 39 - k * 40 / 32;
-        spans_46ec80[k].x = phase < 4 ? x + v : x;
-        if (mode == 2)
-            spans_46ec80[k].w = w;
-        else if (mode != 1 && k <= a)
-            spans_46ec80[k].w = b;
+    phase = o->field_60;
+    for (i = 0; i < 32; i++) {
+        v = 39 - i * 40 / 32;
+        if (phase < 4)
+            spans_46ec80[i].x = x + v;
         else
-            spans_46ec80[k].w = w - v;
+            spans_46ec80[i].x = x;
+        if ((phase & 3) == 1)
+            spans_46ec80[i].w = w - v;
+        else if ((phase & 3) == 2)
+            spans_46ec80[i].w = w;
+        else if (i <= a)
+            spans_46ec80[i].w = b;
+        else
+            spans_46ec80[i].w = w - v;
     }
+    k = 0;
     if (y + h >= screen_height)
         h = screen_height - y;
     row = (unsigned char *)dword_4db264;
-    k = 0;
     if (y < 0)
         k = -y;
     else
@@ -13378,6 +13397,7 @@ void fn_41ad70(int x, int y, int n, int below)
                 *q = top_lut[*q];
                 q++;
             } while (--sw);
+            row += dword_4db260;
         } else {
             sx = x;
             sw = w;
@@ -13394,8 +13414,8 @@ void fn_41ad70(int x, int y, int n, int below)
                 *q = lut[*q];
                 q++;
             } while (--sw);
+            row += dword_4db260;
         }
-        row += dword_4db260;
     }
     done:
     dword_4db264 = base;
@@ -14583,7 +14603,6 @@ void fn_40b800(int n, int x, int y, int w, int h, int kind)
     }
 }
 
-extern int cache_hit_452830;            /* 0x452830 */
 extern RECT tile_src_44aea0;            /* 0x44aea0 */
 
 static __inline void blt_in(SurfaceWrap *dst, RECT *dr, SurfaceWrap *src, RECT *sr, int mode, int flag)
@@ -15458,7 +15477,6 @@ typedef struct MenuDef {                /* 0x10 bytes: an entry of the window's 
 } MenuDef;
 
 extern MenuDef *menu_44b870;            /* 0x44b870 */
-extern int menu_modes_452c70[64];       /* 0x452c70 */
 
 /* 0x41dc90: build the window's menu from its table: submenus, ticks, and the colour depths and sizes the display can do */
 void menu_build(void)
@@ -15665,9 +15683,6 @@ void menu_build(void)
 }
 
 extern RECT win_rect_453398;            /* 0x453398 */
-extern unsigned char cursor_mode_44b8ac; /* 0x44b8ac: 0 hides the pointer over the window, 2 hides it in full screen */
-extern unsigned char in_menu_453bb8;    /* 0x453bb8: a menu is open */
-extern char *no_browser_449af4;         /* 0x449af4 */
 extern BOOL CALLBACK dlg_sound_proc(HWND, UINT, WPARAM, LPARAM); /* 0x420dc0 */
 extern BOOL CALLBACK dlg_viewer_proc(HWND, UINT, WPARAM, LPARAM); /* 0x423bf0 */
 
@@ -16064,7 +16079,6 @@ LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     return DefWindowProc(hwnd, LOWORD(msg), wParam, lParam);
 }
 
-extern unsigned char pause_key_453bec;  /* 0x453bec */
 
 static __inline LRESULT key_in(WPARAM wParam, LPARAM lParam)
 {
@@ -16452,9 +16466,7 @@ void settings_load(void)
     RegCloseKey(key);
 }
 
-extern int mem_need_452e7c;             /* 0x452e7c: the size asked for */
 extern MEMORYSTATUS mem_last_453768;    /* 0x453768 */
-extern char num_buf_453420[];           /* 0x453420 */
 
 static __inline char *num_kb_in(int bytes)
 {
@@ -16615,13 +16627,6 @@ BOOL CALLBACK dlg_memory_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     return 0;
 }
 
-extern char cpu_detect_44b864;          /* 0x44b864: 0 when the check is switched off */
-extern char has_fpu_453b5c;             /* 0x453b5c */
-extern unsigned char cpu_family_44f2da; /* 0x44f2da */
-extern unsigned char cpu_fpu_44f2db;    /* 0x44f2db: 0 none, 2 287, 3 387 */
-extern char cpu_has_id_44f2dc;          /* 0x44f2dc */
-extern unsigned char cpu_step_44f2dd;   /* 0x44f2dd */
-extern unsigned char cpu_model_44f2de;  /* 0x44f2de */
 extern char cpu_vendor_44f2e0[];        /* 0x44f2e0 */
 extern unsigned int cpu_features_44f2f0; /* 0x44f2f0 */
 void cpu_id(void);                   /* 0x438edc */
